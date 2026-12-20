@@ -1,0 +1,111 @@
+.note-recovery .recovery-row {padding:12px;border:1px solid var(--control-border);border-radius:10px;margin-bottom:10px}
+.note-recovery .recovery-text {display:block;width:100%;box-sizing:border-box;resize:vertical;margin:8px 0;font:inherit}
+.note-recovery .recovery-help {font-size:.875rem;line-height:1.5;margin:6px 0;color:var(--muted)}
+.note-recovery button,.notebook-foot .recovery-link {font-size:.875rem;padding:5px 9px;min-height:30px}
+/* One notebook moves between the field and the separate window. */
+body.memo-window {
+  margin:0; background:var(--field); color:var(--ink); word-break:keep-all;
+  font:1rem/1.55 var(--sans,"Malgun Gothic",sans-serif);
+}
+#desk-note[hidden], #desk-note [hidden], #memo-attach[hidden], #memo-toggle[hidden] {display:none!important}
+#desk-note, #desk-note * {box-sizing:border-box}
+#desk-note {
+  --selected-paper:#fff8e9; --selected-line:#b98736; --selected-ink:#76501b;
+  position:absolute; z-index:10; display:flex; flex-direction:column; min-width:0;
+  container-type:inline-size; background:var(--surface); color:var(--ink);
+  border:1px solid var(--control-border); border-radius:10px;
+  box-shadow:0 4px 20px var(--shadow); overflow:hidden; text-align:left;
+}
+:root[data-theme=dark] #desk-note {
+  --selected-paper:#30271b; --selected-line:#cc9d55; --selected-ink:#ffda9a;
+}
+#desk-note.separate {
+  position:relative; inset:auto!important; margin:auto; border:none; border-radius:0;
+  width:min(100%,1280px)!important; height:100dvh!important; box-shadow:none;
+}
+#desk-note button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font:600 .9rem/1.4 var(--sans,sans-serif); background:none; color:inherit;
+  cursor:pointer; border:0; border-radius:5px; padding:5px 8px; margin:0; min-width:0;
+}
+#desk-note button:enabled:hover {background-color:var(--hover)}
+#desk-note :is(button,textarea,[tabindex]):focus-visible {outline:2px solid var(--ink);outline-offset:-2px}
+#desk-note .notebook-head {display:flex; align-items:center; gap:4px; padding:7px 8px; border-bottom:1px solid var(--rule)}
+#desk-note .notebook-head button {min-height:32px; white-space:nowrap}
+#desk-note #memo-drag {
+  justify-content:flex-start; gap:8px; flex:1; font-size:1.08rem; padding-inline:4px;
+  touch-action:none; user-select:none; cursor:grab; background:none;
+}
+#desk-note #memo-drag:active {cursor:grabbing}
+#desk-note #memo-drag:disabled {opacity:1;cursor:default}
+#desk-note #memo-drag span {color:var(--muted);font-size:1.12rem}
+#desk-note :is(#memo-return,#memo-detach) {border:1px solid var(--control-border);padding-inline:9px}
+#desk-note :is(#memo-close,#memo-enlarge) {width:32px; height:32px; padding:0; font-size:25px; font-weight:400}
+#memo-enlarge span {width:15px;height:15px;border:1.6px solid currentColor;border-radius:2px}
+.maximized #memo-enlarge span {width:13px;height:13px;box-shadow:2px -2px var(--surface),3px -3px currentColor}
+.notebook-caption {display:none;color:var(--muted);font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#desk-note.separate .notebook-head {padding:12px clamp(8px,2cqw,26px);gap:14px}
+#desk-note.separate #memo-drag {flex:0 0 auto;font-size:1.24rem}
+#desk-note.separate #memo-drag span {display:none}
+#desk-note.separate .notebook-caption {display:block;flex:1}
+#desk-note .notebook-tabs {display:flex;border-bottom:1px solid var(--rule);padding:0 8px;gap:6px}
+#desk-note .notebook-tabs button {
+  flex:1; margin-bottom:-1px; border-bottom:2px solid transparent; border-radius:0;
+  color:var(--muted); padding-block:9px;
+}
+#desk-note .notebook-tabs button[aria-pressed=true] {color:var(--ink);border-bottom-color:currentColor;font-weight:700}
+.notebook-body {display:flex;flex:1;min-height:0}
+.note-jumps,.memo-panel-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--control-border) transparent}
+.note-jumps {display:none;flex:0 0 clamp(190px,25cqw,272px);padding:15px 12px;background:var(--subtle);border-right:1px solid var(--rule)}
+#desk-note .note-jump {display:block;width:100%;text-align:left;margin-bottom:4px;font-size:.95rem;padding:10px;overflow-wrap:anywhere}
+#desk-note .note-jump[aria-current=true] {background:var(--primary-bg);color:var(--primary-fg)}
+#desk-note .memo-panel-scroll {position:relative;flex:1;min-width:0;overflow-anchor:none;padding:7px 10px}
+.memo-row {padding:10px 12px;border:1px solid transparent;overflow-wrap:anywhere;border-radius:6px}
+.memo-row+.memo-row {margin-top:4px}
+.memo-row:not(.is-active)+.memo-row:not(.is-active) {border-top-color:var(--rule);border-top-left-radius:0;border-top-right-radius:0}
+.memo-row.is-active {background:var(--selected-paper);border-color:var(--selected-line)}
+.memo-row-heading {display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:3px}
+#desk-note .memo-label {justify-content:flex-start;text-align:left;overflow-wrap:anywhere;padding:2px 0;font-size:1rem;font-weight:700;line-height:1.45}
+#desk-note .memo-label:hover {background:none;text-decoration:underline}
+#desk-note .is-active .memo-label {color:var(--selected-ink)}
+.memo-saved {flex:none;color:var(--muted);font:500 .78rem/1.4 var(--sans,sans-serif)}
+#desk-note .memo-text {
+  display:block; width:100%; min-height:2.95em; padding:3px 0; margin:0; resize:none;
+  text-align:left; font:400 1rem/1.55 var(--sans,sans-serif); color:var(--ink);
+  white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal; background:none;
+  border:none; border-radius:3px; box-shadow:none; overflow:hidden;
+}
+#desk-note textarea.memo-text:focus {outline:none;box-shadow:0 1px 0 var(--selected-line)}
+#desk-note.summary .memo-text {min-height:9em}
+#desk-note .memo-text.blank, #desk-note .memo-text::placeholder {color:var(--muted);font-size:.94rem}
+.memo-warning {font-size:.88rem;line-height:1.45;margin:5px 0;color:var(--error)}
+#desk-note .memo-action {border:1px solid var(--control-border);margin-top:4px}
+.memo-panel-empty {margin:24px auto;color:var(--muted);text-align:center;font-size:.94rem}
+.notebook-foot {display:flex;align-items:center;justify-content:center;position:relative;padding:6px 25px;border-top:1px solid var(--rule);color:var(--muted);font-size:.81rem;line-height:1.45}
+#desk-note .note-resize {
+  width:24px;height:24px;position:absolute;bottom:2px;touch-action:none;cursor:nwse-resize;
+  background:repeating-linear-gradient(-45deg,transparent 0 3px,var(--control-border) 3px 5px);
+  clip-path:polygon(100% 18%,100% 100%,18% 100%);
+}
+#desk-note .note-resize.east {right:3px}
+#desk-note .note-resize.west {left:3px;transform:scaleX(-1);cursor:nesw-resize}
+#desk-note:is(.separate,.maximized) .note-resize {display:none}
+@container (min-width:670px) {
+  #desk-note:not(.summary) .note-jumps {display:block}
+  #desk-note .notebook-tabs button {padding-block:12px;font-size:1rem}
+  #desk-note .memo-panel-scroll {padding:14px clamp(12px,2cqw,32px)}
+  #desk-note .memo-row {padding:14px 18px}
+  #desk-note .memo-label {font-size:1.09rem}
+  #desk-note .memo-text {font-size:1.06rem;line-height:1.63}
+  #desk-note .notebook-foot {padding-block:9px}
+}
+@container (max-width:360px) {
+  #desk-note .notebook-head {padding:4px;gap:2px}
+  #desk-note #memo-drag {gap:3px;font-size:.98rem}
+  #desk-note .notebook-tabs {padding:0 3px;gap:2px}
+  #desk-note .notebook-tabs button {padding:7px 2px;font-size:.83rem}
+  #desk-note .memo-panel-scroll {padding:4px 6px}
+  #desk-note .memo-row {padding:7px}
+  #desk-note.separate .notebook-head {padding:6px;gap:4px}
+  #desk-note.separate #memo-drag {font-size:1rem}
+}

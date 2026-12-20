@@ -1,0 +1,23 @@
+#room-panel .question-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+#ready-actions { justify-self: end; }
+#question-form { grid-column: 1 / -1; width: 100%; max-width: 54rem; }
+#queue-question { flex: 1; min-width: 0; }
+#role-line:empty { display: none; }
+.lobby-columns > .queue-area:only-child { grid-column: 1 / -1; }
+.question-editor { display: grid; gap: 10px; }
+.question-editor textarea { width: 100%; min-height: 6em; resize: vertical; }
+.question-feedback { color: var(--ink); overflow-wrap: anywhere; white-space: pre-wrap; }
+.question-feedback:empty { display: none; }
+
+@media (max-width: 680px) {
+  #room-panel .question-strip { grid-template-columns: minmax(0, 1fr); }
+  #ready-actions { justify-self: start; }
+  #question-form { align-items: stretch; flex-direction: column; }
+  #question-form .question-buttons { display: flex; gap: 8px; }
+}
