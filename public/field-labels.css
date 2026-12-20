@@ -1,0 +1,368 @@
+@media (min-width: 960px) {
+  body.online-room .board:is([data-spread="timeline"], [data-spread="relation"]) {
+    --cw: min(240px, 14cqw, 42cqh);
+  }
+}
+
+/* The frame sits behind the card. Its caption paints above the card layer.
+   Margins centre the frame without creating a transform stacking context. */
+#slot-marks .slot-mark {
+  width: var(--slot-width);
+  height: var(--slot-height);
+  margin-left: calc(var(--slot-width) / -2);
+  margin-top: calc(var(--slot-height) / -2);
+  transform: none;
+  border-color: var(--control-border);
+  border-radius: 5px;
+}
+
+#slot-marks .vacant-overflow { visibility: hidden; }
+
+#synthesis-card {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  border: 1px dashed var(--control-border);
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+#synthesis-card img { display: block; width: 100%; height: 100%; border-radius: 4px; }
+#synthesis-card[hidden], #synthesis-card img[hidden] { display: none; }
+#synthesis-card figcaption {
+  position: absolute;
+  top: calc(100% + 5px);
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  font: 550 14px/20px var(--sans);
+}
+
+#slot-marks .slot-mark span {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  height: 20px;
+  margin: 0;
+  padding: 0 3px;
+  background: var(--field);
+  color: var(--ink);
+  font: 550 14px/20px var(--sans);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.surface .pieces { z-index: 1; }
+/* A crossing slot has a wide hit area. Keep both captions upright and clickable. */
+#slot-marks .slot-mark.across-slot {
+  max-width:var(--slot-height); max-height:var(--slot-width);
+  width:var(--slot-height);height:var(--slot-width);
+  margin-left:calc(var(--slot-height) / -2);
+  margin-top:calc(var(--slot-width) / -2);
+}
+#slot-marks .slot-mark.under-slot span { left:50%; transform:translateX(calc(-100% - 2px)); }
+#slot-marks .slot-mark.across-slot span {
+  top:calc(50% + var(--slot-height)/2 + 5px);
+  left:calc(50% + 2px);transform:none;
+}
+.surface .placement-preview.crossing {transform:translate(-50%,-50%) rotate(90deg)}
+.surface .piece.turned {transform:translate(-50%,-50%) rotate(var(--card-angle))}
+.surface .piece.turned :is(.card-zoom-hit,.piece-note), .surface .piece.turned.selected::after {transform:rotate(calc(-1 * var(--card-angle)))}
+#slot-marks .slot-mark.turned-in-place:not(.drop-target) {border-color:transparent;background:none}
+.surface .piece.under-card:focus-visible {z-index:98!important}
+@media (hover:hover) and (pointer:fine){
+  .surface:not(.placing) .piece.under-card:hover {z-index:98!important}
+}
+body.online-room .board[data-spread="two-cross"] {--cw:min(232px, 45cqh, 40cqw)}
+.field-viewport.line-viewport {--min-field-width:680px}
+.field-viewport {
+  --field-zoom: 1;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 8px clamp(10px, 1vw, 26px);
+  position: relative;
+  container-type: size;
+  overflow: auto;
+  scrollbar-width: none;
+  overflow-anchor: none;
+}
+.field-viewport::-webkit-scrollbar { display: none; }
+.field-stage {
+  --base-width: max(100cqw, var(--min-field-width, 0px));
+  --base-height: max(100cqh, var(--min-field-height, 0px));
+  position: relative;
+  flex: none;
+  margin: auto;
+  width: calc(var(--base-width) * var(--field-zoom));
+  height: calc(var(--base-height) * var(--field-zoom));
+  overflow: clip;
+}
+.field-stage > .surface {
+  margin: 0;
+  width: var(--base-width);
+  height: var(--base-height);
+  transform: scale(var(--field-zoom));
+  transform-origin: top left;
+  touch-action: pan-x pan-y;
+}
+.field-viewport.can-pan { overscroll-behavior: contain; }
+.field-viewport.can-pan .surface:not(.placing) { cursor: grab; }
+.field-viewport.is-panning .surface { cursor: grabbing; user-select: none; }
+.field-viewport:has(.surface:focus-visible) { outline: 2px solid var(--ink); outline-offset: -2px; }
+.board-head { flex-wrap: wrap; }
+.board-head > .field-zoom-tools {
+  margin-left: auto;
+  gap: 0;
+  pointer-events: auto;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.field-zoom-tools button {
+  min-width: 31px;
+  min-height: 30px;
+  padding: 2px 6px;
+  font: 550 .85rem/1.1 var(--sans);
+  border-radius: 4px;
+}
+.field-zoom-tools button:enabled:hover { background: var(--hover); }
+.field-zoom-tools button:disabled { opacity: .4; }
+#zoom-reset { min-width: 47px; font-variant-numeric: tabular-nums; }
+#zoom-in, #zoom-out { font-size: 1.12rem; }
+#zoom-fit { padding-inline: 9px; border-left: 1px solid var(--rule); border-radius: 0 5px 5px 0; }
+.board-head .wide-draw { margin-left: 0; }
+.board-head > div:first-child { margin-right: auto; }
+@media (max-width: 700px) {
+  .field-zoom-tools button { min-height: 34px; }
+  .board-head > .field-zoom-tools { margin-left: 0; }
+}
+.board.detailed-spread #slot-marks .slot-caption {
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (min-width: 681px) {
+  .board.detailed-spread:not(.expanded) { min-height: clamp(690px, 74svh, 800px); }
+}
+
+/* Wider spreads pan within the table so their cards and captions stay readable. */
+@media (max-width: 680px) {
+  .field-viewport.spread-viewport { --min-field-width: 740px; --min-field-height: 600px; }
+  .field-viewport.dense-field { --min-field-width: 980px; --min-field-height: 660px; }
+}
+
+.surface .piece.selected {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--field), 0 0 0 4px var(--ink);
+}
+
+.piece.selected::after,
+.laid-chip[aria-pressed="true"]::after {
+  content: "✓";
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  box-sizing: border-box;
+  border: 1px solid var(--field);
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 13px/1 var(--sans);
+  pointer-events: none;
+}
+
+.piece.selected::after { top: -5px; right: -5px; }
+.laid-chip { position: relative; }
+.laid-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.laid-chip[aria-pressed="true"]::after {
+  top: -4px;
+  left: 17px;
+  width: 15px;
+  height: 15px;
+  font-size: 10px;
+}
+
+.surface .piece:focus-visible,
+.laid-chip:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 6px;
+}
+
+.card-tools .selected-name {
+  display: block;
+  min-width: 0;
+  font: 600 .9rem/1.5 var(--sans);
+}
+
+.piece-note { display: none; }
+.piece.has-card-note .piece-note {
+  display: block;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid white;
+  border-radius: 4px;
+  background: #252525 url("/art/i-book.png") center / 14px 14px no-repeat;
+  cursor: pointer;
+}
+
+.chip-note.ico {
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  color: var(--ink);
+}
+
+#slot-marks .slot-note-link {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -3px 0 2px;
+  padding: 0;
+  vertical-align: middle;
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.slot-note-link .ico { width: 14px; height: 14px; }
+
+.card-detail figure { margin: 0; text-align: center; }
+.card-detail figcaption { margin-top: 8px; color: var(--muted); }
+#dialog:has(.card-detail.with-reading) { width: min(760px,calc(100% - 32px)); }
+.card-detail.with-reading {
+  grid-template-columns: minmax(0,.85fr) minmax(0,1.15fr);
+  align-items: start;
+  justify-items: stretch;
+  gap: clamp(18px,3vw,32px);
+}
+.card-detail.with-reading figure img { display: block; margin: auto; object-fit: contain; }
+.detail-reading { min-width: 0; }
+.detail-note { padding-block: 13px; border-top: 1px solid var(--rule); }
+.detail-note-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.detail-note-heading h3 { margin: 0; font-size: .98rem; }
+#dialog-content .detail-note-heading button { margin: 0; padding: 3px 4px; white-space: nowrap; }
+#dialog-content .detail-note p {
+  margin: 8px 0 0;
+  color: var(--ink);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#dialog-content .detail-note .empty-note { color: var(--muted); }
+#dialog-content .detail-keywords { margin: 0 0 14px; }
+
+@media (max-width: 620px) {
+  .card-detail.with-reading { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .card-detail.with-reading figure img { height: min(38dvh,280px); }
+}
+
+#card-context {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  padding: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 2px 7px var(--shadow);
+}
+#card-context[hidden], #card-context button[hidden], .detail-navigation[hidden],
+.surface:has(.dragging) #card-context, body:has(> .deck-ghost) #card-context { display: none; }
+#card-context button {
+  border: 0;
+  border-radius: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  color: var(--ink);
+  background: transparent;
+  font: 580 13px/1.4 var(--sans);
+  white-space: nowrap;
+}
+
+/* The generic number shares the centre with the future card, never its face. */
+#slot-marks .slot-mark.numbered-slot .slot-caption {
+  top:50%;left:50%;transform:translate(-50%,-50%);height:auto;line-height:1.1;
+  font-size:clamp(14px,calc(var(--slot-width)*.29),34px);font-weight:500;
+  font-variant-numeric:tabular-nums;color:var(--muted);background:none;padding:0;
+}
+#slot-marks .slot-mark.numbered-slot.has-card .slot-caption {display:none}
+#slot-marks .slot-mark.numbered-slot .slot-caption[data-has-note]::after {
+  content:"";position:absolute;right:-6px;top:-1px;width:5px;height:5px;border-radius:100%;background:var(--ink);
+}
+#card-context button + button { border-inline-start: 1px solid var(--rule); }
+#card-context button:hover { background: var(--hover); }
+#card-context button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.detail-navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+#dialog-content .detail-navigation button {
+  min-height: 36px;
+  margin: 0;
+  padding-inline: 12px;
+  font: 550 .85rem/1.4 var(--sans);
+}
+@media (max-width: 930px) {
+  .card-tools { flex-wrap: wrap; }
+  .card-tools .selected-name {
+    flex-basis: 100%;
+    text-align: center;
+    white-space: normal;
+  }
+}
+@media (max-width: 680px) {
+  #slot-marks .slot-mark span { font-size: 12px; }
+}
+@media (forced-colors: active) {
+  .surface .piece.selected,
+  .laid-chip[aria-pressed="true"] { outline: 2px solid Highlight; }
+  .piece.selected::after,
+  .laid-chip[aria-pressed="true"]::after {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Canvas;
+  }
+}
+
+#slot-marks .slot-mark.drop-target {
+  z-index: 4;
+  border: 2px solid var(--ink);
+  outline: 2px solid var(--field);
+  pointer-events: none;
+}
+#slot-marks .slot-mark.drop-target::after {
+  content: attr(data-drop-hint);
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 1px solid var(--field);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 12px/1.35 var(--sans);
+  white-space: nowrap;
+}

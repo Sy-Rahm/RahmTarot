@@ -1,0 +1,25 @@
+.surface .piece.named-drawer { box-shadow: 0 0 0 3px var(--drawer-color); }
+.surface .piece.named-drawer.selected {
+  box-shadow: 0 0 0 3px var(--drawer-color), 0 0 0 5px var(--field), 0 0 0 7px var(--ink);
+}
+.laid-chip .chip-drawer { color: var(--drawer-color,var(--muted)); overflow-wrap: anywhere; }
+.participant-form, .guest-picker, .slot-form { display: grid; gap: 12px; }
+.participant-form label { display: grid; grid-template-columns: 6em 1fr; align-items: center; gap: 12px; }
+.participant-form label select { width: 100%; }
+.participant-form p, .slot-form p { margin: 0; color: var(--muted); }
+.participant-form p:empty, .slot-form p:empty { display: none; }
+.slot-form label { display: grid; gap: 7px; }
+.guest-picker button { overflow-wrap: anywhere; }
+#lead { overflow-wrap: anywhere; }
+#wait-list button { margin-left: auto; padding: 3px 9px; flex: none; min-height: 30px; font-size: .8rem; }
+#add-slot[aria-pressed="true"] { background: var(--primary-bg); color: var(--primary-fg); }
+#surface.adding-slot { cursor: crosshair; }
+.placement-preview.new-slot-preview {
+  opacity: .4; border: 2px dashed var(--ink); background: var(--paper); object-position: 9000px 9000px;
+}
+.online-room .lobby-columns { align-items: start; }
+.memo-panel-scroll { overflow-anchor: none; }
+@media (max-width: 800px) {
+  .online-room .bar { flex-wrap: wrap; height: auto; padding-block: 8px; gap: 8px; }
+  .online-room .bar nav { flex-wrap: wrap; justify-content: flex-end; }
+}

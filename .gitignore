@@ -1,0 +1,39 @@
+# Local configuration and deployment state
+.env
+.env.*
+!.env.example
+.dev.vars*
+.npmrc
+.openai/
+.sites-checkout*
+.wrangler/
+wrangler.toml
+wrangler.json
+wrangler.jsonc
+*.key
+*.pem
+*.p12
+*.pfx
+# Runtime data and local exports
+data/
+runtime/
+*.sqlite*
+*.db
+*.db-*
+*.dump
+*.bak
+*.log
+*.zip
+*.tar
+*.gz
+# Generated files and tools
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+screenshots/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
