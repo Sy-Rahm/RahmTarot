@@ -2,15 +2,16 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'self' https://rahmtarot.syrahm.chatgpt.site">
-  <meta name="referrer" content="same-origin"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 정식 버전 1.3.0</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 1.4.0-alpha.1</title>
 <script src="/RahmTarot/theme.js"></script>
 <link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/client.js"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
 <link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
 <link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
 <link rel="stylesheet" href="/RahmTarot/guest-list.css">
+<link rel="stylesheet" href="/RahmTarot/peer.css">
 </head>
 <body>
 <header class="mast"><div class="wrap bar">
@@ -21,7 +22,7 @@
     <details id="room-management" class="room-only" hidden>
       <summary id="room-menu-toggle">방 관리</summary>
       <div id="room-menu-items">
-        <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>초대 링크 복사</button>
+        <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>게스트 초대</button>
         <button type="button" id="reader-settings" class="outline">리더 설정</button>
         <button id="remove-guest" type="button" class="outline" hidden>게스트 내보내기</button>
         <button type="button" id="close-room" class="outline">방 닫기</button>
@@ -183,7 +184,7 @@
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
 </main>
-<footer class="wrap foot"><span>람타로 · RahmTarot 정식 버전 1.3.0</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="https://tarostarot.com/tarot-card-data#card-images" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<footer class="wrap foot"><span>람타로 · RahmTarot 1.4.0-alpha.1</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="https://tarostarot.com/tarot-card-data#card-images" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
 <div id="field-memo-pop" hidden>
   <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
     <button type="button" id="write-card-note">카드 메모</button>
@@ -197,4 +198,5 @@
 </div>
 <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body"><div class="dialog-heading"><h2 id="dialog-title"></h2><button id="close" class="icon-only" aria-label="닫기"><i class="ico i-close" aria-hidden="true"></i></button></div><div id="dialog-content"></div></div></dialog>
 <div id="notice" class="toast" role="status" aria-live="polite"></div>
+<dialog class="peer-dialog" id="peer-dialog" aria-labelledby="peer-title"></dialog>
 </body></html>

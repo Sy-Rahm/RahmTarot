@@ -1,3 +1,4 @@
+import {cardArt} from "./transport.js";
 import { atlasCards } from "./atlas-data.js";
 
 const search = document.getElementById("search");
@@ -8,7 +9,7 @@ let suit = "";
 
 function openDetail(card) {
   document.getElementById("detail-name").textContent = card.name;
-  document.getElementById("detail-art").src = "/RahmTarot/cards/" + card.id + ".webp";
+  document.getElementById("detail-art").src = cardArt("/cards/" + card.id + ".webp");
   for (const direction of ["upright", "reversed"]) {
     document.getElementById(direction + "-keywords").textContent = card[direction].keywords;
     document.getElementById(direction + "-meaning").textContent = card[direction].meaning;
@@ -23,7 +24,7 @@ function cardTile(card) {
   const title = document.createElement("strong");
   button.type = "button";
   button.setAttribute("aria-haspopup", "dialog");
-  art.src = "/RahmTarot/cards/" + card.id + ".webp";
+  art.src = cardArt("/cards/" + card.id + ".webp");
   art.loading = "lazy";
   art.alt = "";
   title.textContent = card.name;

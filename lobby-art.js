@@ -1,3 +1,4 @@
+import {cardArt} from "./transport.js";
 import { atlasCards } from "./atlas-data.js";
 
 // The lobby gallery only samples the public catalogue. It never touches a room's deck.
@@ -27,7 +28,7 @@ async function printLink(card) {
   link.href = "/RahmTarot/atlas.html#" + card.id;
   image.alt = card.name;
   image.fetchPriority = "high";
-  image.src = "/RahmTarot/cards/" + card.id + ".webp";
+  image.src = cardArt("/cards/" + card.id + ".webp");
   link.append(image);
   await image.decode();
   return link;

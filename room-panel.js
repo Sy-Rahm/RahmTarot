@@ -2,7 +2,8 @@ import {familyName, modeOf, optionsFor, findFamilies, preferredMode, participant
 import { setupMemoPanel } from "./memo-panel.js";
 import { exportReading } from "./export-reading.js";
 import { setupSpreadPicker } from "./spread-picker.js";
-import { roomAddress, roomApi, guestRequest, actionId } from "./guest.js";
+import { openInvite } from "./direct-ui.js";
+import { roomApi, guestRequest, actionId } from "./guest.js";
 import { setupReaderGuide } from "./reader-guide.js";
 import { addSaveWarning, markDownload, refreshSaveWarning } from "./download-history.js";
 import { renderGuestList } from "./guest-list.js";
@@ -158,7 +159,7 @@ export function showRoom(room,card,busy){
   }else{
     updateText("round-caption","리딩 대기");
     updateText("pinned",me.isReader?"게스트의 질문을 기다리고 있어요":"이번 리딩에서 무엇을 묻고 싶나요?");
-    updateText("role-line",me.isReader?(guests.length?"게스트가 질문을 등록하면 여기에 표시돼요.":"게스트는 메인 로비에서 이 방을 선택해 입장할 수 있어요."):
+    updateText("role-line",me.isReader?(guests.length?"게스트가 질문을 등록하면 여기에 표시돼요.":"방 관리에서 게스트를 초대하세요."):
       "");
   }
   if($("pinned").textContent!==oldQuestion)setQuestionExpanded(false);
@@ -410,7 +411,7 @@ function openFan({current,queue,modal,notify,action}){
     if(!deck.isConnected||!dialog.open)return;
     if(live.locked){finish("리더가 필드를 잠갔어요.");return;}
     if(live.id!==board.id||live.spread!==board.spread){finish("리딩 배열이 바뀌었어요. 새 필드를 확인해 주세요.");return;}
-    if(!Array.isArray(live.deckChoices)){finish("덱 정보를 불러올 수 없어요. 서버와 페이지 버전을 확인해 주세요.");return;}
+    if(!Array.isArray(live.deckChoices)){finish("덱 정보를 불러올 수 없어요. 연결 상태를 확인해 주세요.");return;}
     const slot=nextOpenSlot(live);
     if(drawPhase(live,slot)!==phase){
       const done=fillingPreset&&live.slots.slice(0,preset).every((_,i)=>filledSlots(live).has(i));
@@ -496,23 +497,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   fanQueue=createFanQueue(current,action,notify);
   memoPanel=setupMemoPanel({current,selectedCard,choose,notes,notify});
   const invite = $("invite-room");
-  invite.onclick = async () => {
-    const room = current();
-    if (!room?.me.isReader) return;
-    const address = new URL(roomAddress(room.id), location.origin).href;
-    try {
-      await navigator.clipboard.writeText(address);
-      notify("초대 링크를 복사했어요.");
-    } catch {
-      const input = el("input");
-      input.readOnly = true;
-      input.setAttribute("aria-label", "초대 링크");
-      input.value = address;
-      input.onclick = () => input.select();
-      modal("초대 링크", el("p", "아래 주소를 복사해 게스트에게 보내세요."), input);
-      input.select();
-    }
-  };
+  invite.onclick = openInvite;
   const management=$("room-management");
   $("remove-guest").before($("new"));
   management.addEventListener("click",event=>{

@@ -1,5 +1,5 @@
-import { apiFetch, siteRoot, cardArt } from "./transport.js";
-import { prepareGuest, guestRequest, roomApi, roomAddress, inviteId, recentRoom, forgetRoom } from "./guest.js";
+import { siteRoot, cardArt } from "./transport.js";
+import { guestRequest, roomApi, roomAddress, inviteId, recentRoom, forgetRoom } from "./guest.js";
 import { createNoteSync } from "./note-sync.js";
 import { setupHighlight } from "./pointing.js";
 import { addSaveWarning,clearDownloadHistory } from "./download-history.js";
@@ -10,27 +10,25 @@ import { setupFieldZoom } from "./field-zoom.js";
 import { renderRoomChat, refreshTyping, prepareRoomChat } from "./room-chat.js";
 import { setupReadingDesk } from "./reading-desk.js";
 import { renderGuestList } from "./guest-list.js";
-import { startRoomPresence } from "./room-presence.js";
+import { joinTable } from "./direct-ui.js";
 import { cardAngle, sideways, paintOrder, weekFit, fittingWidth } from "./card-layout.js";
 
 const roomQuery=new URL(location.href).searchParams.get("room");
-const online=roomQuery!==null;
+const online=true;
 const roomId=inviteId(roomQuery || "");
 let room=null;
 const $ = id => document.getElementById(id);
 const field = $("surface");
 const showCardContext = setupCardContext(field);
 const pieces = $("pieces");
-const readingLink = new URLSearchParams(location.hash.slice(1)).get("view");
-let viewer = online || readingLink !== null;
-const storageKey = "wolha.table.v1";
+let viewer = true;
 const elements = new Map();
 const ruler = document.createElement("div");
 ruler.className = "card-ruler";
 ruler.style.cssText = "width:var(--cw);height:var(--ch);position:absolute;visibility:hidden;pointer-events:none";
 field.append(ruler);
 let table = null;
-let editor = "";
+
 let selected = null;
 let slotPlacement = null;
 let dropFrame = null;
@@ -55,7 +53,6 @@ let chipsSignature = "";
 let markedTable;
 let initialized = false;
 let reading = false;
-let fastSyncUntil = 0;
 let detailCard = null;
 let returnPrompt = null;
 let showRoomNotes, notes, shareHighlight;
@@ -81,24 +78,6 @@ function connection(message = "") {
   $("connection").hidden = !message;
   $("connection").querySelector("span").textContent = message;
 }
-async function fetchJson(path, options = {}) {
-  const response = await apiFetch(path, {cache:"no-store", ...options, signal:AbortSignal.timeout(9000)});
-  const reply = await response.json();
-  if (!response.ok) {
-    const error = new Error(reply.error || "요청을 처리하지 못했어요.");
-    error.status = response.status;
-    error.table = reply.table;
-    throw error;
-  }
-  return reply;
-}
-function readSaved() {
-  try { return JSON.parse(localStorage.getItem(storageKey)); } catch { return null; }
-}
-function storeSession(id, editor) {
-  try { localStorage.setItem(storageKey, JSON.stringify({id, editor})); }
-  catch { notify("이 브라우저에서는 새로고침 후 필드를 복원하기 어려워요."); }
-}
 function uuid() {
   if (crypto.randomUUID) return crypto.randomUUID();
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -116,11 +95,7 @@ function acceptRoom(next) {
   }
   if(room && next.revision<=room.revision)return;
   if(!next.offlineGuestIds)next.offlineGuestIds=room?.offlineGuestIds || [];
-  if(!room)startRoomPresence(roomId);
-  if (next.active && (next.active.roundId !== room?.active?.roundId ||
-      next.table?.revision !== room?.table?.revision)) {
-    fastSyncUntil = performance.now() + 8000;
-  }
+
   const roundChanged=room?.active?.roundId!==next.active?.roundId;
   if(roundChanged)clearDownloadHistory();
   if (room?.table && !next.table) {
@@ -199,7 +174,7 @@ async function roomCommand(operation, data={}) {
 }
 function acceptSnapshot(result) {
   acceptRoom(result.room);
-  // Polls may update typing even when the board and message history are unchanged.
+  // Presence and typing can change without a new board revision.
   if (result.room?.joined && result.room.revision === room?.revision) {
     const offline=result.room.offlineGuestIds || [];
     if(String(room.offlineGuestIds)!==String(offline)){
@@ -214,39 +189,11 @@ async function roomInit(){
   if(busy)return;
   if(!roomId){connection("방 주소를 확인하거나 메인 로비에서 방을 다시 선택해 주세요.");return;}
   busy=true;
-  try{await prepareGuest();const result=await guestRequest(roomApi(roomId));acceptSnapshot(result);connection();}
+  try{await joinTable(roomId);const result=await guestRequest(roomApi(roomId));acceptSnapshot(result);connection();}
   catch(error){if(error.status===404){forgetRoom(roomId);location.replace(siteRoot);}else connection(error.message);}
   finally{busy=false;render();}
 }
-async function init() {
-  if(online){await roomInit();return;}
-  if (busy) return;
-  if (table) { await refresh(true); return; }
-  busy = true;
-  document.body.classList.toggle("viewer", viewer);
-  if (viewer) {
-    $("title").textContent = "관전 화면";
-    $("lead").textContent = "펼쳐지는 카드를 함께 보며 리딩을 진행하세요.";
-    if (!readingLink) { connection("관전 화면의 주소를 확인해 주세요."); busy = false; return; }
-  }
-  try {
-    const saved = viewer ? { id:readingLink } : readSaved();
-    let restored = null;
-    if (saved?.id && (viewer || saved.editor)) {
-      try { restored = await fetchJson("/api/tables/" + encodeURIComponent(saved.id)); }
-      catch (error) { if (viewer || error.status !== 404) throw error; }
-    }
-    if (restored) { table = restored.table; editor = saved.editor || ""; }
-    else {
-      const created = await fetchJson("/api/tables",{method:"POST"});
-      table = created.table; editor = created.editor;
-      storeSession(table.id, editor);
-    }
-    initialized = true;
-    connection();
-  } catch (error) { connection(error.status ? error.message : "서버에 연결할 수 없어요. 연결 상태를 확인해 주세요."); }
-  finally { busy = false; render(); }
-}
+async function init(){if (!online || !roomId) { location.replace(siteRoot);return; } await roomInit();}
 async function refresh(force = false) {
   if(online){
     if(!room||busy||reading||drag||(document.hidden&&!force))return;
@@ -256,14 +203,6 @@ async function refresh(force = false) {
     finally{reading=false;}
     return;
   }
-  if (!table || busy || reading || drag || (document.hidden && !force)) return;
-  reading = true;
-  try {
-    const {table:latest} = await fetchJson("/api/tables/" + table.id);
-    if (!busy && !drag && latest.revision > table.revision) { table = latest; render(); }
-    connection();
-  } catch (error) { connection(error.status ? error.message : "필드와 연결이 끊어졌어요. 다시 연결하고 있어요."); }
-  finally { reading = false; }
 }
 function action(type, extra = {}) {
   if (!table || viewer || busy || table.locked) return Promise.resolve(false);
@@ -300,31 +239,7 @@ async function sendAction(type, extra) {
     }
     return ok;
   }
-  busy = true;
-  const data = {type, revision:table.revision, actionId:uuid(), ...extra};
-  const send = () => fetchJson("/api/tables/" + table.id + "/actions", {
-    method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + editor}, body:JSON.stringify(data)
-  });
-  renderActions();
-  try {
-    let reply;
-    try { reply = await send(); }
-    catch (error) {
-      if (error.status) throw error;
-      reply = await send();
-    }
-    const oldNumbers = new Set(table.cards.map(card => card.number));
-    table = reply.table;
-    if (type === "place" || type === "draw-place") selected = table.cards.find(card => !oldNumbers.has(card.number))?.number ?? selected;
-    if (type === "draw" || type === "reset") selected = null;
-    connection();
-    return true;
-  } catch (error) {
-    if (error.table) table = error.table;
-    if (error.status) notify(error.message);
-    else connection("서버 응답을 받지 못했어요. 다시 연결하면 필드를 확인할 수 있어요.");
-    return false;
-  } finally { busy = false; render(); }
+  return false;
 }
 // Reserve a caption below each card and below the last row (20px text + 5px gap).
 const slotCaptionSpace = 25;
@@ -1075,7 +990,7 @@ $("help").onclick=()=>{
      online ? "펼친 덱에서는 좌우 방향키로 고르고 Enter로 뽑으세요. 필드에서 선택한 카드는 방향키로 옮길 수 있어요." :
        "키보드로는 Enter로 중앙에 놓고 방향키로 옮기세요. Esc로 뽑기를 취소할 수 있어요."];
   if (online && room?.me?.isReader) {
-    steps.unshift("‘방 관리 → 초대 링크 복사’를 눌러 게스트에게 보내세요. 잠긴 방의 비밀번호는 따로 알려주세요.");
+    steps.unshift("‘방 관리 → 게스트 초대’에서 링크를 보낸 뒤 응답 코드를 입력하세요. 잠긴 방의 비밀번호는 따로 알려주세요.");
     steps.push("카드 장수에 숫자를 입력하면 해당 장수의 배열이 표시돼요. 전체 스프레드에서는 개인·다인 배열을 모두 볼 수 있어요.");
     steps.push("다인 스프레드를 고르면 참여자 A부터 게스트를 지정할 수 있어요. 자유 자리 추가를 누르고 필드를 클릭하면 다음 카드를 놓을 자리가 생겨요.");
     steps.push("상단에서 현재 질문을 수정할 수 있어요. ‘이번 질문 마치기’를 확인하면 같은 게스트가 다음 질문을 등록할 수 있어요.");
@@ -1182,7 +1097,7 @@ $("reader").onclick=()=>{
 };
 $("retry").onclick=init;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
-window.addEventListener("storage",event=>{if(!viewer && event.key===storageKey)refresh();});
+window.addEventListener("rahm-update",()=>{ if(initialized)void refresh(true); });
 if(online){
   document.body.classList.add("online-room","waiting-room");
   setupReadingDesk();
@@ -1211,14 +1126,6 @@ if(online){
   shareHighlight=setupHighlight({current:()=>room,notify,acceptRoom});
   showRoomNotes=setupRoomPanel({current:()=>room,selectedCard,choose,command:roomCommand,action,modal,notify,geometry,notes,acceptRoom});
 }
-async function pollUpdates() {
-  try {
-    if (initialized) await refresh();
-  } finally {
-    const activeReading = online && !document.hidden && performance.now() < fastSyncUntil;
-    const interval = online ? (activeReading ? 300 : 1000) : (viewer ? 1300 : 5000);
-    setTimeout(pollUpdates, interval);
-  }
-}
-pollUpdates();
+// Local reads reconcile changes missed during a drag or an in-flight operation.
+setInterval(()=>{if(initialized)void refresh();},1200);
 init();
