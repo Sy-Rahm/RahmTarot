@@ -1,4 +1,4 @@
-import { apiFetch } from "./transport.js";
+import { dispatch } from "./transport.js";
 import { actionId, roomApi } from "./guest.js";
 
 // Only send transitions and occasional renewals, never the draft or keystrokes.
@@ -7,11 +7,7 @@ export function trackTyping(roomId, input, scope = () => ({})) {
   const tabId = actionId();
   let sequence = 0, lastSent = 0, idleTimer;
   function signal(typing) {
-    const body = JSON.stringify({ actionId:actionId(), tabId, sequence:++sequence, typing, ...scope() });
-    apiFetch(url, {
-      method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"},
-      body, keepalive:!typing, signal:AbortSignal.timeout(4000)
-    }).catch(() => {}); // A lost stop is bounded by the server's five-second expiry.
+    dispatch(url,{actionId:actionId(),tabId,sequence:++sequence,typing,...scope()}).catch(()=>{});
   }
   function cancel() {
     clearTimeout(idleTimer);

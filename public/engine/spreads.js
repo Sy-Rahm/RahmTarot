@@ -1,4 +1,4 @@
-import { individualSpreads } from './individual-spreads.mjs';
+import { individualSpreads } from './individual-spreads.js';
 
 const slot = (name, x, y) => ({ name, x, y });
 const points = rows => rows.map(row => slot(...row));

@@ -374,7 +374,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
       const ref={win,doc};
       for(const path of ["/style.css","/theme.css","/memo-panel.css"]){
         const sheet=doc.createElement("link");
-        sheet.rel="stylesheet";sheet.href=new URL(path,location.origin).href;
+        sheet.rel="stylesheet";sheet.href=new URL(path,location.href).href;
         sheet.onload=()=>{if(ref===external){fitRows();mark(activeKey,true)}};
         sheet.onerror=()=>{if(ref===external){returnHome(ref,true,true);notify("메모 창을 불러오지 못해 필드로 돌아왔어요.")}};
         doc.head.append(sheet);

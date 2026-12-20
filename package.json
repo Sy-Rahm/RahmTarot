@@ -1,12 +1,15 @@
 {
   "name": "rahmtarot",
-  "version": "1.3.0",
+  "version": "1.4.0-alpha.1",
   "private": true,
   "type": "module",
   "scripts": {
+    "prestart": "node scripts/build.mjs",
     "start": "node server.mjs",
-    "build": "node scripts/handbook.mjs --write && node scripts/build.mjs",
-    "build:pages": "node scripts/build-pages.mjs"
+    "build": "node scripts/build.mjs",
+    "build:pages": "node scripts/build.mjs",
+    "test": "node --test",
+    "build:portable": "node scripts/portable.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

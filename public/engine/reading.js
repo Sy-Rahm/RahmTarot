@@ -1,7 +1,7 @@
-import { applyAction, newTable, position, tableView, TableError } from "./table.mjs";
-import { tarotKeywords } from "./keywords.mjs";
-import { spreadCatalog, slotLabel, presetForBoard } from "./spreads.mjs";
-import { catalog } from './cards.mjs';
+import { applyAction, newTable, position, tableView, TableError } from "./table.js";
+import { tarotKeywords } from "./keywords.js";
+import { spreadCatalog, slotLabel, presetForBoard } from "./spreads.js";
+import { catalog } from './cards.js';
 
 // All templates remain readable for saved rooms. This is the public selection.
 const personalMenu = [

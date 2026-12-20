@@ -1,4 +1,4 @@
-import { TableError } from "./table.mjs";
+import { TableError } from "./table.js";
 
 const historyLimit = 100;
 const messageLimit = 500;
@@ -20,7 +20,7 @@ export function readingChat(room, memberId) {
     messages:room.active.readingMessages || [] };
 }
 
-function channel(room, member, data) {
+export function channel(room, member, data) {
   if ((data.channel === undefined || data.channel === "waiting") && data.threadId === undefined) return null;
   if (data.channel !== "reading" || typeof data.threadId !== "string") {
     throw new TableError(400, "채팅 탭을 확인해 주세요.");
@@ -29,41 +29,6 @@ function channel(room, member, data) {
   if (!chat) throw new TableError(403, "현재 리딩 참여자만 사용할 수 있어요.");
   if (chat.id !== data.threadId) throw new TableError(409, "리딩 참여자가 바뀌었어요.");
   return chat;
-}
-
-// Keep transient input activity out of room history and board revisions.
-// A stop leaves the sequence in place, so a delayed start cannot reactivate it.
-export async function updateTyping(db, roomId, key, data) {
-  if (typeof data.tabId !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.tabId) ||
-      !Number.isSafeInteger(data.sequence) || data.sequence < 1 || typeof data.typing !== "boolean") {
-    throw new TableError(400, "채팅 상태를 확인해 주세요.");
-  }
-  let tab = data.tabId;
-  if (data.channel !== undefined && data.channel !== "waiting" || data.threadId !== undefined) {
-    const row = await db.prepare("SELECT payload FROM tarot_lobbies WHERE id = ?").bind(roomId).first();
-    const room = row && JSON.parse(row.payload);
-    const member = room?.members?.find(m => m.key === key);
-    if (!member) throw new TableError(403, "로비에 먼저 입장해 주세요.");
-    // One independent signal per tab and audience. A membership change
-    // invalidates the suffix, even for signals still in flight.
-    tab += "/" + channel(room, member, data).id;
-  }
-  const now = Date.now();
-  const changed = await db.prepare(`INSERT INTO tarot_room_typing(room_id, member_id, tab_id, sequence, expires_at)
-    SELECT l.id, json_extract(m.value, '$.id'), ?, ?, ?
-    FROM tarot_lobbies l, json_each(l.payload,'$.members') m
-    WHERE l.id = ? AND json_extract(m.value,'$.key') = ?
-    ON CONFLICT(room_id, member_id, tab_id) DO UPDATE SET
-      sequence = excluded.sequence, expires_at = excluded.expires_at
-    WHERE excluded.sequence > tarot_room_typing.sequence`)
-    .bind(tab, data.sequence, data.typing ? now + 5000 : now, roomId, key).run();
-  if (!changed.meta.changes) {
-    const member = await db.prepare(`SELECT 1 FROM tarot_lobbies l, json_each(l.payload,'$.members') m
-      WHERE l.id = ? AND json_extract(m.value,'$.key') = ?`).bind(roomId, key).first();
-    if (!member) throw new TableError(403, "로비에 먼저 입장해 주세요.");
-  } else if (data.sequence === 1) {
-    await db.prepare("DELETE FROM tarot_room_typing WHERE expires_at < ?").bind(now - 60000).run();
-  }
 }
 
 export function typingMembers(room, activity) {

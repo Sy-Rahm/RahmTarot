@@ -72,7 +72,7 @@ export function createChatWindow(notify){
       let pending=sheets.length;
       for(const path of sheets){
         const sheet=doc.createElement("link");
-        sheet.rel="stylesheet";sheet.href=new URL(path,location.origin).href;
+        sheet.rel="stylesheet";sheet.href=new URL(path,location.href).href;
         sheet.onload=()=>{if(--pending===0&&ref===child)reset(true)};
         sheet.onerror=()=>{
           if(ref!==child)return;

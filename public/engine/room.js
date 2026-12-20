@@ -1,49 +1,17 @@
-import { fromPages } from "./pages.mjs";
-import { downloadContent } from "../public/download-content.js";
-import { TableError, setReversals } from "./table.mjs";
-import { applyReading, ensureReadingIds, newReadingBoard, readingView } from "./reading.mjs";
-import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, updateTyping } from "./chat.mjs";
-import { guestIsOnline, personalRooms, roomOccupancy, updatePresence } from "./presence.mjs";
-
-const guestCookie = "tarot_guest";
+import { downloadContent } from "../download-content.js";
+import { TableError, setReversals } from "./table.js";
+import { applyReading, newReadingBoard, readingView } from "./reading.js";
+import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 export const actionBodyMaxBytes = 24 * 1024;
 const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
-const roomQuery = "SELECT id, revision, payload FROM tarot_lobbies WHERE id = ?";
-const roomWithTyping = `SELECT id, revision, payload,
-  (SELECT json_group_array(json_array(member_id, expires_at, tab_id)) FROM tarot_room_typing
-   WHERE room_id = tarot_lobbies.id AND expires_at > ?) AS typing,
-  (SELECT json_group_array(json_array(member_id, active)) FROM tarot_room_presence
-   WHERE room_id = tarot_lobbies.id AND expires_at > ?) AS presence
-  FROM tarot_lobbies WHERE id = ?`;
-const lobbyJSON = (data, status = 200, more = {}) => Response.json(data, { status, headers: { "Cache-Control": "no-store", ...more } });
 const fail = (status, message) => { throw new TableError(status, message); };
 
-function guestToken(request) {
-  const pattern = fromPages(request)
-    ? /(?:^|;\s*)__Host-rahm_pages=([a-f0-9-]{36})(?:;|$)/
-    : /(?:^|;\s*)tarot_guest=([a-f0-9-]{36})(?:;|$)/i;
-  const match = pattern.exec(request.headers.get("cookie") || "");
-  return match && uuidPattern.test(match[1]) ? match[1] : null;
-}
-async function digestKey(text) {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, "0")).join("");
-}
 function cleanText(value, max, label, optional = false) {
   if (typeof value !== "string") fail(400, label + "을(를) 확인해 주세요.");
   const text = value.trim();
   if ((!optional && !text) || text.length > max) fail(400, label + " 길이를 확인해 주세요. 최대 " + max + "자예요.");
   return text;
-}
-export async function readActionBody(request) {
-  if (!request.headers.get("content-type")?.startsWith("application/json")) fail(415, "JSON 요청이 필요해요.");
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).length > actionBodyMaxBytes) fail(413, "입력이 너무 길어요.");
-  let data;
-  try { data = JSON.parse(raw); } catch { fail(400, "입력을 읽을 수 없어요."); }
-  if (!data || typeof data !== "object" || Array.isArray(data) || typeof data.actionId !== "string" || !uuidPattern.test(data.actionId)) fail(400, "요청 번호를 확인해 주세요.");
-  return data;
 }
 function memberRecord(key, nickname) { return { id: crypto.randomUUID(), key, nickname, admittedAt:Date.now() }; }
 function memberWithKey(room, key) { return room.members.find(member => member.key === key); }
@@ -101,34 +69,6 @@ async function verifyLock(lock, password) {
   let difference = 0;
   for (let i=0;i<hash.length;i++) difference |= hash.charCodeAt(i) ^ lock.hash.charCodeAt(i);
   if (difference) fail(403, "비밀번호가 일치하지 않아요.");
-}
-
-async function saveLobby(db, row, payload, reclaimableId = null) {
-  let sql = "UPDATE tarot_lobbies SET payload = ?, revision = revision + 1 WHERE id = ? AND revision = ?";
-  const bindings = [payload, row.id, row.revision];
-  if (reclaimableId) {
-    // Presence updates do not advance the board revision. A reconnect which
-    // wins this race must protect the old member before the seat is reassigned.
-    sql += " AND NOT EXISTS (SELECT 1 FROM tarot_room_presence WHERE room_id = ? AND member_id = ? AND expires_at > ?)";
-    bindings.push(row.id, reclaimableId, Date.now());
-  }
-  const changed = await db.prepare(sql).bind(...bindings).run();
-  return changed.meta.changes;
-}
-
-async function loadLobby(db, row, key) {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    if (!row) fail(404, "방을 찾을 수 없어요. 메인 로비에서 다른 방을 선택해 주세요.");
-    const room = JSON.parse(row.payload);
-    if (room.closed) return { ...row, room };
-    guestColors(room);
-    if (!room.active || !memberWithKey(room, key) || !ensureReadingIds(room.active.board)) return { ...row, room };
-    // Persist older rooms' field and pick identifiers before sending them to either player.
-    const payload = JSON.stringify(room);
-    if (await saveLobby(db, row, payload)) return { ...row, room, payload, revision:row.revision + 1 };
-    row = await db.prepare(roomQuery).bind(row.id).first();
-  }
-  fail(409, "로비 변경이 많아요. 잠시 후 다시 시도해 주세요.");
 }
 
 function projectLobby(id, revision, room, key, occupancy) {
@@ -376,130 +316,114 @@ function changeLobby(room, key, op, data, reclaimableId) {
   }
   return true;
 }
-export async function lobbyApi(request, db) {
-  const path = new URL(request.url).pathname;
-  const token = guestToken(request);
-  if (path === "/api/session") {
-    if (request.method !== "POST") fail(405, "입장 요청을 확인해 주세요.");
-    if (token) return lobbyJSON({ ready: true });
-    if (fromPages(request)) {
-      return lobbyJSON({ ready:true }, 200, { "Set-Cookie": "__Host-rahm_pages=" + crypto.randomUUID() + "; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=31536000" });
+
+function transition(id, revision, room, key, op, data) {
+  const previousAudience = readingMembers(room).join(",");
+  // Retain only per-file flags for this round, never the exported files.
+  // Project both sides with the same viewer, excluding chat, lock and presence.
+  const snapshot = () => projectLobby(id,revision,room,room.members[0].key);
+  const before = room.active?.downloads && ["board","edit-question","next","leave","remove-guest"].includes(op)
+  ? snapshot() : null;
+  if (!changeLobby(room, key, op, data, null)) return false;
+  if (before && room.active?.downloads) {
+    const after=snapshot();
+    for (const format of Object.keys(room.active.downloads)) {
+      if (before.table.fieldId!==after.table.fieldId || downloadContent(before,format)!==downloadContent(after,format))
+        delete room.active.downloads[format];
     }
-    const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
-    return lobbyJSON({ ready: true }, 200, { "Set-Cookie": guestCookie + "=" + crypto.randomUUID() + "; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000" + secure });
+    if(!Object.keys(room.active.downloads).length)delete room.active.downloads;
   }
-  if (!token) fail(401, "브라우저의 입장 정보를 먼저 준비해 주세요.");
-  const key = await digestKey(token);
-  if (path === "/api/lobbies" && request.method === "GET") {
-    const [occupancy,myRooms] = await Promise.all([roomOccupancy(db), personalRooms(db,key)]);
-    const rooms = [];
-    for (const stat of occupancy.values()) {
-      const {id,name,locked,guestCount,onlineGuestCount} = stat;
-      if (stat.listed && stat.retained) rooms.push({id,name,locked,guestCount,onlineGuestCount,
-        capacity:guestCapacity,canJoin:guestCount < guestCapacity || Boolean(stat.reclaimableId)});
+  if (room.active && previousAudience !== readingMembers(room).join(",")) {
+    // Never grant a replacement participant access to an earlier exchange.
+    room.active.chatId = crypto.randomUUID();
+    room.active.readingMessages = [];
+    delete room.active.highlight;
+  }
+  return true;
+}
+
+export async function createRoom({name,nickname,password}) {
+  const reader = memberRecord(crypto.randomUUID(), cleanText(nickname,22,"닉네임"));
+  return {
+    id:crypto.randomUUID(), revision:0,
+    room:{name:cleanText(name,48,"방 이름"),lock:await newLock(password),
+      members:[reader],lastAdmissionAt:reader.admittedAt,queue:[],active:null,recent:[]}
+  };
+}
+
+// One writer per room. The key is selected by the connection, never by an action.
+export class Room {
+  constructor(state, persist = () => {}) {
+    this.state = state;
+    this.persist = persist;
+    this.online = new Set();
+    this.typing = new Map();
+    this.pending = Promise.resolve();
+  }
+  get id() { return this.state.id; }
+  get reader() { return this.state.room.members[0].key; }
+  has(key) { return !!memberWithKey(this.state.room,key); }
+  info() {
+    const {room, id, revision} = this.state;
+    const info=projectLobby(id,revision,room,null);
+    info.onlineGuestCount=room.members.slice(1).filter(m=>this.online.has(m.key)).length;
+    return info;
+  }
+  snapshot(key) {
+    const {room,id,revision}=this.state;
+    if(this.state.closed) return {closed:true};
+    const view=projectLobby(id,revision,room,key);
+    if(!view.joined)return {room:view};
+    view.offlineGuestIds=room.members.slice(1).filter(m=>!this.online.has(m.key)).map(m=>m.id);
+    const active=[...this.typing.values()].filter(([,until])=>until>Date.now());
+    return structuredClone({room:view,typing:typingMembers(view,JSON.stringify(active))});
+  }
+  run(key,op,data) {
+    const task=this.pending.then(()=>this.commit(key,op,data));
+    this.pending=task.catch(()=>{});
+    return task;
+  }
+  async commit(key, op, data) {
+    if(this.state.closed)fail(404,"이미 종료한 방이에요.");
+    if(!op)return this.snapshot(key);
+    if(!data || typeof data!=="object" || Array.isArray(data) || !uuidPattern.test(data.actionId))
+      fail(400,"요청 형식을 확인해 주세요.");
+    if(new TextEncoder().encode(JSON.stringify(data)).length>actionBodyMaxBytes)
+      fail(413,"입력이 너무 길어요.");
+    const {id,revision}=this.state;
+    const before=this.state.room;
+    const actor=memberWithKey(before,key);
+    if(!actor && op!=="join")fail(403,"입장 후 다시 시도해 주세요.");
+    if(op==="typing"){
+      if(typeof data.typing!=="boolean")fail(400,"입력 상태를 확인해 주세요.");
+      const thread=channel(before,actor,data);
+      const scope=actor.id+(thread?"/"+thread.id:"");
+      if(data.typing)this.typing.set(scope,[actor.id,Date.now()+5000,scope]);
+      else this.typing.delete(scope);
+      return {ok:true};
     }
-    return lobbyJSON({rooms,myRooms});
-  }
-  if (path === "/api/lobbies" && request.method === "POST") {
-    const data = await readActionBody(request);
-    const reader = memberRecord(key, cleanText(data.nickname, 22, "닉네임"));
-    const room = { name: cleanText(data.name, 48, "방 이름"), listed:true, lock:await newLock(data.password), members: [reader],
-      lastAdmissionAt:reader.admittedAt, queue: [], active: null, recent: [] };
-    const creation = await digestKey(key + "|" + data.actionId);
-    const result = await db.prepare("INSERT INTO tarot_lobbies (id, creation_key, payload) VALUES (?, ?, ?) ON CONFLICT(creation_key) DO NOTHING")
-      .bind(crypto.randomUUID(), creation, JSON.stringify(room)).run();
-    const saved = await db.prepare("SELECT id, revision, payload FROM tarot_lobbies WHERE creation_key = ?").bind(creation).first();
-    const row = await loadLobby(db, saved, key);
-    if (row.room.closed) fail(410,"이미 종료한 방이에요.");
-    return lobbyJSON({ room: projectLobby(row.id, row.revision, row.room, key) }, result.meta.changes ? 201 : 200);
-  }
-  const match = /^\/api\/lobbies\/([a-f0-9-]{36})(?:\/(join|leave|remove-guest|queue|withdraw|start-reader|next|visibility|edit-question|finish|board|lock|reversals|highlight|chat|download|typing|close|presence))?$/.exec(path);
-  if (!match || !uuidPattern.test(match[1])) fail(404, "로비 주소를 확인해 주세요.");
-  const [, id, op] = match;
-  if (request.method !== (op ? "POST" : "GET")) fail(405, "요청 방식을 확인해 주세요.");
-  const data = op ? await readActionBody(request) : null;
-  if (op === "typing") {
-    await updateTyping(db, id, key, data);
-    return lobbyJSON({ok:true});
-  }
-  if (op === "presence") {
-    await updatePresence(db, id, key, data);
-    return lobbyJSON({ok:true});
-  }
-  let verifiedLock = null;
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const now = Date.now();
-    const query = op ? db.prepare(roomQuery).bind(id) : db.prepare(roomWithTyping).bind(now, now, id);
-    const row = await loadLobby(db, await query.first(), key);
-    const room = row.room;
-    if (room.closed) {
-      if (op === "close" && room.closedBy === key && room.actionId === data.actionId) return lobbyJSON({closed:true});
-      fail(404,"이미 종료한 방이에요.");
-    }
-    if (op === "close") {
-      if (room.members[0].key !== key) fail(403,"리더만 방을 종료할 수 있어요.");
-      if(Object.hasOwn(data,"roundId") && (data.roundId!==(room.active?.roundId??null) ||
-         (room.active && (data.revision!==room.active.boardRevision || data.baseQuestion!==room.active.question))))
+    const ticket=key+"/"+data.actionId;
+    if(before.recent.includes(ticket))return this.snapshot(key);
+    if(op==="close"){
+      if(key!==this.reader)fail(403,"리더만 방을 종료할 수 있어요.");
+      const active=before.active;
+      if(Object.hasOwn(data,"roundId") && (data.roundId!==(active?.roundId??null) ||
+          (active && (data.revision!==active.boardRevision || data.baseQuestion!==active.question))))
         fail(409,"필드나 질문이 변경됐어요. 확인 후 다시 닫아 주세요.");
-      if (await saveLobby(db,row,JSON.stringify({closed:true, closedBy:key, actionId:data.actionId}))) return lobbyJSON({closed:true});
-      continue;
+      this.persist(null);
+      this.state.closed=true;
+      this.typing.clear();
+      return {closed:true};
     }
-    let occupancy, reclaimableId;
-    const outsider = !memberWithKey(room,key);
-    if (outsider && (!op || op === "join")) {
-      occupancy = (await roomOccupancy(db,id)).get(id);
-      if (room.listed && !occupancy?.retained) fail(404,"접속 중인 참여자가 없는 방이에요.");
-      if (op === "join" && room.members.length > guestCapacity) reclaimableId = occupancy?.reclaimableId;
+    if(!actor)await verifyLock(before.lock,data.password);
+    const room=structuredClone(before);
+    if(transition(id,revision,room,key,op,data)){
+      room.recent=[...room.recent.slice(-127),ticket];
+      const next={id, revision:revision+1,room};
+      this.persist(next);
+      this.state=next;
+      if(["next","finish","remove-guest","leave"].includes(op))this.typing.clear();
     }
-    if (op === "join" && outsider && room.lock && verifiedLock !== room.lock.hash) {
-      await verifyLock(room.lock,data.password);
-      verifiedLock = room.lock.hash;
-    }
-    const response = (rev = row.revision) => ({ room: projectLobby(id, rev, room, key, occupancy) });
-    if (!op) {
-      const view = response();
-      if (view.room.joined) {
-        view.typing = typingMembers(view.room, row.typing);
-        const tabs = new Map();
-        for (const [memberId, active] of JSON.parse(row.presence || "[]")) {
-          if (!tabs.get(memberId)) tabs.set(memberId,active);
-        }
-        view.room.offlineGuestIds = room.members.slice(1)
-          .filter(m => !guestIsOnline(tabs.get(m.id),m.admittedAt,now)).map(m => m.id);
-      }
-      return lobbyJSON(view);
-    }
-    const ticket = key + "/" + data.actionId;
-    if (room.recent.includes(ticket)) return lobbyJSON(response());
-    const previousAudience = readingMembers(room).join(",");
-    // Retain only per-file flags for this round, never the exported files.
-    // Project both sides with the same viewer, excluding chat, lock and presence.
-    const snapshot = () => projectLobby(id,row.revision,room,room.members[0].key);
-    const before = room.active?.downloads && ["board","edit-question","next","leave","remove-guest"].includes(op)
-      ? snapshot() : null;
-    try {
-      if (!changeLobby(room, key, op, data, reclaimableId)) return lobbyJSON(response());
-      if (before && room.active?.downloads) {
-        const after=snapshot();
-        for (const format of Object.keys(room.active.downloads)) {
-          if (before.table.fieldId!==after.table.fieldId || downloadContent(before,format)!==downloadContent(after,format))
-            delete room.active.downloads[format];
-        }
-        if(!Object.keys(room.active.downloads).length)delete room.active.downloads;
-      }
-      if (room.active && previousAudience !== readingMembers(room).join(",")) {
-        // Never grant a replacement participant access to an earlier exchange.
-        room.active.chatId = crypto.randomUUID();
-        room.active.readingMessages = [];
-        delete room.active.highlight;
-      }
-    } catch (error) {
-      if (error instanceof TableError && error.status === 409)
-        return lobbyJSON({ error: error.message, room: projectLobby(id, row.revision, JSON.parse(row.payload), key) }, 409);
-      throw error;
-    }
-    room.recent = [...room.recent.slice(-127), ticket];
-    if (await saveLobby(db, row, JSON.stringify(room), reclaimableId)) return lobbyJSON(response(row.revision + 1));
+    return this.snapshot(key);
   }
-  fail(409, "로비에 변경이 많아요. 잠시 후 다시 시도해 주세요.");
 }

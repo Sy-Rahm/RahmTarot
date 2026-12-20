@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
-import { newReadingBoard, readingView } from "../server/reading.mjs";
-import { spreadCatalog, slotLabel } from "../server/spreads.mjs";
+import { newReadingBoard, readingView } from "../public/engine/reading.js";
+import { spreadCatalog, slotLabel } from "../public/engine/spreads.js";
 
 // Only include arrangements offered by the room. Other templates are for old saved games.
 export function serializeLayouts() {
@@ -15,5 +15,5 @@ export function serializeLayouts() {
 }
 
 if (process.argv.includes("--write")) {
-  await writeFile(new URL("../public/layouts.js", import.meta.url), serializeLayouts());
+  await writeFile(new URL("../layouts.js", import.meta.url), serializeLayouts());
 }

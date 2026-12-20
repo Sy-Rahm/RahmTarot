@@ -1,4 +1,4 @@
-import { catalog } from "./cards.mjs";
+import { catalog } from "./cards.js";
 
 export class TableError extends Error {
   constructor(status, message) { super(message); this.status = status; }

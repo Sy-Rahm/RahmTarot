@@ -149,15 +149,15 @@
  .working svg{animation:none}
 }
 
-.room-actions {flex-wrap:wrap;gap:12px}
-.room-actions #lobby-macros {
-  display:inline-flex;justify-content:center;align-items:center;min-height:51px;padding:10px 18px;
-  color:#fff9e9;border:1px solid #ebdbb19e;font:600 1rem/1.4 var(--sans);border-radius:4px;white-space:nowrap;
+.room-actions {flex-wrap:wrap;gap:10px}
+.room-actions :is(#lobby-macros,#join-invite) {
+  display:inline-flex;justify-content:center;align-items:center;min-height:51px;padding:10px 14px;
+  background:transparent;color:#fff9e9;border:1px solid #ebdbb19e;font:600 1rem/1.4 var(--sans);border-radius:4px;white-space:nowrap;
 }
-.room-actions #lobby-macros:hover {background:#fffbeb18;border-color:#fffcf1}
+.room-actions :is(#lobby-macros,#join-invite):hover {background:#fffbeb18;border-color:#fffcf1}
 .room-actions #resume {flex-basis:100%;max-width:100%}
-@media(max-width:960px){.room-actions #lobby-macros {min-height:48px;font-size:.92rem;padding-inline:12px}}
+@media(max-width:960px){.room-actions :is(#lobby-macros,#join-invite) {min-height:48px;font-size:.92rem;padding-inline:12px}}
 @media(max-width:740px){
   .room-actions{gap:7px}
-  .room-actions #lobby-macros {min-height:36px;padding:5px 14px;font-size:.9rem}
+  .room-actions :is(#lobby-macros,#join-invite) {min-height:36px;padding:5px 14px;font-size:.9rem}
 }
