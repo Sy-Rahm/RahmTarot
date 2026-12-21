@@ -49,3 +49,5 @@
 .legacy-entry{display:flex;align-items:center;gap:14px;justify-content:space-between;padding-top:15px;margin:14px 0 0;border-top:1px solid var(--rule)}
 .legacy-entry a,.legacy-entry button{font-size:.93rem}
 @media(max-width:900px){.site .title-block .room-actions{margin-top:15px;display:flex;gap:8px 14px}.title-block .invite-note{font-size:.89rem;margin-top:8px}}
+
+.guest-access h2{margin:0 0 16px}.guest-access .access-row{display:grid;grid-template-columns:24px 80px 1fr;align-items:center;gap:10px 12px;padding:17px 4px;border-top:1px solid var(--rule);line-height:1.55;word-break:keep-all}.access-row span{color:var(--muted)}.guest-access .access-row:nth-of-type(2){border-bottom:1px solid var(--rule)}.guest-access svg{color:var(--muted)}@media(max-width:580px){.guest-access .access-row{grid-template-columns:22px 1fr;gap:5px 8px;padding:12px 2px}.guest-access .access-row span{grid-column:2;font-size:.94rem}}

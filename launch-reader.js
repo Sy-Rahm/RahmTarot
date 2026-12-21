@@ -3,7 +3,7 @@
 export function launchReader(target,env=window){
  const doc=env.document;
  const status=doc.getElementById("launch-status");
- const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html");
+ const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html?v=160");
  const action=target==="macros"?"macros":"create";
  const here=new URL(env.location.href);
  const onGuide=here.origin===install.origin && here.pathname===install.pathname;
