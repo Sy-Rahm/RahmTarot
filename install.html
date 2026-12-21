@@ -5,49 +5,46 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'self'">
-  <title>리더 프로그램 설치 · 람타로</title>
+  <title>리더 프로그램 1.6.1 설치 · 람타로</title>
   <link rel="icon" href="./art/mark.png">
-  <link rel="stylesheet" href="./install.css?v=164">
-  <script type="module" src="./install.js?v=164"></script>
+  <link rel="stylesheet" href="./install.css?v=1.6.1">
+  <script type="module" src="./install.js?v=1.6.1"></script>
 </head>
 <body>
-  <header><a class="brand" href="./"><img src="./art/mark.png" width="40" height="40" alt="">람타로 <span lang="en">RahmTarot</span></a><a class="home" href="./">로비로 돌아가기</a></header>
+  <header><a class="brand" href="./"><img src="./art/mark.png" width="40" height="40" alt="">람타로 <span lang="en">RahmTarot</span></a><a class="home" href="./">메인 로비</a></header>
   <main>
     <div class="lead">
-      <p class="channel" lang="en">WINDOWS &nbsp; / &nbsp; 1.6.0 BETA 4</p>
-      <h1>리더 프로그램 설치 및 업데이트</h1>
-      <p class="purpose">방을 만들려면 리더 프로그램 베타 4가 필요해요.<br>게스트는 설치 없이 초대 링크로 입장해요.</p>
+      <h1>리더 프로그램 <span>1.6.1</span></h1>
+      <p class="purpose">방을 여는 사람만 설치합니다. <span>게스트는 초대 링크로 바로 입장합니다.</span></p>
       <div class="actions">
         <button type="button" id="download" class="primary"><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Windows용 다운로드</button>
-        <button id="retry" type="button" data-launch-reader="create">다시 실행</button>
+        <button id="retry" type="button" data-launch-reader="create">방 만들기</button>
       </div>
+      <p class="meta">Windows 10·11 (64비트) &nbsp;·&nbsp; .NET Framework 4.8 &nbsp;·&nbsp; ZIP 43.2 MB</p>
       <p id="launch-status" role="status" hidden></p>
-      <noscript>다운로드하려면 이 사이트에서 자바스크립트를 사용해야 해요.</noscript>
       <p id="download-status" role="status" hidden></p>
-      <p class="meta">Windows 10·11 x64 &nbsp; · &nbsp; .NET Framework 4.8 &nbsp; · &nbsp; ZIP 43.1 MB</p>
+      <noscript>다운로드하려면 브라우저에서 자바스크립트를 허용하세요.</noscript>
     </div>
     <section aria-labelledby="steps">
-      <h2 id="steps">방 만들기까지</h2>
+      <h2 id="steps">설치 및 업데이트</h2>
       <ol>
-        <li><div><strong>압축 풀기</strong><p>다운로드한 ZIP을 풀고 <b lang="en">RahmTarotSetup.exe</b>를 실행하세요.</p></div></li>
-        <li><div><strong>설치 또는 업데이트</strong><p>처음이면 ‘설치’를 선택하세요. 기존 사용자는 리딩을 마치고 프로그램을 닫은 뒤 ‘업데이트’를 누르세요.</p></div></li>
-        <li><div><strong>방 만들기</strong><p>설치가 끝나면 ‘방 만들기’를 누르세요. 브라우저에서 실행을 물으면 사이트 주소를 확인하고 ‘열기’를 선택하세요.</p></div></li>
+        <li><div>압축을 풀고 <b lang="en">RahmTarotSetup.exe</b> 실행</div></li>
+        <li><div><b>설치</b> 또는 <b>업데이트</b> 선택<p>업데이트 전에는 리딩을 마치고 리더 프로그램을 종료하세요.</p></div></li>
+        <li><div>설치가 끝나면 <b>방 만들기</b> 선택<p>다음부터는 메인 로비에서 ‘방 만들기’를 누르세요.</p></div></li>
       </ol>
-      <p class="guest"><strong>초대받으셨나요?</strong> 초대 링크를 최신 Chrome 또는 Edge에서 열고 닉네임을 입력하세요. 비밀방만 네 자리 비밀번호가 필요해요.</p>
-      <details><summary>파일 확인과 코드 서명</summary>
-        <p>코드 서명이 없는 테스트 버전이에요. 파일의 출처와 아래 SHA-256이 일치하는지 확인하세요. 보안 프로그램이 설치를 차단하면 실행을 중단하세요.</p>
-        <code>RahmTarot-Setup-1.6.0-beta.4.zip</code><code>253b0ecdcd77026558d291cf70b8c28ce30f3ab3e610487c5e71821289bc3197</code>
+      <details><summary>설치 위치 및 삭제</summary>
+        <p>리더 프로그램에서 <b>설치 폴더 보기</b>를 누르거나, Win + R을 누르고 아래 경로를 입력하세요.</p>
+        <code>%LOCALAPPDATA%\RahmTarot</code>
+        <p>현재 버전의 폴더명은 <b>Reader-1.6.1-</b>로 시작합니다. 이전 버전만 삭제할 경우 프로그램을 종료하고 해당 버전의 폴더만 지우세요.</p>
+        <p>현재 버전까지 삭제할 경우 설치 파일을 다시 실행해 <b>웹 연결 해제</b>를 선택한 뒤 프로그램을 종료하고 해당 폴더를 지우세요.</p>
       </details>
-      <details><summary>이전 버전 설치 위치와 정리 방법</summary>
-        <p>프로그램의 ‘설치 폴더 보기’를 누르면 현재 버전이 선택돼요. 또는 Windows 키와 R을 누르고 <code>%LOCALAPPDATA%\RahmTarot</code>을 입력하세요.</p>
-        <p>베타 4로 방이 열리는지 확인한 뒤 리딩을 마치고 모든 리더 창을 닫으세요. 현재 버전 폴더는 남겨 두고 필요 없는 이전 버전의 Reader- 폴더만 삭제하세요. 포터블은 압축을 푼 폴더에 있어요.</p>
+      <details><summary>리더 프로그램이 열리지 않을 때</summary>
+        <p>리더 창이 이미 열려 있으면 그 창에서 <b>메인 로비 열기</b>를 누르세요.</p>
+        <p>창이 없으면 1.6.1을 설치한 뒤 <b>방 만들기</b>를 누르고 브라우저에서 <b>열기</b>를 선택하세요.</p>
       </details>
-      <details><summary>실행되지 않거나 연결을 해제하려면</summary>
-        <p>설치되어 있어도 브라우저에서 열기를 취소하거나 응답이 늦으면 이 화면이 표시될 수 있어요. 리더 창이 열렸다면 그 창을 사용하세요. 열리지 않았다면 ‘다시 실행’을 누르세요.</p>
-        <p>이 프로그램은 현재 계정에만 실행 연결을 등록해요. 자동 시작이나 방화벽 설정은 바꾸지 않아요. 같은 설치 파일을 다시 열고 ‘웹 연결 해제’를 누른 뒤 확인하면 연결이 해제돼요.</p>
-      </details>
-      <details><summary>초대 링크와 IP 보호</summary>
-        <p>중계 서버 없이 직접 연결해요. 링크를 가진 사람은 입장 전에도 리더 IP를 알 수 있어요. 신뢰하는 사람에게만 보내세요. 기본 초대가 막히면 같은 방에서 ‘인터넷 초대’를 선택하세요. 주소 확인에 Cloudflare STUN을 사용하며 게스트 한 명당 응답 코드가 한 번 필요해요. 회선에 따라 연결이 제한될 수 있어요.</p>
+      <details><summary>설치 파일 확인</summary>
+        <p>코드 서명이 없는 파일입니다. 설치가 차단되면 보안 설정을 해제하지 마세요.</p>
+        <p>파일명 및 SHA-256</p><code>RahmTarot-Setup-1.6.1.zip</code><code>ff7078811c05a2283b9920233ca1f965df57968d1e7dd7a4f4b898d9bffcbe4b</code>
       </details>
     </section>
   </main>

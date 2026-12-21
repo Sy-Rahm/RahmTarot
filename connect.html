@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff"><title>게스트 입장 · 람타로 1.6.0-beta.4</title>
+<meta name="theme-color" content="#ffffff"><title>게스트 입장 · 람타로 1.6.1</title>
 <script src="/RahmTarot/theme.js"></script>
 <link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/connect-9113444bdaa4.js" integrity="sha384-yBKPqCZa0s6QhyMsrZ4AN5CqzLn2pOBTRsXgVo3DlIYabmPs/FA9XXZX9ZIvJKSB"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
@@ -24,6 +24,12 @@
 #peer-dialog .peer-status:empty{display:none}
 #peer-dialog .peer-head h2{line-height:1.3}
 #peer-dialog details{margin-top:12px}#peer-dialog summary{cursor:pointer}
+#peer-dialog .solo-choices{display:flex;gap:10px;margin:2px 0;flex-wrap:wrap}
+#peer-dialog .solo-choices button{flex:1 1 150px;min-height:44px;justify-content:center;white-space:nowrap}
+#peer-dialog p.solo-until{margin:0;color:var(--muted);font-size:.9rem}
+#peer-dialog .route-result{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 16px}
+#peer-dialog .route-result code{flex:1 1 180px;font:600 .88rem/1.55 monospace;overflow-wrap:anywhere;color:var(--ink);user-select:all}
+#peer-dialog .route-result button{flex:0 0 auto}
 
 /* Keep action labels next to their controls in both the installed and web views. */
 #entry-dialog{width:min(442px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 40px);padding:0;overflow:auto;border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:12px}
@@ -199,7 +205,7 @@
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
 </main>
-<footer class="wrap foot"><span>람타로 · RahmTarot 1.6.0-beta.4</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="https://tarostarot.com/tarot-card-data#card-images" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<footer class="wrap foot"><span>람타로 · RahmTarot 1.6.1</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="https://tarostarot.com/tarot-card-data#card-images" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
 <div id="field-memo-pop" hidden>
   <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
     <button type="button" id="write-card-note">카드 메모</button>
