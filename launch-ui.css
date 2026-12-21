@@ -106,4 +106,6 @@
 .home-page .room-actions .setup-link{white-space:nowrap}
 @media(max-width:600px){.home-page .room-actions .setup-link{white-space:normal}.home-page .directory-tools{gap:10px}}
 
+.reconnecting:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));padding:.6rem 1rem;z-index:2100;border:1px solid #808080;background:#161616;color:#fff;border-radius:8px;white-space:nowrap;pointer-events:none;font-weight:600}
+
 .p2p-how{font-size:.9rem;color:var(--muted);padding:12px 0 0;line-height:1.65;word-break:keep-all}.p2p-how summary{cursor:pointer;width:fit-content}.p2p-how p{margin:6px 0 0}

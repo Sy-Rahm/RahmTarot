@@ -1,4 +1,4 @@
-import {bindLaunch} from "./launch-reader.js?v=1.6.1";
+import {bindLaunch} from "./launch-reader.js?v=1.6.2";
 const retry=document.getElementById("retry");
 if(location.hash==="#macros"){
  retry.dataset.launchReader="macros";
@@ -7,13 +7,13 @@ if(location.hash==="#macros"){
 if(location.hash==="#home"){retry.dataset.launchReader="home";retry.textContent="내가 연 방"}
 if(["#create","#macros","#home"].includes(location.hash)){
  const status=document.getElementById("launch-status");
- status.textContent= /^win/i.test(globalThis.navigator?.userAgentData?.platform||globalThis.navigator?.platform||"")?"리더 창이 열리지 않으면 1.6.1을 설치하거나 업데이트하세요.":"방 만들기는 Windows 10·11에서만 지원합니다.";
+ status.textContent= /^win/i.test(globalThis.navigator?.userAgentData?.platform||globalThis.navigator?.platform||"")?"리더 창이 열리지 않으면 1.6.2를 설치하거나 업데이트하세요.":"방 만들기는 Windows 10·11에서만 지원합니다.";
  status.hidden=false;
 }
 bindLaunch();
 
-const filename="RahmTarot-Setup-1.6.1.zip", bytes=43166695, partCount=15, chunkSize=3000000;
-const expected="ff7078811c05a2283b9920233ca1f965df57968d1e7dd7a4f4b898d9bffcbe4b";
+const filename="RahmTarot-Setup-1.6.2.zip", bytes=43165671, partCount=15, chunkSize=3000000;
+const expected="121825f7866354cb3c54af2558c110ce1d24a7dbba33df5fc68dbd32698fcd23";
 class DownloadError extends Error {}
 const download=document.getElementById("download");
 const status=document.getElementById("download-status");

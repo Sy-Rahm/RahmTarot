@@ -1,17 +1,17 @@
 // Browsers do not give an ordinary page a reliable installed-program check.
 // Only an explicit button press launches the fixed application scheme.
-export const requiredRelease="1.6.1";
+export const requiredRelease="1.6.2";
 const scheme="rahmtarot-v"+requiredRelease.replaceAll(".","-");
 export function launchReader(target,env=window){
  const doc=env.document;
  const status=doc.getElementById("launch-status");
- const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html?v=1.6.1");
+ const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html?v=1.6.2");
  const action=target==="macros"?"macros":target==="home"?"home":"create";
  const here=new URL(env.location.href);
  const onGuide=here.origin===install.origin && here.pathname===install.pathname;
  const say=text=>{if(status){status.hidden=false;status.textContent=text}};
  const help=()=>{
-  if(onGuide){say("리더 창이 열리지 않으면 1.6.1을 설치하거나 업데이트하세요.");return}
+  if(onGuide){say("리더 창이 열리지 않으면 1.6.2를 설치하거나 업데이트하세요.");return}
   env.location.assign(install.href+"#"+action);
  };
  const platform=env.navigator.userAgentData?.platform||env.navigator.platform||"";
