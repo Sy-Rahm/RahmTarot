@@ -3,9 +3,9 @@
 <head>
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src wss://rahmtarot-relay-pilot.homucz.workers.dev">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 1.7.1</title>
+<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 정식 버전 2.0.0</title>
 <script src="/RahmTarot/theme.js"></script>
-<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-bc8da9ddad13.js" integrity="sha384-fFN9iZn6xDHN8YXPJ69tGDj5pf7IOvNAaApO1f/Labx/GXAP+AuYoZbhYz0A4aqX"></script>
+<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-a65b6e9640f6.js" integrity="sha384-pQAQO+rmV0HzsH5dkPYAwK3FcbhP0PALIqHbxaVv2Rth6iPDSHb6Jt0EKpOWAzD9"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
 <link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
 <link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
@@ -130,6 +130,160 @@
 #directory button > span{white-space:nowrap}
 #directory-status:empty{display:none}
 #joined-notice:not([hidden]){position:fixed;bottom:28px;left:50%;transform:translateX(-50%);max-width:min(420px,90vw);border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:12px 18px;z-index:250}
+</style><style>/* Reading toolbar */
+#reading-tools #spread-settings {min-width:0;flex-wrap:wrap}
+#reading-tools #find-spread,#spread-shortcuts,#spread-shortcuts .sp-shortcut {display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+#reading-tools #find-spread {justify-content:flex-start;padding-inline:12px;font-weight:650}
+#find-spread svg {flex-shrink:0}
+#spread-active,#spread-shortcuts .sp-shortcut span,.sp-current strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#find-spread #spread-active {max-width:17em;padding-left:10px;border-left:1px solid var(--rule);color:var(--muted);font-size:.94em;font-weight:500}
+#find-spread:hover #spread-active {color:inherit}
+#spread-shortcuts {gap:4px}
+#spread-shortcuts .sp-shortcut {gap:5px;padding:4px 8px;max-width:clamp(105px,10vw,192px);background:var(--subtle);color:var(--ink);border:1px solid transparent;font-size:.84rem;font-weight:500}
+#spread-shortcuts .sp-shortcut:hover,#spread-shortcuts .sp-shortcut[aria-pressed=true] {border-color:var(--control-border)}
+#spread-shortcuts svg,.sp-row-star svg {width:13px;height:13px;flex-shrink:0;fill:currentColor}
+#dialog .sp-picker [hidden],#spread-shortcuts[hidden] {display:none!important}
+
+/* The same dialog also hosts room settings. Only the spread picker needs the split view. */
+#dialog:has(.sp-picker) {width:min(1056px,calc(100vw - 36px));height:min(748px,calc(100dvh - 40px));max-height:none;max-width:none;padding:0;overflow:hidden;border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:14px}
+#dialog:has(.sp-picker) .dialog-body {display:grid;height:100%;max-height:none;grid-template-rows:auto minmax(0,1fr);padding:0;overflow:hidden}
+#dialog:has(.sp-picker) .dialog-heading {display:flex;align-items:center;margin:0;padding:17px 24px 12px;gap:12px}
+#dialog:has(.sp-picker) #dialog-title {font-size:1.26rem;font-weight:700;line-height:1.35;margin:0}
+#dialog-content:has(>.sp-picker) {display:block;min-height:0;height:100%;max-height:none;margin:0;padding:0;overflow:hidden}
+.sp-picker {height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;line-height:1.4;font-size:15px;word-break:keep-all;letter-spacing:-.018em;text-align:left}
+#dialog .sp-picker button {font-family:inherit;letter-spacing:inherit;line-height:1.4;font-size:14px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;min-width:0;width:auto;margin:0;padding:6px 10px;min-height:34px;cursor:pointer;white-space:nowrap}
+#dialog .sp-picker button:not(:disabled):hover {background:var(--hover)}
+#dialog .sp-picker button:disabled {cursor:default;opacity:.53}
+#dialog .sp-picker button:focus-visible {outline:2px solid var(--control-border);outline-offset:-2px}
+#dialog .sp-picker button[aria-pressed=true]:focus-visible {outline:2px solid var(--primary-fg);outline-offset:-4px}
+.sp-controls {display:grid;grid-template-columns:39% 1fr;align-items:center;padding:0 24px 16px;gap:24px;border-bottom:1px solid var(--rule)}
+#dialog .sp-picker .sp-search {display:flex;align-items:center;gap:9px;min-width:0;margin:0;padding:0 12px;height:40px;color:var(--muted);background:var(--subtle);border:1px solid var(--rule);border-radius:7px}
+#dialog .sp-picker .sp-search:focus-within {border-color:var(--ink);background:var(--surface)}
+#dialog .sp-picker .sp-search input {border:none;padding:0;outline:none;box-shadow:none;background:transparent;color:var(--ink);margin:0;width:100%;min-width:0;height:100%;font-size:14px;font-weight:400}
+.sp-sizes {display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0}
+.sp-sizes>span {font-size:13px;font-weight:600;color:var(--muted);margin-right:7px;white-space:nowrap}
+#dialog .sp-sizes button {flex:1;padding:4px 0;font-variant-numeric:tabular-nums}
+#dialog .sp-sizes button:first-of-type {flex:1.45}
+#dialog .sp-picker :is(.sp-sizes .sp-filter,.sp-row,.sp-variant)[aria-pressed=true],#dialog .sp-picker .sp-apply {background:var(--primary-bg);color:var(--primary-fg)}
+.sp-browser {display:grid;min-height:0;grid-template-columns:42% minmax(0,1fr)}
+.sp-menu {min-width:0;min-height:0;border-right:1px solid var(--rule);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.sp-tabs {display:flex;justify-content:space-between;align-items:center;margin:0 20px;border-bottom:1px solid var(--rule)}
+#dialog .sp-tabs button.sp-filter {border-radius:0;border:0;border-bottom:2px solid transparent;min-height:46px;padding:5px 3px 3px;color:var(--muted);font-size:14px;margin-bottom:-1px}
+#dialog .sp-tabs button.sp-filter[aria-pressed=true],#dialog .sp-tabs button.sp-filter:hover {font-weight:700;color:var(--ink);border-bottom-color:currentColor;background:transparent}
+#dialog .sp-tabs button.sp-filter:focus-visible {outline-color:var(--control-border)}
+.sp-total {height:0;overflow:hidden}
+.sp-result-count {float:right;font-weight:450;font-variant-numeric:tabular-nums}
+.sp-rows,.sp-detail {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rule) transparent;scroll-padding:8px}
+.sp-rows {padding:0 12px 12px}
+.sp-menu:has(.sp-tabs :is([data-scope=favorites],[data-scope=recent])[aria-pressed=true]) .sp-rows {padding-top:8px}
+#dialog .sp-rows .sp-section {font-size:12px;font-weight:600;color:var(--muted);line-height:16px;margin:0;padding:10px 10px 8px}
+#dialog .sp-rows .sp-section:not(:first-child) {margin-top:6px;border-top:1px solid var(--rule);padding-top:16px}
+#dialog .sp-rows button.sp-row {display:grid;width:100%;grid-template-columns:64px minmax(0,1fr) auto;text-align:left;gap:12px;white-space:normal;min-height:56px;padding:7px 12px;border-radius:7px}
+.sp-mini {width:100%;height:38px;fill:currentColor;display:block}
+.sp-mini rect {stroke:var(--surface);stroke-width:4}
+[aria-pressed=true] .sp-mini rect {stroke:var(--primary-bg)}
+.sp-name {display:flex;align-items:center;flex-wrap:wrap;gap:1px 6px;min-width:0}
+.sp-name strong {font-size:15px;font-weight:600}
+.sp-name small {font-size:12px;width:100%;font-weight:450}
+.sp-row-star {display:inline-flex}
+.sp-amount {font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.sp-name small,.sp-amount {color:var(--muted)}
+[aria-pressed=true] .sp-name small,[aria-pressed=true] .sp-amount {color:inherit;opacity:.85}
+.sp-detail {padding:20px 28px}
+.sp-info-line,.sp-title {display:flex;gap:10px;align-items:center}
+.sp-info-line {justify-content:space-between}
+#dialog .sp-title h3 {line-height:1.25;font-size:21px;font-weight:700;margin:0}
+.sp-size-note {font-size:14px;color:var(--muted);white-space:nowrap}
+#dialog .sp-picker .sp-favorite {padding:0;width:36px;height:36px;flex-shrink:0;border-radius:50%;border-color:var(--rule)}
+.sp-favorite[aria-pressed=true] svg {fill:currentColor}
+.sp-modes {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+#dialog .sp-modes .sp-variant {font-size:13px;border-color:var(--rule);padding:4px 10px;min-height:32px}
+.sp-variant-label {margin:4px 0;font-weight:600}
+.sp-example,.sp-need {font-size:14px;color:var(--muted);line-height:1.55;margin:8px 0 14px}
+.sp-canvas {display:grid;place-items:center;background:var(--subtle);border-radius:9px;padding:10px 12px}
+.sp-map {width:100%;height:clamp(164px,23dvh,244px);display:block}
+.sp-map g {fill:var(--ink)}
+.sp-map g>rect:first-child {stroke:var(--subtle);stroke-width:1.5}
+.sp-map .sp-inset {fill:none;stroke:var(--surface);stroke-width:1;opacity:.45}
+.sp-map text {fill:var(--surface);font-weight:600;letter-spacing:0}
+.sp-map:has(.sp-on) g:not(.sp-on) {opacity:.44}
+.sp-keys {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 8px;margin-top:12px}
+.sp-keys[data-size=few] {grid-template-columns:repeat(2,minmax(0,1fr))}
+.sp-key {display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:1.4;overflow-wrap:anywhere;padding:3px 4px;border-radius:5px}
+.sp-key.sp-on {background:var(--subtle)}
+.sp-number {font-weight:600;text-align:center;line-height:21px;font-size:12px;flex:none;min-width:21px;background:var(--subtle);color:var(--muted);border-radius:5px;font-variant-numeric:tabular-nums}
+.sp-on .sp-number {background:var(--primary-bg);color:var(--primary-fg)}
+.sp-need {margin:12px 0 0}
+.sp-warning {color:var(--error)}
+.sp-foot {display:flex;align-items:center;gap:10px;border-top:1px solid var(--rule);padding:14px 24px}
+.sp-current {display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
+.sp-current span {color:var(--muted);font-size:13px;flex-shrink:0}
+.sp-current strong {font-weight:600;font-size:14px}
+#dialog .sp-picker .sp-foot button,#dialog .sp-picker .sp-reset {min-height:40px;padding-inline:16px;flex-shrink:0;border-color:var(--rule)}
+#dialog .sp-picker .sp-apply {min-width:110px;border-color:transparent;font-weight:650}
+#dialog .sp-picker .sp-apply:hover:not(:disabled) {background:var(--primary-hover)}
+#dialog .sp-picker .sp-apply:disabled {background:var(--subtle);color:var(--muted);opacity:1}
+#dialog .sp-picker .sp-back {display:none}
+.sp-empty {display:flex;align-items:center;justify-content:center;gap:12px;flex-direction:column;min-height:180px;font-size:14px;color:var(--muted)}
+@media (max-width:1000px) {
+ .sp-controls {gap:12px;padding-inline:15px}
+ .sp-sizes>span {display:none}
+ .sp-tabs {margin-inline:10px}
+ #dialog .sp-tabs button.sp-filter {font-size:13px;padding-inline:1px}
+ .sp-detail {padding:16px}
+ .sp-key {font-size:13px;gap:5px}
+ .sp-rows {padding-inline:6px}
+ #dialog .sp-rows button.sp-row {grid-template-columns:50px minmax(0,1fr) auto;gap:8px}
+}
+@media(max-height:800px) {
+ #dialog:has(.sp-picker) .dialog-heading {padding-block:8px}
+ .sp-controls {padding-bottom:10px}
+ .sp-detail {padding-block:10px}
+ .sp-foot {padding-block:9px}
+ .sp-map {height:clamp(130px,22dvh,184px)}
+ .sp-keys {margin-top:8px;row-gap:1px}
+}
+@media(max-width:775px) {
+ #dialog:has(.sp-picker) {width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0}
+ #dialog:has(.sp-picker) .dialog-heading {padding:calc(10px + env(safe-area-inset-top)) 16px 9px}
+ #dialog:has(.sp-picker) #dialog-title {font-size:18px}
+ .sp-controls {grid-template-columns:1fr;gap:8px;padding:0 12px 9px}
+ #dialog .sp-picker .sp-search input {font-size:16px}
+ .sp-sizes {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+ #dialog .sp-sizes button {min-height:36px}
+ .sp-browser {grid-template-columns:minmax(0,1fr)}
+ .sp-menu {border:0}
+ .sp-detail,#dialog .sp-picker:not(.sp-show-details) .sp-apply {display:none}
+ .sp-picker.sp-show-details {grid-template-rows:minmax(0,1fr) auto}
+ .sp-show-details :is(.sp-menu,.sp-controls) {display:none}
+ .sp-show-details .sp-detail {display:block;padding:0 16px 20px}
+ #dialog .sp-picker .sp-back {display:inline-flex;padding:0 12px 0 0;margin-bottom:8px;min-height:40px;color:var(--muted)}
+ .sp-map {height:clamp(152px,26dvh,236px)}
+ .sp-keys {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sp-key {font-size:14px}
+ .sp-foot {padding:10px 14px calc(10px + env(safe-area-inset-bottom));gap:7px}
+ .sp-current {display:block}
+ .sp-current strong {display:block;font-size:13px}
+ .sp-current span {font-size:12px}
+ #dialog .sp-picker .sp-foot button {padding-inline:9px;min-width:75px;font-size:13px}
+ #dialog .sp-picker.sp-show-details .sp-free {display:none}
+ #dialog .sp-tabs button.sp-filter {min-height:42px;font-size:clamp(12px,3.6vw,14px)}
+ #dialog .sp-rows button.sp-row {grid-template-columns:60px minmax(0,1fr) auto;gap:12px;min-height:60px}
+ #dialog .sp-modes .sp-variant {min-height:36px}
+ #dialog .sp-picker:not(.sp-show-details) .sp-rows .sp-row[aria-pressed=true]:not([data-current]) {color:var(--ink);background:var(--surface)}
+ .sp-rows .sp-row[aria-pressed=true]:not([data-current]) .sp-mini rect {stroke:var(--surface)}
+ #dialog .sp-picker .sp-row[data-current] {background:var(--subtle)}
+}
+@media(max-width:1100px) {
+ #reading-tools #spread-settings #spread-shortcuts {display:none}
+ #reading-tools:has(#spread-settings:not([hidden])) #export-reading {grid-area:1/3}
+ #reading-tools #spread-settings #find-spread {grid-column:span 2;min-width:0;max-width:100%;gap:5px;padding-inline:6px}
+ #reading-tools #spread-active {padding-left:6px}
+}
+@media(max-width:550px) {
+ #reading-tools #find-spread svg:first-child {display:none}
+ #reading-tools #find-spread .sp-trigger-title {white-space:nowrap;flex-shrink:0}
+}
 </style></head>
 <body>
 <header class="mast"><div class="wrap bar">
@@ -194,17 +348,17 @@
   </section>
   <section id="reading-tools" hidden aria-label="리딩 도구">
     <div id="spread-settings" class="tool-row" hidden>
-      <label class="spread-label" for="spread-count">카드 장수</label>
-      <span class="spread-count-field"><input type="text" id="spread-count" inputmode="numeric" autocomplete="off" placeholder="예: 5" aria-controls="count-matches"><span aria-hidden="true">장</span></span>
-      <button type="button" id="find-spread" class="outline" aria-haspopup="dialog">전체 스프레드</button>
-      <label class="spread-label" for="spread-select">선택한 배열</label><select id="spread-select"></select>
-      <select id="spread-mode" aria-label="읽는 방식" hidden></select>
+      <button type="button" id="find-spread" class="outline" aria-haspopup="dialog" aria-controls="dialog">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><rect x="8.25" y="4.5" width="7.5" height="15" rx="1.4"/><path stroke-linecap="round" d="M5.5 7L2 8l2.6 12 1.4-.3M18.5 7L22 8l-2.6 12-1.4-.3"/></svg>
+        <span class="sp-trigger-title">스프레드 선택</span><span id="spread-active">자유 배열</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
+      <div id="spread-shortcuts" role="group" aria-label="스프레드 즐겨찾기" hidden></div>
       <button type="button" id="position-numbers" class="outline" aria-pressed="false" title="자리 이름 대신 번호만 표시" hidden>번호만</button>
       <button type="button" id="group-members" class="outline" hidden>참여자 변경</button><button class="outline" id="arrange" hidden title="현재 배열에서 뽑은 순서로 다시 정렬">다시 정렬</button><button type="button" class="outline" id="add-slot" aria-pressed="false" hidden>자유 자리 추가</button>
     </div>
     <div id="guest-spread" class="tool-row" hidden><span class="spread-label">현재 배열</span><span id="current-spread" aria-live="polite"></span></div>
     <div class="tool-row"><button class="outline" id="export-reading">PNG · TXT 저장</button></div>
-    <div id="count-matches" hidden><p class="spread-status" role="status"></p><div class="spread-results"></div></div>
   </section>
   <div class="desk">
     <section class="board" id="board" aria-labelledby="field-heading">
@@ -301,7 +455,7 @@
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
 </main>
-<footer class="wrap foot"><span>람타로 · RahmTarot 1.7.1</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<footer class="wrap foot"><a href="/RahmTarot/guide.html#patches" target="_blank" rel="noopener">람타로 정식 버전 2.0.0 · 패치노트</a><span>카드 원화 <span aria-hidden="true">·</span> <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
 <div id="field-memo-pop" hidden>
   <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
     <button type="button" id="write-card-note">카드 메모</button>
