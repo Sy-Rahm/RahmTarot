@@ -1,0 +1,100 @@
+/* Pretendard 1.3.9, distributed under the license in /fonts/Pretendard-LICENSE.txt. */
+@font-face {
+  font-family: "Pretendard Variable";
+  src: url("/RahmTarot/fonts/PretendardVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 45 920;
+  font-display: swap;
+}
+:root{--serif:"Nanum Myeongjo","Noto Serif KR","AppleMyungjo","Batang",Georgia,serif;--sans:"Pretendard Variable","Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:1rem/1.55 var(--sans);color:var(--ink);background:var(--paper);word-break:keep-all}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;color:inherit;border:0;background:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,.surface:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+button{transition:background-color .16s,color .16s,border-color .16s,box-shadow .16s}
+.wrap{width:min(1352px,calc(100% - 8vw));margin-inline:auto}
+.mast{border-bottom:1px solid var(--rule)}
+.bar{height:73px;display:flex;align-items:center;justify-content:space-between}
+.brand,.bar nav,.bare,.outline,.text-button,.board-head>div,.field-hint,.tool,.quiet,.primary,.laid-head,.connection,.deck-title-row{display:flex;align-items:center}
+.brand{gap:9px}.brand img{filter:var(--brand-filter);width:41px;height:41px}.brand>div{display:grid;gap:3px}.brand strong{font:700 1.25rem/1.1 var(--serif);letter-spacing:.055em}.brand span{font:normal .64rem/1 Georgia,serif;letter-spacing:.17em;color:var(--muted)}
+.bar nav{gap:24px}.bare,.outline,.text-button{justify-content:center;gap:8px;font-size:.91rem;font-weight:550}.bare,.text-button{padding:8px 0}.bare:hover,.text-button:hover{color:var(--ink)}.outline{padding:8px 14px;border:1px solid var(--control-border);border-radius:6px;background:var(--surface)}.outline:hover{background:var(--hover)}
+.ico{width:19px;height:19px;display:inline-block;flex:0 0 auto;background:currentColor;mask:var(--glyph) center/contain no-repeat;-webkit-mask:var(--glyph) center/contain no-repeat}
+.i-cards{--glyph:url("/RahmTarot/art/i-cards.png")}.i-shuffle{--glyph:url("/RahmTarot/art/i-shuffle.png")}.i-help{--glyph:url("/RahmTarot/art/i-help.png")}.i-plus{--glyph:url("/RahmTarot/art/i-plus.png")}.i-expand{--glyph:url("/RahmTarot/art/i-expand.png")}.i-move{--glyph:url("/RahmTarot/art/i-move.png")}.i-rotate{--glyph:url("/RahmTarot/art/i-rotate.png")}.i-flip{--glyph:url("/RahmTarot/art/i-flip.png")}.i-eye{--glyph:url("/RahmTarot/art/i-eye.png")}.i-close{--glyph:url("/RahmTarot/art/i-close.png")}.i-cursor{--glyph:url("/RahmTarot/art/i-cursor.png")}.i-book{--glyph:url("/RahmTarot/art/i-book.png")}.i-link{--glyph:url("/RahmTarot/art/i-link.png")}.i-reset{--glyph:url("/RahmTarot/art/i-reset.png")}.i-grid{--glyph:url("/RahmTarot/art/i-grid.png")}.i-sun{--glyph:url("/RahmTarot/art/i-sun.png")}
+.intro{display:flex;justify-content:space-between;align-items:flex-end;padding:clamp(22px,3.3vw,47px) 0 23px;gap:14px}
+h1,h2,h3,p{margin:0}.intro h1{font:700 clamp(2.35rem,4vw,3.7rem)/1.18 var(--serif);letter-spacing:-.07em}.intro p{font-size:1rem;margin-top:9px;color:var(--muted);letter-spacing:-.018em}.text-button{color:var(--muted);align-self:flex-end;white-space:nowrap}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(232px,23%,305px);gap:18px;align-items:stretch}
+.board{position:relative;isolation:isolate;--cw:clamp(58px,7.8vw,104px);--ch:calc(var(--cw)*1.72);display:flex;flex-direction:column;min-width:0;height:clamp(425px,55vh,615px);background:var(--field);color:var(--ink);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.board-rim{position:absolute;inset:13px;z-index:-1;border:1px solid var(--field-line);border-radius:6px;pointer-events:none}
+.board-rim b{position:absolute;width:27px;height:27px;border-left:1px solid var(--field-mark);border-top:1px solid var(--field-mark);top:3px;left:3px;border-radius:2px 0 0 0}
+.board-rim b:before,.board-rim b:after{content:"";position:absolute;border:1px solid var(--field-mark);left:1px;top:1px;width:5px;height:5px;transform:rotate(45deg)}
+.board-rim b:after{left:5px;top:5px;width:2px;height:2px;background:var(--field-mark)}
+.board-rim b:nth-child(2){left:auto;right:3px;transform:rotate(90deg)}
+.board-rim b:nth-child(3){left:auto;top:auto;right:3px;bottom:3px;transform:rotate(180deg)}
+.board-rim b:nth-child(4){top:auto;bottom:3px;transform:rotate(-90deg)}
+.board-head{position:relative;display:flex;align-items:center;justify-content:space-between;padding:22px 29px 0 31px;min-height:52px;z-index:2;pointer-events:none}
+.board-head>div{gap:11px}.board-head h2{font:600 1.03rem var(--sans);letter-spacing:-.035em}.diamond{width:7px;height:7px;background:var(--field-mark);transform:rotate(45deg);box-shadow:0 0 0 2px var(--field),0 0 0 3px var(--field-mark);display:block;margin:0 3px}.field-count{font-size:.82rem;color:var(--muted);border-left:1px solid var(--rule);padding-left:10px;line-height:1}
+.board-link{pointer-events:auto;width:38px;height:38px;color:var(--ink);border:1px solid var(--control-border);display:grid;place-items:center;border-radius:6px;background:var(--surface)}.board-link .ico{width:17px;height:17px}.board-link:hover{background:var(--hover)}
+.surface{position:relative;flex:1;min-height:0;margin:5px 18px 0;border-radius:4px;touch-action:pan-y}.surface.placing{cursor:crosshair;outline:1px dashed var(--control-border);outline-offset:-1px}
+.placement-preview {
+  position:absolute;
+  width:var(--cw);
+  height:var(--ch);
+  transform:translate(-50%,-50%);
+  border-radius:5%;
+  opacity:.75;
+  outline:2px solid var(--ink);
+  outline-offset:2px;
+  box-shadow:0 4px 12px var(--shadow);
+  z-index:1001;
+  pointer-events:none;
+  user-select:none;
+}
+.placement-preview.rev {transform:translate(-50%,-50%) rotate(180deg)}
+.field-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;user-select:none;padding:0 0 10px}
+.field-empty img{width:clamp(178px,25vw,279px);max-height:68%;object-fit:contain;filter:var(--compass-filter);opacity:.75}.field-empty span{font:400 1rem var(--serif);letter-spacing:.035em;color:var(--muted);margin-top:-5px}
+.pieces{position:absolute;inset:0;pointer-events:none}
+.piece{pointer-events:auto;position:absolute;width:var(--cw);height:var(--ch);transform:translate(-50%,-50%);padding:0;border-radius:5%;background:#292929;isolation:isolate;box-shadow:0 3px 9px var(--shadow);touch-action:none;user-select:none;cursor:grab;transition:box-shadow .14s}
+.piece.selected{outline:2px solid var(--ink);outline-offset:3px}.piece:focus-visible{outline-color:var(--ink)}.piece img{display:block;width:100%;height:100%;border-radius:5%;pointer-events:none}.piece img.front{object-fit:fill}.piece .rev{transform:rotate(180deg)}.piece.dragging{z-index:1000!important;cursor:grabbing;box-shadow:0 9px 22px var(--shadow)}.placing .piece{cursor:crosshair}
+.board-foot{min-height:57px;margin:0 30px 12px;display:flex;align-items:center;position:relative;z-index:2}
+.board-foot:before{position:absolute;inset:0 0 auto;content:"";border-top:1px solid var(--field-line)}
+.field-hint{color:var(--muted);gap:8px;font-size:.88rem;line-height:1.45}.field-hint .ico{color:var(--muted);width:16px;height:16px}
+.card-tools{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}.selected-name{color:var(--ink);white-space:nowrap;font-size:.88rem;overflow:hidden;text-overflow:ellipsis}.tool-group{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.tool{color:var(--ink);background:var(--surface);border:1px solid var(--control-border);min-height:38px;padding:5px 9px;border-radius:5px;font-size:.85rem;white-space:nowrap;gap:5px}.tool:hover:enabled,.tool[aria-pressed=true]{background:var(--hover)}.tool:disabled{opacity:.45}.tool .ico{height:15px;width:15px}
+.deck-pane{display:flex;flex-direction:column;min-width:0;background:var(--subtle);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.deck-title-row{justify-content:space-between;margin:0 22px;padding:18px 0 13px;border-bottom:1px solid var(--rule)}.deck-title-row h2,.laid-head h2{font:700 1.13rem/1.45 var(--serif);letter-spacing:-.04em}.small-spark{color:var(--muted);font-size:1rem}
+.deck-art{flex:1;position:relative;display:grid;place-items:center;min-height:135px;padding:0;touch-action:none}
+.deck-stack{position:relative;display:block;height:clamp(134px,20.5vh,207px);aspect-ratio:300/494;transform:rotate(5deg);filter:drop-shadow(3px 7px 5px var(--shadow));transition:transform .25s}
+.deck-stack img,.deck-stack>span{position:absolute;inset:0;width:100%;height:100%;border-radius:6px;object-fit:fill;border:1px solid #969696}
+.deck-stack img{z-index:3}.deck-stack span{background:#292929 url("/RahmTarot/art/card-back.webp") center/100% 100%;box-shadow:1px 0 #d4d4d4,2px 0 #666,3px 0 #d4d4d4}
+.deck-stack span:nth-child(1){transform:translate(-13%,-1%) rotate(-15deg)}.deck-stack span:nth-child(2){transform:translate(-6%,0) rotate(-7deg)}.deck-art:hover:enabled .deck-stack{transform:translateY(-4px) rotate(3deg)}.deck-art:disabled:not(.empty-deck){opacity:.9}.empty-deck .deck-stack{opacity:.19}
+.deck-info{text-align:center;margin:0 15px 14px}.deck-info h3{font:700 1.19rem/1.4 var(--serif);letter-spacing:-.055em}.remaining{display:flex;align-items:baseline;justify-content:center;gap:5px;margin-top:4px;color:var(--muted);font-size:.88rem}.remaining strong{color:var(--ink);font-size:1.04rem;margin-left:3px;font-variant-numeric:tabular-nums}
+.deck-actions{display:grid;gap:5px;margin:0 21px 11px}.primary,.quiet{justify-content:center;gap:9px;font-weight:650;letter-spacing:-.015em;border-radius:6px}.primary{min-height:44px;background:var(--primary-bg);color:var(--primary-fg);border:1px solid var(--primary-bg)}.primary:hover:enabled{background:var(--primary-hover)}.quiet{min-height:34px;color:var(--muted);font-size:.9rem}.quiet:hover:enabled{background:var(--hover)}.quiet .ico{width:16px;height:16px}.primary:disabled,.quiet:disabled{opacity:.48}
+.laid-section{padding:23px 0 24px}.laid-head{gap:8px}.laid-head>span{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;padding-inline:4px;background:var(--subtle);color:var(--muted);font-size:.82rem;font-variant-numeric:tabular-nums}.laid-list{display:flex;flex-wrap:wrap;gap:8px;padding-top:9px}.laid-list>p{color:var(--muted);font-size:.91rem}.laid-chip{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--rule);border-radius:5px;padding:4px 10px 4px 5px;font-size:.86rem}.laid-chip[aria-pressed=true]{border-color:var(--control-border);background:var(--hover)}.laid-chip img{width:17px;height:28px;object-fit:cover;border-radius:2px}.laid-chip small{font-size:.75rem;color:var(--muted)}.chip-no{color:var(--muted);font:italic .9rem Georgia,serif}
+.foot{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--rule);padding-block:13px 22px;color:var(--muted);font-size:.79rem}.foot>span:first-child{font-family:var(--serif);font-weight:700}.foot a{color:inherit;text-underline-offset:3px}.foot a:hover{color:var(--ink)}
+dialog{width:min(410px,calc(100% - 32px));padding:0;border:1px solid var(--rule);border-radius:13px;background:var(--surface);color:var(--ink);box-shadow:0 15px 65px var(--shadow);max-height:90dvh}
+dialog::backdrop{background:var(--scrim)}.dialog-body{padding:21px}.dialog-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.dialog-heading h2{font:700 1.42rem var(--serif)}.icon-only{display:grid;place-items:center;width:32px;height:32px;border-radius:5px}.icon-only:hover{background:var(--hover)}
+#dialog-content p{font-size:.96rem;color:var(--muted);margin:8px 0 15px}#dialog-content ol{padding-left:22px;margin:4px 0 10px}#dialog-content li{padding-left:4px;margin:9px 0}#dialog-content button{margin-top:8px;padding-inline:12px}#dialog-content .modal-actions{display:flex;gap:8px;justify-content:flex-end}
+#dialog-content input{width:100%;padding:8px;border:1px solid var(--control-border);border-radius:5px;background:var(--surface);color:var(--ink)}
+.card-detail{display:grid;justify-items:center;gap:10px}.card-detail img{width:auto;max-width:100%;height:min(55dvh,420px);border-radius:8px}.card-detail .reversed{transform:rotate(180deg)}.card-detail span{color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,12px);border-radius:7px;background:var(--primary-bg);color:var(--primary-fg);padding:9px 16px;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;z-index:30;font-size:.9rem;max-width:90vw}.toast.visible{opacity:1;transform:translate(-50%,0)}
+.connection{justify-content:space-between;gap:12px;background:var(--subtle);padding:10px 15px;border-radius:6px;margin-bottom:14px}
+.board.expanded{position:fixed;inset:10px;width:auto;height:auto;z-index:20;--cw:clamp(70px,9vw,146px);box-shadow:0 0 0 18px var(--paper)}body.field-open{overflow:hidden}
+.deck-ghost{position:fixed;z-index:45;width:68px;aspect-ratio:300/494;transform:translate(-50%,-50%) rotate(3deg);pointer-events:none;opacity:.9;border-radius:5px;box-shadow:0 8px 20px var(--shadow);background:url("/RahmTarot/art/card-back.webp") center/cover}
+.deck-stack.shuffling{animation:shuffle .48s ease-in-out}@keyframes shuffle{30%{transform:translateX(9px) rotate(11deg)}65%{transform:translateX(-7px) rotate(-7deg)}}
+.wide-draw{pointer-events:auto;margin-left:auto;margin-right:10px;font-size:.84rem;padding:4px 10px;border-radius:4px;background:var(--primary-bg);color:var(--primary-fg)}
+.wide-draw:disabled{opacity:.55}
+.modal-link{margin-top:8px;padding:0 13px;text-decoration:none}
+body.viewer .desk{grid-template-columns:minmax(0,1fr)}body.viewer .deck-pane,body.viewer #reader,body.viewer #new{display:none}body.viewer .board{height:clamp(430px,62vh,720px)}body.viewer .piece{cursor:pointer}
+@media(min-width:1550px){.wrap{width:min(1460px,90%)}}
+@media(max-width:930px){.wrap{width:94%}.desk{grid-template-columns:minmax(0,1fr) 220px;gap:13px}.selected-name{display:none}.card-tools{justify-content:center}.board-foot{margin-inline:22px}.intro{padding-top:24px}}
+@media(max-width:680px){
+  .wrap{width:calc(100% - 28px)}.bar{height:57px}.brand img{width:33px;height:33px}.brand strong{font-size:1.06rem}.brand span{font-size:.56rem}.bar nav{gap:12px}.bare,.outline,.text-button{font-size:.84rem;gap:5px}.bar .outline{padding:5px 8px}.intro{padding:20px 0 15px;align-items:flex-start}.intro h1{font-size:2.12rem}.intro p{font-size:.88rem;line-height:1.5;margin-top:5px}.intro .text-button{align-self:flex-start;font-size:.82rem}
+  .desk{display:flex;flex-direction:column;gap:12px}.deck-pane{order:-1;display:grid;grid-template-columns:72px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;column-gap:11px;padding:10px 13px;border-radius:10px;min-height:98px}
+  .deck-title-row{grid-column:2;grid-row:1;border:none;margin:0;padding:0;align-self:end}.deck-title-row h2{font:550 .76rem var(--sans);color:var(--muted)}.small-spark{display:none}.deck-art{grid-column:1;grid-row:1/3;min-height:64px}.deck-stack{height:66px}.deck-stack img,.deck-stack>span{border-radius:3px}.deck-info{text-align:left;grid-column:2;grid-row:2;margin:1px 0 0;align-self:start}.deck-info h3{font-size:1rem}.remaining{justify-content:flex-start;gap:3px;font-size:.78rem;margin:2px 0 0}.remaining strong{font-size:.85rem}.deck-actions{grid-column:3;grid-row:1/3;margin:0;align-self:center;gap:2px}.primary{min-height:36px;font-size:.84rem;gap:4px;padding:0 10px}.quiet{min-height:28px;font-size:.76rem;gap:3px}.deck-actions .ico{width:15px;height:15px}
+  .board{height:clamp(355px,53svh,510px);--cw:clamp(50px,14.5vw,75px);border-radius:11px}.board-rim{inset:8px}.board-head{padding:13px 18px 0 23px;min-height:42px}.board-head h2{font-size:.9rem}.surface{margin-inline:12px}.board-foot{min-height:43px;margin:0 18px 8px}.field-hint{font-size:.78rem}.field-empty img{width:190px}.field-empty span{font-size:.88rem}.tool{padding-inline:5px;font-size:.75rem;gap:3px}.tool-group{gap:0}.laid-section{padding:17px 0}.laid-list p{font-size:.82rem}.board.expanded{inset:4px}.foot{font-size:.72rem}
+}
+@media(max-width:385px){.wrap{width:calc(100% - 20px)}.deck-pane{grid-template-columns:48px minmax(0,1fr) auto;column-gap:9px;padding:9px}.deck-info h3{font-size:.9rem}.brand{gap:4px}.bare .ico{display:none}.tool .ico{width:13px;height:13px}.intro p{max-width:225px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

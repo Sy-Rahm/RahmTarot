@@ -1,0 +1,72 @@
+#slot-marks .slot-mark > .slot-caption { pointer-events: auto; }
+#slot-marks .slot-caption:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+#slot-marks .slot-caption[data-has-note]::after { content: " •"; color: var(--ink); }
+#field-memo-pop {
+  position: fixed;
+  z-index: 32;
+  width: max-content;
+  max-width: calc(100vw - 12px);
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 4px 12px var(--shadow);
+}
+#field-memo-pop[hidden], #field-memo-pop [hidden] { display: none; }
+#field-memo-tools { display: flex; padding: 3px; gap: 2px; }
+#field-memo-tools button {
+  min-height: 32px;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 9px;
+  font: 600 .83rem/1.45 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  cursor: pointer;
+}
+#field-memo-tools button + button { border-inline-start: 1px solid var(--rule); }
+#field-memo-tools button:hover, #field-memo-tools button:focus-visible { background: var(--hover); }
+#field-memo-preview {
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: min(300px, 44vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 11px 14px;
+  font: 400 .87rem/1.55 var(--sans);
+  overflow-wrap: anywhere;
+}
+#field-memo-preview strong, #field-memo-preview b { display:block; }
+#field-memo-preview b { font-size: .77rem; color: var(--muted); }
+#field-memo-preview p { margin: 2px 0 0; white-space: pre-wrap; }
+#field-memo-preview .memo-keywords { color: var(--muted); font-size: .8rem; }
+#field-memo-preview section { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--rule); }
+#field-memo-preview [data-note] { user-select: text; }
+.piece.has-card-note .piece-note { pointer-events: none; cursor: inherit; }
+.card-zoom-hit {
+  position: absolute; right: 2px; top: 2px; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 7px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%); cursor: zoom-in;
+}
+.card-zoom-hit .ico { width: 18px; height: 18px; pointer-events: none; }
+.card-zoom-hit[hidden], .placing .card-zoom-hit, .dragging .card-zoom-hit { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .piece:not(:hover):not(:focus-visible):not(.selected) .card-zoom-hit,
+  #inspect-synthesis:not(:hover):not(:focus-visible) .card-zoom-hit { visibility: hidden; }
+}
+@media (pointer: coarse) {
+  .card-zoom-hit { width: min(44px, 60%); height: min(44px, 44%); }
+}
+#inspect-synthesis { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+#dialog:has(.card-detail) { width: min(680px, calc(100vw - 20px)); max-height: 96dvh; }
+#dialog:has(.card-detail) .dialog-body { padding: clamp(12px, 2vh, 22px); }
+#dialog:has(.card-detail) .dialog-heading { margin-bottom: 8px; }
+#dialog:has(.card-detail) .dialog-heading button { flex: 0 0 44px; height: 44px; }
+.card-detail.with-reading { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.card-detail figure { min-width: 0; width: 100%; }
+.card-detail figure img, .card-detail.with-reading figure img {
+  display: block; margin: auto; width: 100%; height: min(84dvh, calc(96dvh - 102px)); object-fit: contain;
+}
+.card-detail.with-reading:has(.detail-reading:not([hidden])) figure img { height: min(76dvh, calc(96dvh - 175px)); }
+#dialog-content .detail-keywords { text-align: center; margin: 0; }
+.card-detail .detail-navigation { margin-top: 10px; }
