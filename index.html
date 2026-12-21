@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>메인 로비 · 람타로 1.5.0-beta.2</title>
+  <title>메인 로비 · 람타로 1.5.0-beta.3</title>
   <script src="/RahmTarot/theme.js"></script>
   <link rel="icon" href="/RahmTarot/art/mark.png">
   <link rel="stylesheet" href="/RahmTarot/style.css">
@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="/RahmTarot/site.css">
   <link rel="stylesheet" href="/RahmTarot/home-layout.css">
   <link rel="stylesheet" href="/RahmTarot/reading-tools.css">
-  <script type="module" src="/RahmTarot/landing-152.js"></script>
+  <script type="module" src="/RahmTarot/landing-153.js"></script>
   <script type="module" src="/RahmTarot/lobby-art.js"></script>
 <link rel="stylesheet" href="/RahmTarot/peer.css">
-<link rel="stylesheet" href="/RahmTarot/launch-ui.css"><script type="module" src="/RahmTarot/launch-reader.js"></script></head>
+<link rel="stylesheet" href="/RahmTarot/launch-ui.css?v=153"><script type="module" src="/RahmTarot/launch-reader.js"></script></head>
 <body class="site home-page">
   <header class="mast site-mast">
     <div class="wrap bar">
@@ -29,8 +29,8 @@
         <a href="/RahmTarot/guide.html#spreads" data-section="spreads">스프레드 도감</a>
         <a href="/RahmTarot/guide.html#start" data-section="guide">이용 안내</a>
       </nav>
-      <button id="lobby-macros" data-launch-reader="macros" title="리더 프로그램에서 매크로 편집" type="button" class="bare macro-edit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l5 5M4 20l5-1 12-12-5-5L4 14zM12 20h9"/></svg>매크로 편집</button>
-      <button type="button" id="theme-button" class="bare theme-trigger" aria-haspopup="dialog" aria-controls="theme-settings"><span class="theme-symbol" aria-hidden="true"></span>테마 설정</button>
+      <div class="lobby-tools"><button id="lobby-macros" data-launch-reader="macros" title="리더 프로그램에서 매크로 편집" type="button" class="bare macro-edit" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l5 5M4 20l5-1 12-12-5-5L4 14zM12 20h9"/></svg>매크로 편집</button>
+      <button type="button" id="theme-button" class="bare theme-trigger" aria-haspopup="dialog" aria-controls="theme-settings"><span class="theme-symbol" aria-hidden="true"></span>테마 설정</button></div>
     </div>
   </header>
   <main class="lobby-home wrap">
@@ -74,7 +74,7 @@
     </div>
   </main>
   <footer class="site-foot wrap">
-    <span class="version-link">람타로 1.5.0-beta.2</span>
+    <span class="version-link">람타로 1.5.0-beta.3</span>
     <span>카드 원화 · <a href="/RahmTarot/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
   </footer>
   <dialog id="entry-dialog" aria-labelledby="dialog-title">

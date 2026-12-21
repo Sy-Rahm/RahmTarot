@@ -30,6 +30,14 @@
 @media(max-width:850px){.site-mast .bar .macro-edit,.mast .bar .macro-edit{font-size:.875rem;padding:6px}.macro-edit svg{display:none}.site-mast .bar{flex-wrap:wrap}}
 @media(max-width:520px){.site-mast .bar .macro-edit{margin-left:auto}.site-mast .bar .theme-trigger{flex-shrink:0}.mast .bar{row-gap:6px}}
 
+/* The lobby header has three columns. Keep both settings in the right column. */
+.site .bar .lobby-tools{justify-self:end;display:flex;gap:16px;align-items:center;white-space:nowrap}
+.site .bar .lobby-tools #lobby-macros{margin:0;order:0}
+.site .bar .lobby-tools #theme-button{flex-shrink:0}
+@media(max-width:960px){.site .bar .lobby-tools{gap:10px}.site .bar .lobby-tools #lobby-macros{font-size:.87rem;padding-inline:6px}}
+@media(max-width:780px){.site .site-mast .bar .lobby-tools{grid-area:1/2}.site.home-page .bar .brand span{display:none}}
+@media(max-width:400px){.site.home-page .site-mast .bar{column-gap:4px}.site .bar .lobby-tools{gap:6px}.site .bar .lobby-tools #theme-button,.site .bar .lobby-tools #lobby-macros{font-size:.82rem}.site .bar .lobby-tools #theme-button{gap:4px}}
+
 .title-block .room-actions{flex-wrap:wrap;margin-top:24px;gap:14px 20px}
 .title-block .setup-link{display:inline-flex;align-items:center;min-height:38px;color:#f2d9a5;font:600 .95rem/1.35 var(--sans);text-decoration:underline;text-underline-offset:5px;white-space:nowrap}
 .title-block .setup-link:hover{color:#fff}

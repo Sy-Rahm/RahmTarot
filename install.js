@@ -11,8 +11,8 @@ if(["#create","#macros"].includes(location.hash)){
 }
 bindLaunch();
 
-const filename="RahmTarot-Setup-1.5.0-beta.2.zip", bytes=49131718, partCount=17, chunkSize=3000000;
-const expected="492b5c499f1ad64b6a4a2e1b0e3c0fa035e0c761b0027b597f244f427d5b63aa";
+const filename="RahmTarot-Setup-1.5.0-beta.3.zip", bytes=49132231, partCount=17, chunkSize=3000000;
+const expected="5727499aa3cfa2257d591775fe3954ba7c2a40a9160ef16b848ee55c6fd5aae7";
 const download=document.getElementById("download");
 const status=document.getElementById("download-status");
 const report=s=>{status.hidden=false;status.textContent=s};
