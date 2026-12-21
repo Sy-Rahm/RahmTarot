@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>메인 로비 · 람타로 P2P 테스트 1.6.0</title>
+  <title>메인 로비 · 람타로 브라우저 테스트 1.6.0 베타 3</title>
   <script src="/RahmTarot/p2p/theme.js"></script>
   <link rel="icon" href="/RahmTarot/art/mark.png">
   <link rel="stylesheet" href="/RahmTarot/p2p/style.css">
@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="/RahmTarot/p2p/site.css">
   <link rel="stylesheet" href="/RahmTarot/p2p/home-layout.css">
   <link rel="stylesheet" href="/RahmTarot/p2p/reading-tools.css">
-  <script type="module" src="/RahmTarot/p2p/home.js"></script>
+  <script type="module" src="/RahmTarot/p2p/home.js?v=163"></script>
   <script type="module" src="/RahmTarot/p2p/lobby-art.js"></script>
 <link rel="stylesheet" href="/RahmTarot/p2p/peer.css">
-<link rel="stylesheet" href="/RahmTarot/p2p/reader-ui.css"></head>
+<link rel="stylesheet" href="/RahmTarot/p2p/reader-ui.css"><link rel="stylesheet" href="/RahmTarot/launch-ui.css?v=163"></head>
 <body class="site home-page">
   <header class="mast site-mast">
     <div class="wrap bar">
@@ -41,10 +41,10 @@
           <path id="lunar" d="M42 4a6 6 0 1 0 0 12 7.8 7.8 0 0 1 0-12M61 3a7 7 0 0 0 0 14Z"/>
           <circle cx="80" cy="10" r="8"/><use href="#lunar" transform="translate(160 0) scale(-1 1)"/>
         </svg>
-        <h1 id="entry-title">리딩 테스트</h1>
+        <h1 id="entry-title">메인 로비</h1>
         <div class="room-actions"><button id="create-tab" type="button" class="primary">방 만들기</button>
         
-        <button type="button" id="join-invite" class="outline">초대 링크 붙여넣기</button></div>
+        <a class="setup-link" href="/RahmTarot/install.html?v=163">Windows 설치·업데이트</a></div><p class="invite-note">브라우저 테스트 · 리더와 게스트 모두 설치 없이 참여해요.</p>
       </div>
       <div class="featured-art" role="group" aria-label="카드 원화">
         <div id="lobby-fan" aria-live="polite" aria-atomic="true"></div>
@@ -59,12 +59,10 @@
     </section>
     <div class="lobby-panels">
       <section class="lobby-entry" aria-labelledby="rooms-heading">
-        <div class="directory-head"><h2 id="rooms-heading">지인과 연결하기</h2><span class="quick-kicker">P2P</span></div>
-        <ol class="quick-list"><li><b>방 만들기</b>에서 리더 닉네임을 정하세요.</li>
-        <li><b>방 관리 → 게스트 초대 → 인터넷 초대</b>를 누르고 안내와 링크를 함께 복사해 한 명에게 보내세요.</li>
-        <li>게스트가 돌려준 <b>응답 코드</b>를 붙여넣고 <b>연결</b>을 누르세요.</li></ol>
-        <p class="quick-tip">게스트는 설치 없이 링크에서 참여해요. 초대는 한 명당 하나씩 5분간 유효해요. 리딩이 끝날 때까지 양쪽 모두 탭을 열어 두세요.</p>
-        <p id="home-error" class="error-line" role="alert"></p>
+        <div class="directory-head"><h2 id="rooms-heading">방 목록 <span id="room-count"></span></h2><div class="directory-tools"><button id="reload-rooms" type="button" class="bare"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 10a8.5 8.5 0 1 0-1.1 6M20.5 4v6h-6"/></svg>새로고침</button></div></div>
+        <p id="directory-status" role="status">방 목록을 불러오는 중…</p>
+        <ul id="directory" aria-label="방 목록"></ul>
+        <details class="p2p-how"><summary>지인 초대 방법</summary><p>방 관리에서 게스트 초대 → 인터넷 초대를 선택하세요. 한 명에게 링크를 보내고 받은 응답 코드를 붙여넣으세요. 연결 중에는 양쪽 모두 탭을 열어 두세요.</p></details><p id="home-error" class="error-line" role="alert"></p>
 
       </section>
       <section class="lobby-index" id="instructions" aria-labelledby="guide-title">
@@ -78,21 +76,21 @@
     </div>
   </main>
   <footer class="site-foot wrap">
-    <span class="version-link">람타로 P2P 테스트 1.6.0</span>
+    <span class="version-link">람타로 브라우저 테스트 1.6.0 베타 3</span>
     <span>카드 원화 · <a href="/RahmTarot/p2p/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
   </footer>
   <dialog id="entry-dialog" aria-labelledby="dialog-title">
     <form id="entry-form" class="entry-form">
-      <div class="entry-dialog-head"><h2 id="dialog-title">방 만들기</h2><button id="dismiss-entry" type="button" class="bare" aria-label="닫기">닫기</button></div>
+      <div class="entry-dialog-head"><h2 id="dialog-title">방 만들기</h2><button id="dismiss-entry" type="button" class="bare" aria-label="닫기" title="닫기">×</button></div>
       <label>닉네임<input id="nickname" name="nickname" maxlength="22" required autocomplete="nickname"></label>
       <label id="room-name-row">방 이름<input id="room-name" name="name" maxlength="48" placeholder="예) 일요일 저녁 리딩"></label>
-      <label id="capacity-row" class="cap-row">게스트 정원 <small>리더 제외</small><select id="room-capacity" name="capacity" aria-label="게스트 정원"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6">6명</option><option value="7">7명</option><option value="8" selected>8명</option></select></label>
+      <label id="capacity-row" class="cap-row"><span>게스트 정원 <small>(리더 제외)</small></span><select id="room-capacity" name="capacity" aria-label="게스트 정원"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6">6명</option><option value="7">7명</option><option value="8" selected>8명</option></select></label>
       <label id="lock-row"><input id="set-lock" type="checkbox">비밀번호 설정</label>
       <label id="password-row" hidden><span id="password-label">방 비밀번호 (숫자 4자리)</span><input id="room-password" name="password" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label>
       <p id="entry-error" class="error-line" role="alert"></p>
       <button id="submit-entry" type="submit" class="primary">방 만들기</button>
     </form>
   </dialog>
-<dialog class="peer-dialog" id="join-dialog" aria-labelledby="join-title"><div class="peer-head"><h2 id="join-title">초대로 입장</h2><button type="button" id="dismiss-join" class="bare">닫기</button></div><p>리더에게 받은 초대 링크나 코드를 붙여넣으세요.</p><label>초대 링크 또는 코드<textarea id="join-code" rows="3" spellcheck="false" maxlength="24000"></textarea></label><p id="join-error" role="alert"></p><div class="peer-actions"><button class="primary" id="read-code" type="button">초대 확인</button></div></dialog>
+
 </body>
 </html>

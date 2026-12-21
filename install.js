@@ -1,18 +1,19 @@
-import {bindLaunch} from "./launch-reader.js";
+import {bindLaunch} from "./launch-reader.js?v=163";
 const retry=document.getElementById("retry");
 if(location.hash==="#macros"){
  retry.dataset.launchReader="macros";
  retry.textContent="매크로 편집 열기";
 }
-if(["#create","#macros"].includes(location.hash)){
+if(location.hash==="#home"){retry.dataset.launchReader="home";retry.textContent="내 방 보기"}
+if(["#create","#macros","#home"].includes(location.hash)){
  const status=document.getElementById("launch-status");
  status.textContent="리더 창이 이미 열렸다면 그 창에서 계속하세요. 열리지 않았다면 설치하거나 다시 실행하세요.";
  status.hidden=false;
 }
 bindLaunch();
 
-const filename="RahmTarot-Setup-1.6.0-beta.1.zip", bytes=42723076, partCount=15, chunkSize=3000000;
-const expected="db0c2ab88c67df358bdf7e5519dfdcd79ff503ef87b7fcd8eff1982fddb656dd";
+const filename="RahmTarot-Setup-1.6.0-beta.3.zip", bytes=43104702, partCount=15, chunkSize=3000000;
+const expected="9e94ac976de232249fe6e47330bd17e8c57c2f530771e5297e7439cb12300423";
 const download=document.getElementById("download");
 const status=document.getElementById("download-status");
 const report=s=>{status.hidden=false;status.textContent=s};

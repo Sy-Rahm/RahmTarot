@@ -3,8 +3,8 @@
 export function launchReader(target,env=window){
  const doc=env.document;
  const status=doc.getElementById("launch-status");
- const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html?v=160");
- const action=target==="macros"?"macros":"create";
+ const install=new URL("https://sy-rahm.github.io/RahmTarot/install.html?v=163");
+ const action=target==="macros"?"macros":target==="home"?"home":"create";
  const here=new URL(env.location.href);
  const onGuide=here.origin===install.origin && here.pathname===install.pathname;
  const say=text=>{if(status){status.hidden=false;status.textContent=text}};
@@ -30,7 +30,9 @@ export function launchReader(target,env=window){
  env.addEventListener("pagehide",finish);
  say("브라우저에서 ‘열기’를 허용하세요. 열리지 않으면 설치 안내로 이동해요.");
  timer=env.setTimeout(()=>{finish();if(!away&&!doc.hidden)help()},3400);
- try{env.location.assign("rahmtarot-host://"+action)}
+ let tint="";
+ try{const choice=env.localStorage?.getItem("tarot.theme");if(choice==="light"||choice==="dark")tint="-"+choice}catch{}
+ try{env.location.assign("rahmtarot-host://"+action+tint)}
  catch{finish();help()}
 }
 export function bindLaunch(){

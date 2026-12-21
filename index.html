@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>메인 로비 · 람타로 1.6.0-beta.1</title>
+  <title>메인 로비 · 람타로 1.6.0 베타 3</title>
   <script src="/RahmTarot/theme.js"></script>
   <link rel="icon" href="/RahmTarot/art/mark.png">
   <link rel="stylesheet" href="/RahmTarot/style.css">
@@ -15,10 +15,10 @@
   <link rel="stylesheet" href="/RahmTarot/site.css">
   <link rel="stylesheet" href="/RahmTarot/home-layout.css">
   <link rel="stylesheet" href="/RahmTarot/reading-tools.css">
-  <script type="module" src="/RahmTarot/landing-160.js"></script>
+  <script type="module" src="/RahmTarot/landing-163.js"></script>
   <script type="module" src="/RahmTarot/lobby-art.js"></script>
 <link rel="stylesheet" href="/RahmTarot/peer.css">
-<link rel="stylesheet" href="/RahmTarot/launch-ui.css?v=160"><script type="module" src="/RahmTarot/launch-reader.js?v=160"></script></head>
+<link rel="stylesheet" href="/RahmTarot/launch-ui.css?v=163"><script type="module" src="/RahmTarot/launch-reader.js?v=163"></script></head>
 <body class="site home-page">
   <header class="mast site-mast">
     <div class="wrap bar">
@@ -42,7 +42,7 @@
           <circle cx="80" cy="10" r="8"/><use href="#lunar" transform="translate(160 0) scale(-1 1)"/>
         </svg>
         <h1 id="entry-title">메인 로비</h1>
-        <div class="room-actions"><button id="create-tab" type="button" class="primary" data-launch-reader="create">방 만들기</button><a class="setup-link" href="https://sy-rahm.github.io/RahmTarot/install.html?v=160">리더 프로그램 설치</a></div><p class="invite-note">게스트는 설치 없이 초대 링크로 입장해요.</p><p id="launch-status" role="status" hidden></p>
+        <div class="room-actions"><button id="create-tab" type="button" class="primary" data-launch-reader="create">방 만들기</button><a class="setup-link" href="https://sy-rahm.github.io/RahmTarot/install.html?v=163">Windows 설치·업데이트</a></div><p class="invite-note">게스트는 받은 링크를 열어 입장하세요.</p><p id="launch-status" role="status" hidden></p>
       </div>
       <div class="featured-art" role="group" aria-label="카드 원화">
         <div id="lobby-fan" aria-live="polite" aria-atomic="true"></div>
@@ -56,7 +56,13 @@
       </div>
     </section>
     <div class="lobby-panels">
-      <section class="lobby-entry guest-access" aria-labelledby="access-title"><h2 id="access-title">초대 링크로 입장</h2><div class="access-row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-4-2 2-2a5 5 0 0 1 7 7l-2 2m-11-4-2 2a5 5 0 0 0 7 7l2-2"/></svg><strong>공개방</strong><span>링크를 열고 닉네임을 입력하세요.</span></div><div class="access-row"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><strong>비밀방</strong><span>닉네임과 네 자리 비밀번호를 입력하세요.</span></div><p id="home-error" class="error-line" role="alert"></p></section>
+      <section class="lobby-entry" aria-labelledby="rooms-heading">
+        <div class="directory-head"><h2 id="rooms-heading">방 목록 <span id="room-count"></span></h2><div class="directory-tools"><button type="button" class="bare" data-launch-reader="home" title="프로그램으로 이 PC에서 만든 방 확인">내가 연 방</button><button id="reload-rooms" type="button" class="bare"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 10a8.5 8.5 0 1 0-1.1 6M20.5 4v6h-6"/></svg>새로고침</button></div></div>
+        <p id="directory-status" role="status">방 목록을 불러오는 중…</p>
+        <ul id="directory" aria-label="방 목록"></ul>
+        <p id="home-error" class="error-line" role="alert"></p>
+
+      </section>
       <section class="lobby-index" id="instructions" aria-labelledby="guide-title">
         <h2 id="guide-title">사용 설명서</h2>
         <div class="lobby-topics">
@@ -68,12 +74,12 @@
     </div>
   </main>
   <footer class="site-foot wrap">
-    <span class="version-link">람타로 1.6.0-beta.1</span>
+    <span class="version-link">람타로 1.6.0 베타 3</span>
     <span>카드 원화 · <a href="/RahmTarot/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
   </footer>
   <dialog id="entry-dialog" aria-labelledby="dialog-title">
     <form id="entry-form" class="entry-form">
-      <div class="entry-dialog-head"><h2 id="dialog-title">방 만들기</h2><button id="dismiss-entry" type="button" class="bare" aria-label="닫기">닫기</button></div>
+      <div class="entry-dialog-head"><h2 id="dialog-title">방 만들기</h2><button id="dismiss-entry" type="button" class="bare" aria-label="닫기" title="닫기">×</button></div>
       <label>닉네임<input id="nickname" name="nickname" maxlength="22" required autocomplete="nickname"></label>
       <label id="room-name-row">방 이름<input id="room-name" name="name" maxlength="48" placeholder="예) 일요일 저녁 리딩"></label>
       <label id="lock-row"><input id="set-lock" type="checkbox">비밀번호 설정</label>
