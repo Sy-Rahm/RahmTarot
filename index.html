@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>메인 로비 · 람타로 1.7.0</title>
+  <title>메인 로비 · 람타로 1.7.1</title>
   <script src="/RahmTarot/theme.js"></script>
   <link rel="icon" href="/RahmTarot/art/mark.png">
   <link rel="stylesheet" href="/RahmTarot/style.css">
@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="/RahmTarot/site.css">
   <link rel="stylesheet" href="/RahmTarot/home-layout.css">
   <link rel="stylesheet" href="/RahmTarot/reading-tools.css">
-  <script type="module" src="/RahmTarot/web-index-6b25108216f3.js" integrity="sha384-ytgnN4o5B6LYMVW0xLVa9d9oTZxzPMAu0ZvJ8wsJruyorve3tkN0zl5J8fCxJleb"></script>
+  <script type="module" src="/RahmTarot/web-index-378e005a64f8.js" integrity="sha384-SjmzRNlJTI1bZNBwToNld1MnqlKSFZzNFNOEH3ikWcrAb2Y+I9ZYk4gmf38edWQA"></script>
   
 
 <style>[hidden],.room-actions #create-tab[hidden],.room-actions #lobby-macros[hidden]{display:none!important}
@@ -128,8 +128,8 @@
 
 .reconnecting:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));padding:.6rem 1rem;z-index:2100;border:1px solid #808080;background:#161616;color:#fff;border-radius:8px;white-space:nowrap;pointer-events:none;font-weight:600}
 
-#browser-access,.web-hint{font:400 .91rem/1.55 var(--sans, sans-serif);color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
-#browser-access{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
+.web-hint{font:400 .91rem/1.55 var(--sans, sans-serif);color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+.lobby-entry .web-hint{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
 .web-hint{margin:4px 0}
 #directory li button{gap:10px}
 #directory button strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -180,7 +180,7 @@
         <div class="directory-head"><h2 id="rooms-heading">열어 둔 방 <span id="room-count"></span></h2><button id="reload-rooms" type="button" class="bare"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.5 10a8.5 8.5 0 1 0-1.1 6M20.5 4v6h-6"/></svg>새로고침</button></div>
         <p id="directory-status" role="status">이 브라우저에서 열어 둔 방이 없어요.</p>
         <ul id="directory" aria-label="방 목록"></ul>
-        <p id="browser-access" role="status"></p><p id="home-error" class="error-line" role="alert"></p>
+        <p class="web-hint">방 관리에서 초대 링크를 복사해 게스트에게 보내세요.</p><p id="home-error" class="error-line" role="alert"></p>
 
       </section>
       <section class="lobby-index" id="instructions" aria-labelledby="guide-title">
@@ -194,7 +194,7 @@
     </div>
   </main>
   <footer class="site-foot wrap">
-    <span class="version-link">람타로 1.7.0</span>
+    <span class="version-link">람타로 1.7.1</span>
     <span>카드 원화 · <a href="/RahmTarot/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
   </footer>
   <dialog id="entry-dialog" aria-labelledby="dialog-title">
