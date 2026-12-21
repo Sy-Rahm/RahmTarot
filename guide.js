@@ -1,5 +1,5 @@
-import { chapters } from "./chapters.js?v=163";
-import { currentRelease } from "./handbook-data.js?v=163";
+import { chapters } from "./chapters.js?v=164";
+import { currentRelease } from "./handbook-data.js?v=164";
 import { showTerms, showLayouts } from "./catalogue.js";
 
 const titles = {start:"접속 방법",reader:"리더 사용법",guest:"게스트 사용법",glossary:"용어집",spreads:"스프레드 도감",art:"카드 원화와 판본"};

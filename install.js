@@ -1,4 +1,4 @@
-import {bindLaunch} from "./launch-reader.js?v=163";
+import {bindLaunch} from "./launch-reader.js?v=164";
 const retry=document.getElementById("retry");
 if(location.hash==="#macros"){
  retry.dataset.launchReader="macros";
@@ -7,13 +7,13 @@ if(location.hash==="#macros"){
 if(location.hash==="#home"){retry.dataset.launchReader="home";retry.textContent="내 방 보기"}
 if(["#create","#macros","#home"].includes(location.hash)){
  const status=document.getElementById("launch-status");
- status.textContent="리더 창이 이미 열렸다면 그 창에서 계속하세요. 열리지 않았다면 설치하거나 다시 실행하세요.";
+ status.textContent="베타 4 창이 이미 열렸다면 그 창에서 계속하세요. 이전 버전만 있다면 Windows용 파일을 내려받아 업데이트하세요.";
  status.hidden=false;
 }
 bindLaunch();
 
-const filename="RahmTarot-Setup-1.6.0-beta.3.zip", bytes=43104702, partCount=15, chunkSize=3000000;
-const expected="9e94ac976de232249fe6e47330bd17e8c57c2f530771e5297e7439cb12300423";
+const filename="RahmTarot-Setup-1.6.0-beta.4.zip", bytes=43107343, partCount=15, chunkSize=3000000;
+const expected="253b0ecdcd77026558d291cf70b8c28ce30f3ab3e610487c5e71821289bc3197";
 const download=document.getElementById("download");
 const status=document.getElementById("download-status");
 const report=s=>{status.hidden=false;status.textContent=s};
