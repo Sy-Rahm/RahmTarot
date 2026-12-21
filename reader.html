@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src wss://rahmtarot-relay-pilot.homucz.workers.dev">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 1.7.0</title>
+<script src="/RahmTarot/theme.js"></script>
+<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-b4f16d40bd75.js" integrity="sha384-D+feeH0UCnVkJROeB7vQgrA0SpYcJXp/sVrBYh2lS9b/jfZq4ZzUhSm86i9Dzr+x"></script>
+<link rel="stylesheet" href="/RahmTarot/question-controls.css">
+<link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
+<link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
+<link rel="stylesheet" href="/RahmTarot/guest-list.css">
+
+<link rel="stylesheet" href="/RahmTarot/peer.css"><style>[hidden],.room-actions #create-tab[hidden],.room-actions #lobby-macros[hidden]{display:none!important}
+#host-mode{font-size:.92rem;font-weight:600;line-height:1.5;letter-spacing:.015em;color:#e3cb98;margin-bottom:9px}
+.title-block #connect-hint{margin:12px 0 0;max-width:26rem;font-size:1rem;color:#e4e9f0;line-height:1.55;word-break:keep-all}
+.title-block .room-actions{margin-top:20px}
+.title-block .room-actions:not(:has(button:not([hidden]))){display:none}
+.title-block .phases{margin-bottom:12px}
+.lobby-home .title-block{padding-block:32px}
+.lobby-entry .host-note{border-top:1px solid var(--rule);color:var(--muted);padding:16px 0 0;margin:22px 0 0;font-size:.9rem;line-height:1.5;word-break:keep-all}
+#gate-info{font-size:.9rem;color:var(--ink);line-height:1.45;padding:7px 10px;display:block}
+#directory button:disabled{opacity:.68;cursor:default}
+#directory .room-action{white-space:nowrap}
+@media(max-width:650px){.title-block #connect-hint{font-size:.9rem}.lobby-home .title-block{padding-block:24px}.lobby-entry .host-note{font-size:.875rem}}
+
+/* Shared reader controls */
+.site-mast .bar .macro-edit,.mast .bar .macro-edit{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font:600 .9rem/1.4 var(--sans);color:var(--ink);padding:7px 9px;border:1px solid var(--rule);background:transparent;border-radius:6px;min-height:34px}
+.mast .bar .macro-edit:hover{background:var(--subtle)}
+.mast .bar .macro-edit[hidden],#room-chat .chat-macro[hidden],#scope-options:not([open]){display:none!important}
+.macro-edit svg{width:16px;height:16px;flex:none}
+.site-mast .bar .macro-edit{margin-left:auto}
+.site-mast .bar .macro-edit+#theme-button{margin-left:0}
+#entry-dialog .cap-row{display:flex;align-items:center;gap:.8rem;justify-content:space-between}
+#entry-dialog .cap-row[hidden]{display:none}
+#entry-dialog .cap-row small{font-size:.86rem;color:var(--muted);margin-left:.4rem;font-weight:400}
+#entry-dialog .cap-row select{width:96px;min-height:40px;border:1px solid var(--control-border);border-radius:6px;padding:6px 11px;background:var(--surface);color:var(--ink);font:600 1rem var(--sans)}
+#room-chat>.chat-macro{order:3;align-self:flex-start;margin:4px 0 5px;padding:4px 10px;min-height:29px;font:600 .875rem/1.35 var(--sans);border:1px solid var(--rule);border-radius:6px;color:var(--ink);background:var(--surface)}
+#room-chat>.chat-macro:hover,#room-chat>.chat-macro[aria-expanded=true]{background:var(--subtle);border-color:var(--control-border)}
+#room-chat .macro-menu{inset:auto 6px 8px;max-height:calc(100% - 22px)}
+#board .board-head:has(#scope-toggle){flex-wrap:wrap}
+#field-visibility:not([hidden]){display:inline-flex;align-items:center;flex:0 0 auto;padding:0;gap:0;border:none;background:transparent;order:-1;overflow:visible}
+#field-visibility #scope-toggle{box-sizing:border-box;width:96px;min-width:96px;min-height:40px;display:flex;align-items:center;justify-content:space-between;gap:1px;padding:4px 8px;margin:0;border:1px solid var(--control-border);background:var(--surface);color:var(--ink);border-radius:7px;text-align:left}
+#field-visibility #scope-toggle::after{content:"";border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);height:5px;width:5px;flex:none;margin:0 2px 2px 0}
+#field-visibility #scope-toggle:hover{background:var(--subtle)}
+#field-visibility #scope-toggle #visibility-label{display:grid;gap:2px;padding:0;text-align:left;color:inherit;white-space:nowrap}
+#scope-toggle #visibility-label small{font:550 .75rem/1.15 var(--sans);color:var(--muted)}
+#scope-toggle #visibility-label b{font:650 .885rem/1.15 var(--sans)}
+#scope-options{position:fixed;inset:0;margin:auto;box-sizing:border-box;padding:22px;width:min(364px,calc(100vw - 32px));border-radius:12px;border:1px solid var(--rule);color:var(--ink);background:var(--surface);text-align:left;white-space:normal;max-height:88dvh}
+#scope-options::backdrop{background:rgba(15,20,30,.46)}
+#scope-options h2{display:block;margin:0;font:700 1.18rem/1.4 var(--sans);color:inherit}
+#scope-options p{margin:9px 0 16px;font:400 .95rem/1.6 var(--sans);color:var(--muted);word-break:keep-all}
+#field-visibility #scope-options button{display:flex;justify-content:space-between;align-items:center;box-sizing:border-box;width:100%;margin:7px 0 0;min-height:42px;border-radius:7px;padding:8px 12px;font:600 .98rem/1.45 var(--sans);border:1px solid var(--rule)}
+#scope-options button[aria-pressed=true]::after{content:"✓"}
+#field-visibility #scope-options #cancel-scope{justify-content:center;border-color:transparent;background:none;color:var(--muted)}
+@media(max-width:850px){.site-mast .bar .macro-edit,.mast .bar .macro-edit{font-size:.875rem;padding:6px}.macro-edit svg{display:none}.site-mast .bar{flex-wrap:wrap}}
+@media(max-width:520px){.site-mast .bar .macro-edit{margin-left:auto}.site-mast .bar .theme-trigger{flex-shrink:0}.mast .bar{row-gap:6px}}
+
+/* The lobby header has three columns. Keep both settings in the right column. */
+.site .bar .lobby-tools{justify-self:end;display:flex;gap:16px;align-items:center;white-space:nowrap}
+.site .bar .lobby-tools #lobby-macros{margin:0;order:0}
+.site .bar .lobby-tools #theme-button{flex-shrink:0}
+@media(max-width:960px){.site .bar .lobby-tools{gap:10px}.site .bar .lobby-tools #lobby-macros{font-size:.87rem;padding-inline:6px}}
+@media(max-width:780px){.site .site-mast .bar .lobby-tools{grid-area:1/2}.site.home-page .bar .brand span{display:none}}
+@media(max-width:400px){.site.home-page .site-mast .bar{column-gap:4px}.site .bar .lobby-tools{gap:6px}.site .bar .lobby-tools #theme-button,.site .bar .lobby-tools #lobby-macros{font-size:.82rem}.site .bar .lobby-tools #theme-button{gap:4px}}
+
+/* The board header passes blank-space clicks through to the table. Its controls must receive input. */
+.board-head #field-visibility { pointer-events: auto; }
+
+#joined-notice{position:fixed;top:84px;right:max(20px,3vw);max-width:min(360px,88vw);padding:14px 20px;color:#fff;background:#202e42;border-left:4px solid #e4c385;border-radius:8px;box-shadow:0 6px 24px #1114;z-index:2147483600;word-break:keep-all;overflow-wrap:anywhere}
+#joined-notice[hidden]{display:none!important}
+.lock-title,.locked.room-access,.room-access{display:inline-flex;gap:10px;align-items:center}
+.lock-title::before,.locked.room-access::before{content:"";display:block;width:16px;height:19px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 19'%3E%3Cpath fill-rule='evenodd' d='M3 7V5a5 5 0 0 1 10 0v2h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm2 0h6V5a3 3 0 0 0-6 0zM7 11v4h2v-4z'/%3E%3C/svg%3E") center/contain no-repeat}
+#peer-dialog .peer-body input:not([type=checkbox]){box-sizing:border-box;width:100%;font:500 1rem/1.5 var(--sans);min-height:45px;padding:8px 12px;border:1px solid var(--rule);border-radius:6px;background:var(--surface);color:var(--ink)}
+#peer-dialog .peer-body input[readonly]{font:400 .9rem/1.5 var(--sans)}
+#peer-dialog .peer-body .peer-warn{font-size:.92rem;color:var(--muted);line-height:1.56}
+#peer-dialog .peer-body label{display:grid;gap:6px}
+#peer-dialog .peer-actions{gap:10px;display:flex;flex-wrap:wrap-reverse;align-items:center;justify-content:flex-end}
+#peer-dialog .peer-status:empty{display:none}
+#peer-dialog .peer-head h2{line-height:1.3}
+#peer-dialog details{margin-top:12px}#peer-dialog summary{cursor:pointer}
+#peer-dialog .solo-choices{display:flex;gap:10px;margin:2px 0;flex-wrap:wrap}
+#peer-dialog .solo-choices button{flex:1 1 150px;min-height:44px;justify-content:center;white-space:nowrap}
+#peer-dialog p.solo-until{margin:0;color:var(--muted);font-size:.9rem}
+#peer-dialog .route-result{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 16px}
+#peer-dialog .route-result code{flex:1 1 180px;font:600 .88rem/1.55 monospace;overflow-wrap:anywhere;color:var(--ink);user-select:all}
+#peer-dialog .route-result button{flex:0 0 auto}
+
+/* Keep action labels next to their controls in both the installed and web views. */
+#entry-dialog{width:min(442px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 40px);padding:0;overflow:auto;border:1px solid var(--rule);background:var(--surface);color:var(--ink);border-radius:12px}
+#entry-dialog .entry-form{display:grid;gap:18px;box-sizing:border-box;padding:26px 28px 28px;width:auto;max-width:none;margin:0}
+#entry-dialog .entry-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 3px}
+#entry-dialog #dialog-title{margin:0;line-height:1.4;font-size:1.45rem}
+#entry-dialog #dismiss-entry{display:grid;place-items:center;padding:0;flex:none;width:36px;min-width:36px;height:36px;min-height:36px;line-height:1;font:400 26px/1 var(--sans);color:var(--muted);border-radius:50%;margin:0}
+#entry-dialog #dismiss-entry:hover{background:var(--subtle);color:var(--ink)}
+#entry-dialog .entry-form>label{margin:0;gap:7px}
+#entry-dialog .entry-form input:not([type=checkbox]){min-height:44px;padding:10px 13px;min-width:0;width:100%;margin:0;box-sizing:border-box}
+#entry-dialog #capacity-row:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0}
+#entry-dialog #capacity-row span{display:flex;flex-wrap:wrap;gap:.38em;align-items:baseline;font-weight:600}
+#entry-dialog #capacity-row small{color:var(--muted);font-weight:400;font-size:.9rem}
+#entry-dialog #room-capacity{width:96px;flex:none;height:42px;min-height:42px;padding:5px 12px}
+#entry-dialog #lock-row:not([hidden]){display:flex;align-items:center;gap:9px;cursor:pointer}
+#entry-dialog #set-lock{margin:0;width:18px;height:18px}
+#entry-dialog #entry-error:empty,#entry-dialog [hidden],#host-mode[hidden],#connect-hint[hidden],#host-note[hidden]{display:none!important}
+#entry-dialog #submit-entry{width:100%;margin:4px 0 0;min-height:46px}
+#peer-dialog .peer-actions{gap:8px;align-items:center;flex-wrap:wrap}
+#peer-dialog .peer-body textarea{min-height:68px;width:100%;box-sizing:border-box;resize:vertical;padding:10px;word-break:break-all;overflow-wrap:anywhere;border-radius:6px;border:1px solid var(--rule);font:400 14px/1.4 var(--sans);background:var(--surface);color:var(--ink)}
+#peer-dialog p{word-break:keep-all;overflow-wrap:anywhere}
+#peer-dialog .peer-body>button{margin-top:4px}
+#peer-dialog .peer-body label{margin-top:12px}
+#peer-dialog summary{cursor:pointer}
+#directory button .room-action{white-space:nowrap}
+@media(max-width:480px){#entry-dialog .entry-form{padding:20px;gap:14px}#entry-dialog #capacity-row span{display:block}#entry-dialog #capacity-row small{display:block}}
+.home-page:has(#entry-dialog[open]) .room-actions{visibility:hidden}
+.home-page #directory-status:empty{display:none}
+#directory .room-action{flex:none;white-space:nowrap}
+.home-page .directory-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.home-page .directory-tools button{min-height:34px;font-size:.88rem;white-space:nowrap}
+.home-page .directory-head{flex-wrap:wrap;gap:8px}
+.home-page .room-actions .setup-link{white-space:nowrap}
+@media(max-width:600px){.home-page .room-actions .setup-link{white-space:normal}.home-page .directory-tools{gap:10px}}
+
+.reconnecting:not([hidden]){position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));padding:.6rem 1rem;z-index:2100;border:1px solid #808080;background:#161616;color:#fff;border-radius:8px;white-space:nowrap;pointer-events:none;font-weight:600}
+
+#browser-access,.web-hint{font:400 .91rem/1.55 var(--sans, sans-serif);color:var(--muted);word-break:keep-all;overflow-wrap:anywhere}
+#browser-access{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule)}
+.web-hint{margin:4px 0}
+#directory li button{gap:10px}
+#directory button strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#directory button > span{white-space:nowrap}
+#directory-status:empty{display:none}
+#joined-notice:not([hidden]){position:fixed;bottom:28px;left:50%;transform:translateX(-50%);max-width:min(420px,90vw);border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:12px 18px;z-index:250}
+</style></head>
+<body>
+<header class="mast"><div class="wrap bar">
+  <div class="brand"><img src="/RahmTarot/art/mark.png" alt="" width="44" height="44"><div><strong>람타로 <span lang="en">RahmTarot</span></strong></div></div>
+  <nav aria-label="테이블 메뉴"><button class="home-nav bare room-only" id="back-home" type="button" aria-haspopup="dialog" disabled>메인 로비</button><a target="_blank" rel="noopener" class="home-nav" href="/RahmTarot/atlas.html" target="_blank" rel="noopener">카드 도감</a><button id="help" class="bare"><i class="ico i-book" aria-hidden="true"></i>사용 방법</button>
+    <button id="reader-settings" type="button" class="bare macro-edit" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5l5 5M4 20l5-1 12-12-5-5L4 14zM12 20h9"/></svg>매크로 편집</button>
+      <button type="button" id="theme-button" class="bare theme-trigger" aria-haspopup="dialog" aria-controls="theme-settings"><span class="theme-symbol" aria-hidden="true"></span>테마 설정</button>
+    <button id="new" class="outline">필드 초기화</button>
+    <details id="room-management" class="room-only" hidden>
+      <summary id="room-menu-toggle">방 관리</summary>
+      <div id="room-menu-items"><span id="gate-info" role="status" hidden></span>
+        <button id="remote-invite" type="button" class="outline room-only" hidden>게스트 초대</button>
+        
+        <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>새 입장 잠금</button>
+        
+        <button id="remove-guest" type="button" class="outline" hidden>게스트 내보내기</button>
+        <button id="remote-stop" type="button" class="outline room-only" hidden>전체 연결 차단</button>
+        <button type="button" id="close-room" class="outline">방 닫기</button>
+      </div>
+    </details>
+    <button id="leave-room" type="button" class="outline room-only" hidden>방 나가기</button>
+  </nav>
+</div></header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="title"><div><h1 id="title">리딩 테이블</h1><p id="lead">덱에서 한 장씩 뽑아, 원하는 자리에 카드를 펼쳐보세요.</p></div>
+    <span id="chat-window-tools" hidden>
+      <button id="chat-show" type="button" class="outline">채팅 창 보기</button>
+      <button id="chat-attach" type="button" class="outline">채팅 붙이기</button>
+    </span>
+    <button id="queue-toggle" type="button" class="outline room-only" aria-expanded="false" aria-controls="queue-area" hidden>대기 명단</button>
+    <aside class="room-only" id="guest-menu" hidden>
+      <button id="guest-toggle" type="button" class="outline" aria-expanded="false" aria-controls="guest-list">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5a3.3 3.3 0 0 1 0 6.3M18 14a6 6 0 0 1 4 5.6"/></svg>
+        <span id="guest-total">게스트</span>
+      </button>
+      <ul id="guest-list" aria-label="게스트 목록" tabindex="-1" hidden></ul>
+    </aside>
+    <button id="reader" class="text-button"><i class="ico i-eye" aria-hidden="true"></i>관전 화면</button>
+  </section>
+  <section id="room-panel" hidden aria-label="로비 정보">
+    <div class="question-strip">
+      <div class="question-copy">
+        <p id="round-caption">현재 질문</p><h2 id="pinned" aria-live="polite"></h2>
+        <div class="question-status"><span id="role-line"></span><button id="question-toggle" type="button" aria-controls="pinned" aria-expanded="false" hidden>질문 전체 보기</button></div>
+      </div>
+      <div id="ready-actions" class="question-actions">
+        <div id="field-visibility" role="group" aria-label="필드 공개 범위" hidden><button type="button" id="scope-toggle" aria-haspopup="dialog" aria-controls="scope-options"><span id="visibility-label"><small>카드·메모</small><b id="scope-value">방 전체</b></span></button><dialog id="scope-options" aria-labelledby="scope-title"><h2 id="scope-title">카드·메모 공개 범위</h2><p>참여자만 선택하면 대기자에게 필드가 보이지 않아요. 질문과 리딩 채팅은 계속 참여자만 볼 수 있어요.</p><button id="cards-private" type="button" aria-pressed="false">참여자만</button><button id="cards-public" type="button" aria-pressed="true">방 전체</button><button id="cancel-scope" type="button">닫기</button></dialog></div>
+        <span id="visibility-badge" hidden></span>
+        <button id="next-person" class="primary" hidden>리딩 시작</button>
+        <button id="edit-question" type="button" class="outline" hidden>질문 수정</button>
+        <button id="finish-round" type="button" class="outline" hidden>이번 질문 마치기</button>
+      </div>
+      <form id="question-form" hidden>
+        <label class="sr-only" for="queue-question">등록할 질문</label>
+        <textarea maxlength="400" id="queue-question" placeholder="리딩에서 묻고 싶은 질문" required rows="2"></textarea>
+        <div class="question-buttons">
+          <button class="primary" type="submit" id="queue-submit">질문 등록</button>
+          <button class="quiet" id="withdraw" type="button" hidden>대기 취소</button>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section id="reading-tools" hidden aria-label="리딩 도구">
+    <div id="spread-settings" class="tool-row" hidden>
+      <label class="spread-label" for="spread-count">카드 장수</label>
+      <span class="spread-count-field"><input type="text" id="spread-count" inputmode="numeric" autocomplete="off" placeholder="예: 5" aria-controls="count-matches"><span aria-hidden="true">장</span></span>
+      <button type="button" id="find-spread" class="outline" aria-haspopup="dialog">전체 스프레드</button>
+      <label class="spread-label" for="spread-select">선택한 배열</label><select id="spread-select"></select>
+      <select id="spread-mode" aria-label="읽는 방식" hidden></select>
+      <button type="button" id="position-numbers" class="outline" aria-pressed="false" title="자리 이름 대신 번호만 표시" hidden>번호만</button>
+      <button type="button" id="group-members" class="outline" hidden>참여자 변경</button><button class="outline" id="arrange" hidden title="현재 배열에서 뽑은 순서로 다시 정렬">다시 정렬</button><button type="button" class="outline" id="add-slot" aria-pressed="false" hidden>자유 자리 추가</button>
+    </div>
+    <div id="guest-spread" class="tool-row" hidden><span class="spread-label">현재 배열</span><span id="current-spread" aria-live="polite"></span></div>
+    <div class="tool-row"><button class="outline" id="export-reading">PNG · TXT 저장</button></div>
+    <div id="count-matches" hidden><p class="spread-status" role="status"></p><div class="spread-results"></div></div>
+  </section>
+  <div class="desk">
+    <section class="board" id="board" aria-labelledby="field-heading">
+      <header class="board-head"><div class="field-title"><h2 id="field-heading">카드 필드</h2>
+          <button type="button" id="desk-menu" aria-controls="desk-extras" aria-expanded="false" title="자리 순서대로 카드 목록 보기" hidden><span><span class="list-prefix">카드 </span>목록</span> <span id="count">0장</span></button>
+        </div>
+        <button type="button" id="reversal-switch" class="reversal-switch" role="switch" aria-label="역방향 사용" aria-checked="true" hidden><span>역방향</span><i aria-hidden="true"></i><b>켬</b></button>
+        <button id="field-lock" class="outline" type="button" hidden aria-pressed="false">필드 잠금</button>
+        <span id="direction-badge" class="direction-badge" hidden></span>
+        <span id="lock-badge" role="status" hidden>잠금 중</span>
+        <span class="deck-picks" role="group" aria-label="카드 뽑기">
+          <button id="wide-fan" class="wide-draw" hidden>덱 펼치기 <span id="desk-remaining"></span></button>
+          <button id="wide-draw" type="button" class="wide-draw" hidden>한 장 뽑기</button>
+        </span>
+        <div class="field-zoom-tools" role="group" aria-label="필드 배율">
+          <button type="button" id="zoom-out" aria-label="필드 축소" title="필드 축소">−</button>
+          <button type="button" id="zoom-reset" aria-label="필드 배율 100%로 복귀" title="원래 크기로 돌아가기">100%</button>
+          <button type="button" id="zoom-in" aria-label="필드 확대" title="필드 확대">+</button>
+          <button type="button" id="zoom-all" title="빈 자리까지 전체 배열 맞추기">전체 맞춤</button>
+          <button type="button" id="zoom-fit" title="놓인 카드가 모두 보이게 맞추기" disabled>카드 맞춤</button>
+        </div>
+        <button id="memo-attach" type="button" class="outline room-only" hidden>다시 붙이기</button>
+        <button id="memo-toggle" type="button" class="outline room-only" aria-controls="desk-note" aria-expanded="false" hidden>메모</button>
+        <button id="wide-chat" type="button" class="outline room-only" aria-controls="room-chat" aria-expanded="false">채팅 펼치기</button>
+        <button id="expand" type="button" class="board-link" aria-label="필드 전체 화면" title="필드 전체 화면" aria-pressed="false"><i class="ico i-expand" aria-hidden="true"></i></button></header>
+      <div id="surface" class="surface" tabindex="0" role="group" aria-label="카드 배치 영역" aria-describedby="controls-hint">
+        <div id="empty" class="field-empty"><span id="empty-text">첫 카드를 기다리는 중</span></div>
+        <div id="slot-marks"></div><figure id="synthesis-card" hidden><button type="button" id="inspect-synthesis" aria-label="종합 카드 크게 보기" hidden><img alt="" hidden><span class="card-zoom-hit" aria-hidden="true"><i class="ico i-expand"></i></span></button><figcaption>종합</figcaption></figure><div id="pieces" class="pieces"></div>
+        <div id="card-context" role="group" aria-label="선택한 카드 도구" hidden>
+          <button type="button" id="context-inspect">크게 보기</button>
+          <button type="button" id="context-clarifier">보조 카드 뽑기</button>
+        </div>
+      </div>
+      <div class="board-foot">
+        <div id="controls-hint" class="field-hint"><i class="ico i-cursor" aria-hidden="true"></i><span id="hint">덱에서 첫 카드를 뽑아 보세요.</span></div>
+        <div id="card-tools" class="card-tools" hidden>
+          <span id="selected-name" class="selected-name"></span>
+          <div class="tool-group">
+            <button id="rotate-90" class="tool" type="button" title="시계 방향으로 90°씩 회전 · 정방향과 역방향은 유지"><i class="ico i-rotate" aria-hidden="true"></i><span>90° 회전</span></button>
+            <button id="rotate" class="tool" type="button" title="카드를 180° 돌려 정방향과 역방향을 전환"><span>180° 회전</span></button>
+          <button id="inspect" class="tool"><i class="ico i-expand" aria-hidden="true"></i><span>크게 보기</span></button>
+            <button id="add-clarifier" class="tool room-only"><i class="ico i-plus" aria-hidden="true"></i><span>보조 카드 뽑기</span></button>
+            <button id="return-card" class="tool" type="button" hidden><i class="ico i-cards" aria-hidden="true"></i><span>덱에 넣기</span></button>
+          </div>
+        </div>
+      </div>
+      <section id="desk-note" aria-labelledby="memo-title" hidden>
+        <header class="notebook-head">
+          <button id="memo-drag" type="button" aria-label="메모 창 이동" title="드래그 또는 방향키로 이동"><span aria-hidden="true">⠿</span><strong id="memo-title">리딩 메모</strong></button>
+          <span class="notebook-caption"></span>
+          <button id="memo-detach" type="button" title="메모를 새 창으로 열기" aria-label="새 창으로 열기">새 창 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2" width="9" height="10" rx="1.4"/><path d="M5 6H2v10h10v-2"/></svg></button>
+          <button id="memo-return" type="button" hidden>리딩 화면에 붙이기</button>
+          <button id="memo-enlarge" type="button" aria-label="메모 확대" title="메모 확대"><span aria-hidden="true"></span></button>
+          <button id="memo-close" type="button" aria-label="메모 닫기" title="메모 닫기">×</button>
+        </header>
+        <div class="notebook-tabs" role="group" aria-label="메모 종류">
+          <button id="note-card" type="button" aria-pressed="true">카드 메모</button>
+          <button id="note-slot" type="button" aria-pressed="false">자리 메모</button>
+          <button id="note-summary" type="button" aria-pressed="false">종합 메모</button>
+        </div>
+        <div class="notebook-body">
+          <nav class="note-jumps" aria-label="메모 바로가기"></nav>
+          <div id="memo-panel" class="memo-panel-scroll" role="region" aria-label="메모 목록" tabindex="0">
+            <div class="note-rows"></div>
+            <p id="desk-note-empty" class="memo-panel-empty"></p>
+          </div>
+        </div>
+        <div class="notebook-foot">
+          <button type="button" class="note-resize west" aria-label="왼쪽 아래에서 메모 크기 조절" title="드래그 또는 방향키로 크기 조절"></button>
+          <span id="note-hint"></span>
+          <button type="button" class="note-resize east" aria-label="오른쪽 아래에서 메모 크기 조절" title="드래그 또는 방향키로 크기 조절"></button>
+        </div>
+      </section>
+    </section>
+    <div id="desk-divider" class="room-only" role="separator" tabindex="0" aria-orientation="vertical" aria-label="채팅창 너비 조절" title="드래그 또는 방향키로 채팅창 너비 조절 · 두 번 눌러 초기화"></div>
+    <div class="deck-side">
+    <aside class="deck-pane" aria-labelledby="deck-title">
+      <div class="deck-title-row"><h2 id="deck-title">유니버셜 웨이트</h2></div>
+      <button id="deck" class="deck-art" aria-label="덱에서 한 장 뽑기" disabled><span class="deck-stack"><span></span><span></span><img src="/RahmTarot/art/card-back.webp" alt="" draggable="false"></span></button>
+      <div class="deck-info"><div class="remaining"><span>남은 카드</span><strong id="remain">78</strong><span>/ 78장</span></div></div>
+      <div class="deck-actions">
+        <button id="draw" class="outline" disabled><i class="ico i-cards" aria-hidden="true"></i><span id="draw-label">한 장 뽑기</span></button>
+        <button id="shuffle" class="quiet"><i class="ico i-shuffle" aria-hidden="true"></i>남은 덱 섞기</button></div>
+    </aside>
+    <section class="laid-section" aria-label="펼친 카드 목록">
+      <div class="laid-head"><h2 id="laid-heading">카드 목록</h2><span id="laid-count">0</span></div>
+      <div id="laid-list" class="laid-list"><p>필드에 카드를 놓으면 이곳에 자리 순서대로 표시돼요.</p></div>
+    </section>
+    </div>
+  </div>
+  <div class="lobby-columns room-only">
+    <section class="queue-area" id="queue-area"><div class="queue-head"><h3>대기 명단 <span id="queue-count"></span></h3><button id="reader-start" class="outline" hidden>리더 먼저 펼치기</button></div><ol id="wait-list"></ol><p id="queue-empty">대기 중인 질문이 없어요.</p></section>
+    <section id="room-chat" class="room-only" aria-label="방 채팅" hidden></section>
+  </div>
+  <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
+</main>
+<footer class="wrap foot"><span>람타로 · RahmTarot 1.7.0</span><span>카드 원화 <span aria-hidden="true">·</span> <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<div id="field-memo-pop" hidden>
+  <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
+    <button type="button" id="write-card-note">카드 메모</button>
+    <button type="button" id="write-slot-note">자리 메모</button>
+  </div>
+  <div id="field-memo-preview" role="tooltip" hidden>
+    <strong></strong><p class="memo-keywords"></p>
+    <section><b>카드 메모</b><p data-note="card"></p></section>
+    <section><b>자리 메모</b><p data-note="slot"></p></section>
+  </div>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body"><div class="dialog-heading"><h2 id="dialog-title"></h2><button id="close" class="icon-only" aria-label="닫기"><i class="ico i-close" aria-hidden="true"></i></button></div><div id="dialog-content"></div></div></dialog>
+<div id="notice" class="toast" role="status" aria-live="polite"></div>
+
+<dialog class="peer-dialog" id="peer-dialog" aria-labelledby="peer-title"></dialog><div id="joined-notice" role="status" aria-live="polite" hidden></div></body></html>
