@@ -321,9 +321,6 @@ body.online-room .board[data-spread="two-cross"] {--cw:min(232px, 45cqh, 40cqw)}
   font-variant-numeric:tabular-nums;color:var(--muted);background:none;padding:0;
 }
 #slot-marks .slot-mark.numbered-slot.has-card .slot-caption {display:none}
-#slot-marks .slot-mark.numbered-slot .slot-caption[data-has-note]::after {
-  content:"";position:absolute;right:-6px;top:-1px;width:5px;height:5px;border-radius:100%;background:var(--ink);
-}
 #card-context button + button { border-inline-start: 1px solid var(--rule); }
 #card-context button:hover { background: var(--hover); }
 #card-context button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }

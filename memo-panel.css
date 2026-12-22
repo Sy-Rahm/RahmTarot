@@ -9,6 +9,7 @@ body.memo-window {
 }
 #desk-note[hidden], #desk-note [hidden], #memo-attach[hidden], #memo-toggle[hidden] {display:none!important}
 #desk-note, #desk-note * {box-sizing:border-box}
+#desk-note:not(.separate) {max-height:calc(100dvh - 16px);scroll-margin-block:8px}
 #desk-note {
   --selected-paper:#fff8e9; --selected-line:#b98736; --selected-ink:#76501b;
   position:absolute; z-index:10; display:flex; flex-direction:column; min-width:0;
@@ -82,7 +83,7 @@ body.memo-window {
 #desk-note .memo-action {border:1px solid var(--control-border);margin-top:4px}
 .memo-panel-empty {margin:24px auto;color:var(--muted);text-align:center;font-size:.94rem}
 .notebook-foot {display:flex;align-items:center;justify-content:center;position:relative;padding:6px 25px;border-top:1px solid var(--rule);color:var(--muted);font-size:.81rem;line-height:1.45}
-#note-hint {white-space:pre-line;text-align:center;word-break:keep-all}
+#note-hint {white-space:pre-line;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 #desk-note .note-resize {
   width:24px;height:24px;position:absolute;bottom:2px;touch-action:none;cursor:nwse-resize;
   background:repeating-linear-gradient(-45deg,transparent 0 3px,var(--control-border) 3px 5px);
@@ -101,6 +102,7 @@ body.memo-window {
   #desk-note .notebook-foot {padding-block:9px}
 }
 @container (max-width:360px) {
+  #desk-note .notebook-foot {padding:4px 22px}
   #desk-note .notebook-head {padding:4px;gap:2px}
   #desk-note #memo-drag {gap:3px;font-size:.98rem}
   #desk-note .notebook-tabs {padding:0 3px;gap:2px}
