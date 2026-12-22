@@ -82,6 +82,7 @@ body.memo-window {
 #desk-note .memo-action {border:1px solid var(--control-border);margin-top:4px}
 .memo-panel-empty {margin:24px auto;color:var(--muted);text-align:center;font-size:.94rem}
 .notebook-foot {display:flex;align-items:center;justify-content:center;position:relative;padding:6px 25px;border-top:1px solid var(--rule);color:var(--muted);font-size:.81rem;line-height:1.45}
+#note-hint {white-space:pre-line;text-align:center;word-break:keep-all}
 #desk-note .note-resize {
   width:24px;height:24px;position:absolute;bottom:2px;touch-action:none;cursor:nwse-resize;
   background:repeating-linear-gradient(-45deg,transparent 0 3px,var(--control-border) 3px 5px);
