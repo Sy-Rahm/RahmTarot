@@ -59,7 +59,22 @@ with sync_playwright() as pw:
   p.close()
  p=page(context(b,True),home);create(p,False,False);click(p,'#reader-start')
  pick(p,'circle','major-mobile')
- ensure(p,0);click(p,'#wide-draw');ensure(p,1);p.close()
+ click(p,'#reversal-switch')
+ expect(p.locator('#reversal-switch')).to_have_attribute('aria-checked','false')
+ ensure(p,0);click(p,'#wide-draw');ensure(p,1)
+ expect(p.locator('#card-tools')).to_be_visible()
+ for reverse,widths in [(False,(375,390,412)),(True,(320,480,768))]:
+  if reverse:click(p,'#reversal-switch')
+  expect(p.locator('#rotate')).to_be_visible(visible=reverse)
+  for width in widths:
+   p.set_viewport_size({'width':width,'height':855})
+   assert p.locator('#card-tools').evaluate("""tools=>{
+    const name=tools.querySelector('.selected-name'), actions=tools.querySelector('.tool-group')
+    return name.clientWidth>=tools.clientWidth-1 && name.scrollWidth<=name.clientWidth+1 &&
+      name.getBoundingClientRect().bottom<=actions.getBoundingClientRect().top &&
+      tools.scrollWidth<=tools.clientWidth+1
+   }"""),(reverse,width)
+ p.close()
  p=page(context(b),home);create(p,False,False);click(p,'#reader-start')
  for n in range(1,24):
   click(p,'#wide-draw')
