@@ -339,3 +339,7 @@ body.online-room.field-open #desk-divider{display:none}
   /* A single swipe in the fitted view should still reach the chat below. */
   body:not(.field-open) .field-viewport.overview {overflow:hidden;overscroll-behavior:auto}
 }
+
+#slot-marks .slot-mark.across-slot.single-turn .slot-caption {
+  left:50%;transform:translateX(-50%);top:calc(100% + 5px)
+}

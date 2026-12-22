@@ -34,7 +34,7 @@
 #dialog .sp-sizes button:first-of-type {flex:1.45}
 #dialog .sp-picker :is(.sp-sizes .sp-filter,.sp-row,.sp-variant)[aria-pressed=true],#dialog .sp-picker .sp-apply {background:var(--primary-bg);color:var(--primary-fg)}
 .sp-browser {display:grid;min-height:0;grid-template-columns:42% minmax(0,1fr)}
-.sp-menu {min-width:0;min-height:0;border-right:1px solid var(--rule);display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+.sp-menu {min-width:0;min-height:0;border-right:1px solid var(--rule);display:grid;grid-template-rows:auto auto auto minmax(0,1fr)}
 .sp-tabs {display:flex;justify-content:space-between;align-items:center;margin:0 20px;border-bottom:1px solid var(--rule)}
 #dialog .sp-tabs button.sp-filter {border-radius:0;border:0;border-bottom:2px solid transparent;min-height:46px;padding:5px 3px 3px;color:var(--muted);font-size:14px;margin-bottom:-1px}
 #dialog .sp-tabs button.sp-filter[aria-pressed=true],#dialog .sp-tabs button.sp-filter:hover {font-weight:700;color:var(--ink);border-bottom-color:currentColor;background:transparent}
@@ -122,7 +122,7 @@
  #dialog .sp-sizes button {min-height:36px}
  .sp-browser {grid-template-columns:minmax(0,1fr)}
  .sp-menu {border:0}
- .sp-detail,#dialog .sp-picker:not(.sp-show-details) .sp-apply {display:none}
+ .sp-detail,#dialog .sp-picker:not(.sp-show-details):not(.sp-editor) .sp-apply {display:none}
  .sp-picker.sp-show-details {grid-template-rows:minmax(0,1fr) auto}
  .sp-show-details :is(.sp-menu,.sp-controls) {display:none}
  .sp-show-details .sp-detail {display:block;padding:0 16px 20px}
@@ -135,7 +135,6 @@
  .sp-current strong {display:block;font-size:13px}
  .sp-current span {font-size:12px}
  #dialog .sp-picker .sp-foot button {padding-inline:9px;min-width:75px;font-size:13px}
- #dialog .sp-picker.sp-show-details .sp-free {display:none}
  #dialog .sp-tabs button.sp-filter {min-height:42px;font-size:clamp(12px,3.4vw,14px)}
  .sp-title {flex-wrap:wrap;gap:6px}
  #dialog .sp-title h3 {font-size:19px}
@@ -154,4 +153,73 @@
 @media(max-width:550px) {
  #reading-tools #find-spread svg:first-child {display:none}
  #reading-tools #find-spread .sp-trigger-title {white-space:nowrap;flex-shrink:0}
+}
+
+.sp-pinned {display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:6px;padding:10px 16px;border-bottom:1px solid var(--rule)}
+#dialog .sp-picker .sp-pinned button,#dialog .sp-picker .sp-custom-actions button,#dialog .sp-editor :is(.se-head,.se-tools,.se-hint) button {border-color:var(--rule);min-height:38px}
+#dialog .sp-picker .sp-pinned .sp-free {font-weight:700;border-color:var(--control-border)}
+#dialog .sp-picker .sp-pinned button.sp-mine[aria-pressed=true],#dialog .sp-picker .sp-pinned .sp-free.sp-hit {background:var(--primary-bg);color:var(--primary-fg)}
+#dialog .sp-picker .sp-mobile-free {display:none}
+#dialog .sp-picker button.sp-create {width:100%;margin-top:8px;border:1px dashed var(--control-border);min-height:40px}
+#dialog .sp-picker .sp-empty .sp-create {width:auto;min-width:140px}
+.sp-custom-actions {display:flex;gap:6px;align-items:center;margin:10px 0 14px;font-size:14px;color:var(--muted)}
+.sp-custom-actions span {margin-right:auto}
+.sp-name strong,.sp-title h3,.sp-key span:last-child,.sp-remove-form,#dialog-title {overflow-wrap:anywhere;min-width:0}
+.sp-title {min-width:0}
+.sp-sizes:has(button:nth-child(16)) {overflow-x:auto;justify-content:flex-start;scrollbar-width:thin}
+#dialog .sp-sizes:has(button:nth-child(16)) button {min-width:36px}
+#dialog:has(.sp-editor) {width:min(900px,calc(100vw - 24px))}
+#dialog .sp-editor {grid-template-rows:auto minmax(0,1fr) auto}
+.se-head,.se-tools,.se-hint {display:flex;align-items:center;gap:8px}
+.se-head {padding:6px 24px 14px;border-bottom:1px solid var(--rule)}
+#dialog .se-head label {display:flex;align-items:center;gap:12px;min-width:0;margin:0;flex:1;font-weight:600;white-space:nowrap}
+#dialog .sp-editor :is(input,select) {min-width:0;font:inherit;letter-spacing:inherit;min-height:40px;margin:0;border-radius:6px;padding:6px 10px;background:var(--surface);color:var(--ink);border:1px solid var(--control-border)}
+#dialog .sp-editor input {width:0;flex:1}
+.se-body {overflow:auto;min-height:0;padding:0 24px;display:grid;grid-template-rows:auto minmax(185px,1fr) auto auto}
+.se-hint {justify-content:space-between;color:var(--muted);font-size:14px;padding:10px 0}
+#dialog .sp-editor .se-hint button {flex-shrink:0;font-size:13px}
+.se-plane {padding:34px;border-radius:10px;background:var(--subtle);min-width:0;touch-action:none;user-select:none}
+.se-grid {height:100%;position:relative;cursor:crosshair;border:1px dashed var(--control-border);background:linear-gradient(to right,var(--rule) 1px,transparent 1px) 50% 50%/10% 100%,linear-gradient(to bottom,var(--rule) 1px,transparent 1px) 50% 50%/100% 20%}
+.se-wide:before {content:"";position:absolute;inset:25%;border:1px dashed var(--control-border);pointer-events:none}
+#dialog .sp-editor button.se-slot {position:absolute;transform:translate(-50%,-50%);height:54px;width:34px;padding:0;min-height:0;border-color:var(--ink);background:var(--surface);color:var(--ink);font-weight:650;cursor:grab;touch-action:none;user-select:none}
+#dialog .sp-editor button.se-slot:active {cursor:grabbing}
+#dialog .sp-editor button.se-slot.se-across {width:54px;height:34px}
+#dialog .sp-editor button.se-slot[aria-pressed=true] {z-index:1;background:var(--primary-bg);color:var(--primary-fg)}
+.se-tools {padding:14px 0 8px;flex-wrap:wrap}
+#dialog .se-tools input {min-width:120px}
+#dialog .se-tools select {width:auto}
+.se-message {min-height:27px;color:var(--error);font-size:14px}
+.se-storage {margin-right:auto;color:var(--muted);font-size:14px}
+@media (max-width: 775px) {
+ #dialog .sp-picker.sp-show-details .sp-mobile-free {display:inline-flex}
+ .sp-pinned {padding:8px 10px}
+ #dialog .sp-picker .sp-pinned button {padding:5px 2px}
+ #dialog:has(.sp-editor) {width:100vw}
+ #dialog .sp-editor {font-size:14px}
+ .se-head,.se-tools {flex-wrap:wrap;gap:6px}
+ .se-head {padding:0 14px 9px}
+ #dialog .sp-editor :is(input,select) {font-size:16px}
+ #dialog .se-head label {flex-basis:100%}
+ #dialog .sp-editor .se-head button {flex:1}
+ .se-body {padding:0 14px}
+ .se-hint,.se-storage {font-size:13px}
+ .se-plane {padding:24px}
+ #dialog .sp-editor button.se-slot {width:26px;height:40px;font-size:13px}
+ #dialog .sp-editor button.se-slot.se-across {width:40px;height:26px}
+ #dialog .sp-editor .se-tools button {padding:5px 8px;flex:auto;font-size:13px}
+ #dialog .sp-editor .se-tools input {min-width:92px}
+ .sp-sizes:has(button:nth-child(16)) {display:flex}
+}
+@media (max-height: 500px) {
+ .sp-picker:not(.sp-editor) .sp-controls,.sp-picker:not(.sp-editor) .sp-menu {overflow:auto}
+ .sp-menu {grid-template-rows:auto auto auto minmax(92px,1fr)}
+ #dialog .sp-tabs button.sp-filter {min-height:34px}
+ .sp-pinned {padding-block:4px}
+ .sp-foot {padding-block:6px}
+}
+@media (max-width:775px) {
+ .se-tools {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+ #dialog .sp-editor .se-tools :is(input,select,button) {width:100%;min-width:0;grid-column:span 3;padding-inline:3px}
+ #dialog .sp-editor .se-tools input {grid-column:span 6;padding-inline:8px}
+ #dialog .sp-editor .se-tools .se-add {grid-column:span 3}
 }
