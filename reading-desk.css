@@ -62,7 +62,21 @@
 .online-room .board-foot { min-height:42px; padding:5px 10px; }
 .online-room .board-foot .tool { min-height:32px; padding:4px 8px; }
 .online-room .board-foot .tool-group { flex:none; }
-.online-room .selected-name { flex:1; min-width:0; }
+@media(min-width:931px) {
+  .online-room .selected-name { flex:1; min-width:0; }
+}
+@media(max-width:930px) {
+  .online-room .card-tools { container:card-tools / inline-size; row-gap:4px; }
+  .online-room .selected-name { overflow-wrap:anywhere; text-wrap:balance; }
+  .online-room .board-foot .tool-group { justify-content:center; }
+}
+@container card-tools (min-width:315px) and (max-width:440px) {
+  .tool-group:has(#rotate:not([hidden])) .ico { display:none; }
+}
+@container card-tools (max-width:340px) {
+  .tool-group:has(#rotate[hidden]) .ico { display:none; }
+  .online-room .card-tools .tool-group .tool { padding-inline:4px; }
+}
 .online-room:not(.waiting-room) .lobby-columns { display:none; }
 .online-room.queue-open:not(.waiting-room) .lobby-columns,
 .online-room #desk-extras {
