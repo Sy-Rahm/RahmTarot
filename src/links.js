@@ -182,7 +182,7 @@ export function connections(auth,bridge,signal,dial=openTunnel){
  }
  async function invite(token,id){
   const r=lookup(token,id);if(!r)denied();
-  if(auth.paused(r))throw Error("먼저 새 입장을 허용해 주세요.");
+  if(auth.paused(r))throw Error("먼저 신규 입장을 허용해 주세요.");
   const existing=current(id);if(existing)return existing;
   let c=hosts.get(id);
   if(!c){

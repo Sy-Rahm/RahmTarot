@@ -3,6 +3,7 @@ import {createBridge} from './room/bridge.mjs';
 import {connections} from './links.js';
 import {issuingInvite} from './admission-text.js';
 import {updateGate} from './gate.js';
+import {selectRoomTab} from './room-tab.js';
 import {panel,dismiss} from './dialog.js';
 import {siteRoot} from "./paths.js";
 export {siteRoot, cardArt, tableRoot} from "./paths.js";
@@ -39,7 +40,7 @@ async function invite(){
  if(busy||!alive)return;
  const id=user.room.id;
  const existing=hub.current(id);if(existing){showInvite(existing);return}
- if(last?.admission?.paused){panel('게스트 초대',exitDialog).note('먼저 방 관리에서 새 입장을 허용해 주세요.');return}
+ if(last?.admission?.paused){panel('게스트 초대',exitDialog).note('먼저 방 관리에서 신규 입장을 허용해 주세요.');return}
  const seq=++dialogId;
  const d=panel("게스트 초대",exitDialog);
  d.status.textContent=issuingInvite;busy=true;
@@ -84,13 +85,7 @@ export async function startRoom(){
    try{channel=new BroadcastChannel("rahm.guests.open.v3");
     channel.onmessage=({data})=>{
      if(data?.list)announce(true);
-     if(data?.focus===id){
-      window.focus();
-      if(!document.hasFocus()&&!document.title.startsWith("● ")){
-       const original=document.title;document.title="● "+original;
-       window.addEventListener('focus',()=>{document.title=original},{once:true});
-      }
-     }
+     if(typeof data?.focus==="string")selectRoomTab(data.focus===id);
     };
    }catch{}
   }

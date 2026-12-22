@@ -1,6 +1,7 @@
 // Only the authenticated local reader may open a transport for a guest.
 // The remote peer never supplies a route, room, role, session key or channel id.
 import {fingerprint,idOK,fail} from "./authority.mjs";
+import {removeGuestDenied} from "../admission-text.js";
 const actions=new Set(["join","view","typing","chat","queue","withdraw","board","download","leave"]);
 export function createBridge(auth){
   const channels=new Map();
@@ -16,7 +17,7 @@ export function createBridge(auth){
     auth.sweep();prune();
     const rec=auth.rooms.get(id),reader=fingerprint(readerToken),owner=rec?.sessions.get(reader);
     if(!owner||owner.key!==rec.room.reader||auth.now()>=owner.until)fail(404,"리더의 연결이 종료됐어요.");
-    if(!actions.has(op))fail(403,"게스트에게 허용되지 않은 작업이에요.");
+    if(!actions.has(op))fail(403,op==="remove-guest" ? removeGuestDenied : "게스트에게 허용되지 않은 작업이에요.");
     let item=channels.get(channel);
     if(op==="join"){
       if(item||channels.size>=128)fail(409,"이미 사용한 연결이에요.");

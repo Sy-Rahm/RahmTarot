@@ -47,8 +47,8 @@
         <span id="visibility-badge" hidden></span>
       </div>
       <form id="question-form" hidden>
-        <label class="sr-only" for="queue-question">등록할 질문</label>
-        <textarea maxlength="400" id="queue-question" placeholder="리딩에서 묻고 싶은 질문" required rows="2"></textarea>
+        <label class="sr-only" for="queue-question">질문 입력</label>
+        <textarea maxlength="400" id="queue-question" placeholder="질문 입력" required rows="2"></textarea>
         <div class="question-buttons">
           <button class="primary" type="submit" id="queue-submit">질문 등록</button>
           <button class="quiet" id="withdraw" type="button" hidden>대기 취소</button>
@@ -143,12 +143,12 @@
     </aside>
     <section class="laid-section" aria-label="펼친 카드 목록">
       <div class="laid-head"><h2 id="laid-heading">카드 목록</h2><span id="laid-count">0</span></div>
-      <div id="laid-list" class="laid-list"><p>필드에 카드를 놓으면 이곳에 자리 순서대로 표시돼요.</p></div>
+      <div id="laid-list" class="laid-list"><p>카드를 놓으면 자리 순서대로 표시됩니다.</p></div>
     </section>
     </div>
   </div>
   <div class="lobby-columns room-only">
-    <section class="queue-area" id="queue-area"><div class="queue-head"><h3>대기 명단 <span id="queue-count"></span></h3></div><ol id="wait-list"></ol><p id="queue-empty">대기 중인 질문이 없어요.</p></section>
+    <section class="queue-area" id="queue-area"><div class="queue-head"><h3>대기 명단 <span id="queue-count"></span></h3></div><ol id="wait-list"></ol><p id="queue-empty">등록된 질문이 없습니다.</p></section>
     <section id="room-chat" class="room-only" aria-label="방 채팅" hidden></section>
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>

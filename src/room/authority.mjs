@@ -1,4 +1,4 @@
-import {admissionPaused} from "../admission-text.js";
+import {admissionPaused,removeGuestDenied} from "../admission-text.js";
 import {randomBytes,randomUUID,createHash} from "../cryptobridge.js";
 import {Room,createRoom} from "../engine/room.js";
 import {TableError} from "../engine/table.js";
@@ -8,7 +8,7 @@ export const fingerprint = s => createHash("sha256").update(s).digest("hex");
 export const idOK = s => typeof s==="string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/.test(s);
 const tokenOK = s => typeof s==="string" && /^[A-Za-z0-9_-]{43}$/.test(s);
 export const fail = (status,message) => {throw new TableError(status,message);};
-const denied = () => fail(403,"이 작업을 실행할 권한이 없어요.");
+const denied = op => fail(403,op==="remove-guest" ? removeGuestDenied : "이 작업을 실행할 권한이 없어요.");
 const gone = () => fail(404,"방이 닫혔거나 입장 권한이 만료됐어요.");
 const throttle = () => fail(429,"잠시 후 다시 시도해 주세요.");
 const ops=new Set(["view","join","gate","download","chat","leave","remove-guest","queue","withdraw","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","board","close","typing"]);
@@ -186,7 +186,7 @@ export class Authority {
     if(!actor||!room.has(actor.key))gone();
     if(now>=actor.until||now-actor.last>=idle){this.expireMember(rec,sid,actor);gone();}
     const key=actor.key,reader=key===room.reader;
-    if(readerOps.has(op)&&!reader)denied();
+    if(readerOps.has(op)&&!reader)denied(op);
     this.quota.take("tick/"+sid,20,1000);this.quota.take("minute/"+sid,360,60_000);
     actor.last=now;room.online.add(key);if(reader)rec.last=now;
     if(op==="view"){

@@ -129,7 +129,7 @@ export function createNoteSync({current,write,notify=()=>{}}) {
       }
       d.failed=true;
       refresh();
-      notify(stored===saved?"메모 저장에 실패했어요. 작성한 내용은 이 탭에 남아 있어요.":"다른 창에서 수정한 메모를 확인해 주세요.");
+      notify(stored===saved?"메모 저장에 실패했습니다. 작성한 내용은 현재 탭에 남아 있습니다.":"다른 창에서 수정한 메모를 확인해 주세요.");
       return false;
     })();
     refresh();

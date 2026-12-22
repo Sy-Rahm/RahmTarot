@@ -125,6 +125,27 @@ test("voluntary departure preserves a private, exportable result until the reade
   assert.ok(!fresh.table.locked && !fresh.active.privateField && !fresh.downloads);
 });
 
+test("room action errors distinguish permissions, note limits, and locked fields",async()=>{
+  const r=new Room(await create()),a=uid();
+  const {room:guest}=await r.run(a,"join",data({nickname:"가"}));
+  const memberId=guest.me.id;
+  await r.run(a,"queue",data({question:"질문"}));
+  const {room}=await r.run(r.reader,"next",data({memberId}));
+  await assert.rejects(r.run(a,"board",pick(room,{type:"arrange",spread:"timeline"})),
+    {status:403,message:"스프레드는 리더만 변경할 수 있습니다."});
+  await assert.rejects(r.run(a,"remove-guest",pick(room,{memberId})),
+    {status:403,message:"리더만 게스트를 내보낼 수 있습니다."});
+  for(const target of ["summary","card","slot"]){
+    const note=pick(room,{type:"note",target,text:"가".repeat(1801),baseText:""});
+    await assert.rejects(r.run(r.reader,"board",note),
+      {status:400,message:(target==="summary"?"종합 ":"")+"메모는 1,800자까지 입력할 수 있습니다."});
+  }
+  const {room:locked}=await r.run(r.reader,"lock",pick(room,{locked:true}));
+  await assert.rejects(r.run(a,"board",pick(locked,{type:"draw"})),
+    {status:409,message:"필드가 잠겨 있습니다."});
+  assert.equal(r.snapshot(a).room.table.remaining,78);
+});
+
 test("removing the questioner by reader action still completes the confirmed exit",async()=>{
   const r=new Room(await create()),a=uid();
   const {room:guest}=await r.run(a,"join",data({nickname:"가"}));

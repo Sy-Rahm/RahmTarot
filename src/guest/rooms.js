@@ -1,3 +1,5 @@
+import {selectRoomTab} from "../room-tab.js";
+
 // Advertise only the existence of a tab. No credentials, nicknames or invite data.
 export function trackRoom(visitor,first,locked){
  let bus;
@@ -32,16 +34,7 @@ export function trackRoom(visitor,first,locked){
  visitor.line.ended=()=>{stop();oldEnd?.()};
  bus.onmessage=({data})=>{
    if(data?.list===true)announce(true);
-   if(data?.focus===uid&&active){
-    window.focus();
-    if(!document.hasFocus()){
-      const title=document.title;
-      if(!title.startsWith("● ")){
-       document.title="● "+title;
-       window.addEventListener("focus",()=>{document.title=title},{once:true});
-      }
-    }
-   }
+   if(active&&typeof data?.focus==="string")selectRoomTab(data.focus===uid);
  };
  window.addEventListener("pagehide",stop,{once:true});announce();
 }

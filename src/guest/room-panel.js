@@ -1,3 +1,4 @@
+import {showQuestionStatus} from "../question-status.js";
 import {spreadLabel} from "../spread-families.js";
 import { setupMemoPanel } from "../memo-panel.js";
 import { exportReading } from "../export-reading.js";
@@ -7,7 +8,7 @@ import { renderGuestList } from "../guest-list.js";
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!==undefined)node.textContent=content;return node;}
 function button(label,style="outline"){const node=el("button",label);node.className=style;node.type="button";return node;}
-let memoPanel=null, privateField=false;
+let memoPanel=null;
 let refreshFan=null;
 let fanQueue=null;
 let roomBusy=false;
@@ -53,13 +54,9 @@ export function showRoom(room,card,busy){
   memoPanel?.update(room,card);
   $("queue-toggle").hidden=!active;
   updateText("queue-toggle","대기 명단 "+queue.length);
-  privateField=active ? !!active.privateField : !!room.nextPrivateField;
-  const legacyPublic=!!active && !privateField && !active.memosPublic;
   const enabled=room.allowReversed!==false;
   $("direction-badge").hidden=!table;
   updateText("direction-badge",enabled?"역방향 켬":"정방향만");
-  $("visibility-badge").hidden=!active;
-  updateText("visibility-badge",privateField?"필드 공개 (참여자만)":legacyPublic?"방 전체에 카드만 공개":"방 전체에 카드와 메모 공개");
   const own=queue.find(entry=>entry.memberId===me.id);
   const pending=own;
   const roles=["리더 "+room.reader.nickname];
@@ -68,35 +65,7 @@ export function showRoom(room,card,busy){
   updateText("title",room.name);
   updateText("lead",roles.join(", "));
   const oldQuestion=$("pinned").textContent;
-  if(room.privateReading){
-    updateText("round-caption","대기실");
-    updateText("pinned","비공개 리딩 중");
-    updateText("role-line",own?"내 질문이 등록됐어요.":"질문을 등록하고 대기실에서 대화할 수 있어요.");
-  }else if(active&&!active.readerOnly){
-    updateText("round-caption",active.nickname+"의 질문");
-    updateText("pinned",active.question || (active.memosPublic?"카드와 메모 공개 중":"카드만 공개 중"));
-    const status=table?.locked?"필드 잠금 중 (카드 선택 및 확대 가능)":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
-      own?"내 질문은 등록됐어요. 현재 리딩이 끝나면 리더가 부를 수 있어요.":"리딩을 보고 있어요.";
-    updateText("role-line",status);
-  }else if(pending){
-    updateText("round-caption",active?.readerOnly?"질문 접수 (리더 준비 중)":"질문 접수");
-    updateText("pinned",pending.question);
-    updateText("role-line","질문이 등록됐어요. 리더가 리딩을 시작할 때까지 수정할 수 있어요.");
-  }else if(active?.readerOnly){
-    const group = table?.participants || [];
-    updateText("pinned",group.length ? "다인 리딩" : "리더가 먼저 카드를 펼치고 있어요");
-    updateText("round-caption",group.length ? "참여자 "+group.length+"명" : "리딩 준비");
-    updateText("role-line",group.length ? group[0].nickname+(group.length>1?" 외 "+(group.length-1)+"명":"") :
-      "질문을 등록하면 대기 명단에 올라가요.");
-  }else if(room.nextQuestion){
-    updateText("round-caption","리딩 대기");
-    updateText("pinned","다음 질문 등록");
-    updateText("role-line","");
-  }else{
-    updateText("round-caption","리딩 대기");
-    updateText("pinned","이번 리딩에서 무엇을 묻고 싶나요?");
-    updateText("role-line","");
-  }
+  showQuestionStatus(room,own,updateText);
   if($("pinned").textContent!==oldQuestion)setQuestionExpanded(false);
   fitQuestion();
   const pinnedMember=(!active||active.readerOnly)?pending?.memberId:null;
@@ -400,7 +369,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   const close=()=>$("dialog").close();
   notes.setRefresh(()=>memoPanel.update(current(),selectedCard()));
   $("dialog").addEventListener("close",()=>{if(!$("dialog").open){clearExports();refreshFan=null;}});
-  $("question-form").onsubmit=async e=>{e.preventDefault();if(await command("queue",{question:$("queue-question").value}))notify("대기 명단에 질문을 저장했어요.");};
+  $("question-form").onsubmit=e=>{e.preventDefault();return command("queue",{question:$("queue-question").value});};
   $("withdraw").onclick=()=>command("withdraw");
   async function confirmDeparture(){
     const room=current(),member=room.me;
@@ -463,10 +432,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
         };
         row.append(a);
       }
-      const description=files.length===1
-        ? (latest.active.question?"질문과 메모를 텍스트로 저장할 수 있어요.":"메모를 TXT로 저장합니다.")
-        : "두 파일에 같은 순간의 필드를 담았어요. 보관할 파일을 선택하세요.";
-      modal("리딩 저장",el("p",description),row);
+      modal("리딩 저장",row);
     }catch{if(stillOpen())loading.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";}
   };
   return memoPanel;

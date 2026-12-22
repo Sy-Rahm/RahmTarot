@@ -1,7 +1,7 @@
-import {roomFull} from "../admission-text.js";
+import {removeGuestDenied,roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
-import { applyReading, newReadingBoard, readingView } from "./reading.js";
+import { applyReading, arrangeDenied, newReadingBoard, readingView } from "./reading.js";
 import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 function maxGuests(room){return room.capacity??guestCapacity;}
@@ -183,11 +183,11 @@ function changeLobby(room, key, op, data, reclaimableId) {
     case "leave":
     case "remove-guest": {
       const self = op === "leave";
-      if (self && isReader) fail(403, "손님이 자신의 자리를 비울 수 있어요.");
-      if (!self && !isReader) fail(403, "리더가 손님 자리를 비울 수 있어요.");
+      if (self && isReader) fail(403, "게스트만 직접 퇴장할 수 있습니다.");
+      if (!self && !isReader) fail(403, removeGuestDenied);
       const target = self ? member : room.members.find(m => m.id === data.memberId);
       if (!target || target.id !== data.memberId || target.id === room.members[0].id)
-        fail(409, "손님이 바뀌었어요. 현재 자리를 확인해 주세요.");
+        fail(409, "게스트가 변경되었습니다. 현재 자리를 확인해 주세요.");
       const activeGuest = active?.memberId === target.id;
       // An in-flight save may have advanced the board since the guest confirmed.
       // Voluntary departure keeps the latest result, but a reader-initiated
@@ -305,11 +305,11 @@ function changeLobby(room, key, op, data, reclaimableId) {
       if (!active || data.roundId !== active.roundId) fail(409, "리딩이 바뀌었어요. 현재 질문을 확인해 주세요.");
       if (!canUseBoard(active, member, isReader)) fail(403, "현재 리딩의 참여자만 카드를 조작할 수 있어요.");
       if (!sharedActions.has(data.type) && !readerActions.has(data.type)) fail(400,"지원하지 않는 카드 조작이에요.");
-      if (!isReader && readerActions.has(data.type)) fail(403, "이 작업은 리더가 할 수 있어요.");
-      if(active.locked && data.type!=="note")fail(409,"필드가 잠겨 있어요. 잠금을 해제한 뒤 다시 시도해 주세요.");
+      if (!isReader && readerActions.has(data.type)) fail(403, data.type==="arrange" ? arrangeDenied : "이 작업은 리더가 할 수 있어요.");
+      if(active.locked && data.type!=="note")fail(409,"필드가 잠겨 있습니다.");
       if(data.type==="note" && data.target==="summary"){
         if(typeof data.text!=="string" || data.text.length>1800 || typeof data.baseText!=="string")
-          fail(400,"종합 메모는 1,800자까지 쓸 수 있어요.");
+          fail(400,"종합 메모는 1,800자까지 입력할 수 있습니다.");
         if(data.fieldId!==active.board.fieldId || (active.summary||"")!==data.baseText)
           fail(409,"필드나 종합 메모가 변경됐어요. 최신 내용을 확인해 주세요.");
         if(data.baseText===data.text.trim())return false;

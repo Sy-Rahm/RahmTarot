@@ -51,7 +51,7 @@ function mount(root, room, acceptRoom) {
   const typing = element("span", "chat-typing");
   typing.setAttribute("role", "status");
   header.append(tabs, typing, audience);
-  const empty = element("p", "chat-empty", "아직 메시지가 없어요.");
+  const empty = element("p", "chat-empty", "메시지가 없습니다.");
   const log = element("ol", "chat-log");
   log.setAttribute("role", "log");
   log.setAttribute("aria-relevant", "additions");
@@ -213,7 +213,7 @@ function mount(root, room, acceptRoom) {
     log.hidden = !empty.hidden;
     if (channels[tab].following) log.scrollTop = log.scrollHeight;
     const latest = messages[tab].at(-1);
-    empty.textContent = latest ? "[" + latest.nickname + "] " + latest.text : "아직 메시지가 없어요.";
+    empty.textContent = latest ? "[" + latest.nickname + "] " + latest.text : "메시지가 없습니다.";
     empty.className = "chat-empty" + (latest ? " chat-latest" : "");
     paintTyping();
   }

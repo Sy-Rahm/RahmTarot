@@ -581,7 +581,7 @@ function renderCards() {
   const list = $("laid-list");
   const focused = list.contains(document.activeElement) ? document.activeElement.dataset.number : null;
   list.replaceChildren();
-  if (!table.cards.length) list.append(element("p","필드에 카드를 놓으면 이곳에 뽑은 순서대로 표시돼요."));
+  if (!table.cards.length) list.append(element("p","카드를 놓으면 자리 순서대로 표시됩니다."));
   for (const card of [...table.cards].sort((a,b)=>String(a.displayNumber??a.number).localeCompare(String(b.displayNumber??b.number),"en",{numeric:true}))) {
     const chip = element("button",undefined,"laid-chip");
     chip.dataset.number = card.number;
@@ -655,7 +655,6 @@ if (!GUEST_BUILD) {
 
   const showTools = sel && !slotPlacement && (!viewer || sel.faceUp);
   $("card-tools").hidden = !showTools;
-  $("controls-hint").hidden = Boolean(showTools);
   $("rotate-90").hidden = viewer || table.locked;
   const uprightOnly=room?.allowReversed===false;
   $("rotate").hidden = viewer || table.locked || (uprightOnly && !sel?.reversed);
@@ -670,7 +669,7 @@ if (!GUEST_BUILD) {
   for (const id of ["rotate-90","rotate"]) $(id).disabled = !ready;
   $("selected-name").textContent = sel ? positionedCardLabel(sel) : "";
   $("hint").textContent = table.locked ? "필드가 잠겨 있어도 카드 선택과 확대는 가능합니다." : slotPlacement ? "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요." : viewer
-    ? (table.holding ? "참여자가 덱에서 한 장을 뽑았어요." : "참여자가 펼친 필드를 함께 보고 있어요.")
+    ? (table.holding ? "참여자가 덱에서 한 장을 뽑았어요." : "")
     : holding ? "손에 남아 있는 카드를 다음 자리에 놓거나 Esc로 덱에 돌려보내세요."
 
         : table.spread==="priestess" && slot===8 ? "앞의 여덟 장을 읽은 뒤 9번을 뽑으세요. 메이저일 때만 해석해요."
@@ -679,6 +678,7 @@ if (!GUEST_BUILD) {
         : nextSlot?.name===(slot+1)+"번 자리" ? "덱을 펼쳐 카드를 골라 주세요."
         : nextSlot ? "다음 자리 "+slotLabel(nextSlot,slot)
         : table.cards.length ? "공개된 카드의 오른쪽 위 아이콘을 누르거나 카드를 더블클릭해 크게 보세요." : "덱에서 첫 카드를 뽑아 보세요.";
+  $("controls-hint").hidden = Boolean(showTools) || !$("hint").textContent;
   const wideDraw = $("wide-draw");
   wideDraw.hidden = viewer || table.locked;
   wideDraw.disabled = $("draw").disabled;
@@ -1007,9 +1007,15 @@ if (!GUEST_BUILD) {
     if(notes?.hasPending() && !await notes.flushAll())return notify("저장되지 않은 메모를 확인해 주세요.");
     if(!table || table.locked || table.fieldId!==field)return;
     const {id,fieldId,revision}=table;
-    const text=element("p","카드를 모두 돌려놓고 78장으로 다시 시작해요. 스프레드, 자유 자리, 참여자 지정, 카드 메모와 자리 메모가 지워져요. 게스트와 현재 질문, 종합 메모는 그대로 남아요.");
-  
-  
+    const text=element("div");
+    text.append(
+      element("p","모든 카드를 덱으로 돌려놓습니다."),
+      element("strong","초기화 항목"),
+      element("p","스프레드, 자유 자리, 참여자 지정, 카드 메모, 자리 메모"),
+      element("strong","유지 항목"),
+      element("p","게스트, 현재 질문, 종합 메모")
+    );
+
     const buttons=element("div",undefined,"modal-actions"), keep=element("button","취소","outline"), reset=element("button","필드 초기화","primary");
     keep.onclick=()=>$("dialog").close();
     reset.onclick=async()=>{

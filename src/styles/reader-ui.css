@@ -6,6 +6,7 @@
 .title-block .phases{margin-bottom:12px}
 .lobby-home .title-block{padding-block:32px}
 .lobby-entry .host-note{border-top:1px solid var(--rule);color:var(--muted);padding:16px 0 0;margin:22px 0 0;font-size:.9rem;line-height:1.5;word-break:keep-all}
+#notice{white-space:pre-line;word-break:keep-all;width:max-content}
 #gate-info{font-size:.9rem;color:var(--ink);line-height:1.45;padding:7px 10px;display:block}
 #directory button:disabled{opacity:.68;cursor:default}
 #directory .room-action{white-space:nowrap}

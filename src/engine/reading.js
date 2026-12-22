@@ -358,8 +358,9 @@ export function newReadingBoard(allowReversed = true) {
   ensureReadingIds(board);
   return board;
 }
+export const arrangeDenied = "스프레드는 리더만 변경할 수 있습니다.";
 export function applyReading(board, data, staleRevision = false, context = null) {
-  if (data.type === "arrange" && !context?.isReader) throw new TableError(403, "스프레드는 리더만 변경할 수 있어요.");
+  if (data.type === "arrange" && !context?.isReader) throw new TableError(403, arrangeDenied);
   if (data.type === "position-numbers") {
     if (!context?.isReader) throw new TableError(403,"자리 표시 방식은 리더만 바꿀 수 있어요.");
     if (typeof data.enabled !== "boolean" || !board.spread || data.fieldId !== board.fieldId || data.spread !== board.spread)
@@ -469,7 +470,7 @@ export function applyReading(board, data, staleRevision = false, context = null)
     return board;
   }
   if (data.type === "note") {
-    if (typeof data.text !== "string" || data.text.length>1800) throw new TableError(400,"메모는 1,800자까지 쓸 수 있어요.");
+    if (typeof data.text !== "string" || data.text.length>1800) throw new TableError(400,"메모는 1,800자까지 입력할 수 있습니다.");
     if ((Object.hasOwn(data, "fieldId") && data.fieldId !== board.fieldId) ||
         (data.target === "slot" && Object.hasOwn(data, "spread") && data.spread !== (board.spread || null))) {
       throw new TableError(409,"메모를 쓰던 필드나 배열이 바뀌었어요. 현재 자리를 확인해 주세요.");

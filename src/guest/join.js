@@ -72,7 +72,7 @@ export async function joinTable(id){
   nick.placeholder="이 방에서 사용할 이름";
   const pin=invite.locked?d.field("비밀번호","password",4):null;
   if(pin){pin.inputMode="numeric";pin.placeholder="숫자 4자리"}
-  d.note("입장하면 닉네임이 방에 표시돼요.");
+  d.note("입장 시 닉네임이 공개됩니다.");
   let busy=false,visitor;
   const submit=d.action("입장하기",async()=>{
     if(busy||ended)return;

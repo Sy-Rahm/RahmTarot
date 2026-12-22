@@ -82,6 +82,7 @@ with sync_playwright() as pw:
   if p.locator('#pieces .piece img').evaluate_all("els=>els.some(el=>!el.src.split('/').pop().startsWith('m'))"):break
  pick(p,'turn')
  expect(p.locator('#dialog-title')).to_contain_text('마이너')
+ expect(p.locator('#dialog-content p')).to_have_text(['메이저 카드만 필드에 남습니다.','마이너 카드는 메모와 함께 덱으로 돌아갑니다.'])
  p.get_by_role('button',name='취소',exact=True).click()
  expect(p.locator('#pieces .piece img')).to_have_count(n)
  pick(p,'turn')

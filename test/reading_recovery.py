@@ -25,6 +25,7 @@ def invite(reader):
 def download(tab, kind):
     anchor = tab.locator('dialog[open] a[download$=".' + kind + '"]')
     anchor.wait_for(timeout=9500)
+    expect(tab.locator("#dialog-content p")).to_have_count(0)
     with tab.expect_download() as save:
         anchor.click()
     return save.value.path().read_bytes()
@@ -33,20 +34,28 @@ def download(tab, kind):
 def reading_recovery_check(browser):
     reader = page(context(browser), home)
     create(reader, pin=False, invite=False, capacity=2)
+    expect(reader.locator("#queue-empty")).to_have_text("등록된 질문이 없습니다.")
+    expect(reader.locator("#room-chat .chat-empty")).to_have_text("메시지가 없습니다.")
     click(reader, "#help")
     expect(reader.locator("#table-handbook h1")).to_have_text("리더 사용법")
     reader.keyboard.press("Escape")
     first = invite(reader)
+    expect(reader.locator("#invite-room")).to_have_text("신규 입장 제한")
     menu(reader, "#invite-room")
     expect(reader.locator("#notice")).to_contain_text("기존 초대 링크가 만료되었습니다.")
+    expect(reader.locator("#invite-room")).to_have_text("신규 입장 허용")
     menu(reader, "#invite-room")
-    expect(reader.locator("#notice")).to_contain_text("새 링크")
-    expect(reader.locator("#gate-info")).to_contain_text("게스트 초대")
+    reissue = "[게스트 초대]에서 링크를 재발급해 주세요."
+    expect(reader.locator("#notice")).to_have_text("신규 입장을 허용했습니다.\n"+reissue)
+    expect(reader.locator("#gate-info")).to_have_text(reissue)
     link = invite(reader)
     assert first != link
     expect(reader.locator("#gate-info")).to_be_hidden()
     person = guest(context(browser, True), link, 1, pin=False)
     person.locator("#queue-question").wait_for(timeout=10500)
+    expect(person.get_by_role("textbox", name="질문 입력")).to_have_attribute("placeholder","질문 입력")
+    expect(person.locator("#queue-submit")).to_have_text("질문 등록")
+    expect(reader.locator("#role-line")).to_be_empty()
     with person.context.expect_page() as new_tab:
         click(person, "#help")
     guide = new_tab.value
@@ -59,8 +68,32 @@ def reading_recovery_check(browser):
     person.locator("#queue-question").fill("질문자만 등록한 질문")
     click(person, "#queue-submit")
     expect(reader.locator("#pinned")).to_have_text("질문자만 등록한 질문")
+    expect(person.locator("#role-line")).to_have_text("리딩 시작 전까지 질문을 수정할 수 있습니다.")
+    expect(person.locator("#queue-submit")).to_have_text("질문 수정")
     click(reader, "#next-person")
     expect(person.locator("#wide-draw")).to_be_visible(timeout=9500)
+    expect(observer.locator("#round-caption")).to_have_text("관전 중")
+    expect(observer.locator("#pinned")).to_have_text("카드와 메모 공개 중")
+    expect(observer.locator("#visibility-badge")).to_be_hidden()
+    expect(observer.locator("#role-line")).to_be_empty()
+    expect(observer.locator("#controls-hint")).to_be_hidden()
+    expect(reader.locator("#laid-list")).to_have_text("카드를 놓으면 자리 순서대로 표시됩니다.")
+    menu(reader,"#new")
+    expect(reader.locator("#dialog-content strong")).to_have_text(["초기화 항목","유지 항목"])
+    reader.keyboard.press("Escape")
+    click(reader,"#scope-toggle")
+    click(reader,"#cards-private")
+    expect(observer.locator("#pinned")).to_have_text("비공개 리딩 중")
+    expect(observer.locator("#board")).to_be_hidden()
+    click(reader,"#scope-toggle")
+    click(reader,"#cards-public")
+    expect(reader.locator("#dialog-content p")).to_have_text([
+        "대기자와 이후 입장하는 게스트에게도 카드 배치와 기존 및 신규 메모가 공개됩니다.",
+        "질문, 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 확인할 수 있습니다."
+    ])
+    click(reader,"#dialog button.primary")
+    expect(observer.locator("#round-caption")).to_have_text("관전 중")
+    expect(observer.locator("#board")).to_be_visible()
     for variant, caption in [("timeline","과거, 현재, 미래"),("three-advice","상황, 문제, 조언"),
                              ("situation-action-result","상황, 행동, 결과")]:
         click(reader,"#find-spread")

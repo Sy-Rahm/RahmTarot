@@ -31,10 +31,15 @@ test('Built files contain only the web release and all local resources resolve',
   assert.equal([...files].filter(f=>/^cards\/.+\.webp$/.test(f)).length,78);
 });
 
-test('Site copy ships without middle-dot separators',()=>{
+test('Site copy and tab markers ship without decorative dots',()=>{
   for(const file of files) if(/\.(html|css|js)$/.test(file)){
-    assert.doesNotMatch(read(file),/[\u00b7\u318d\u30fb\u2027]|&(?:middot|#0*183|#x0*b7);/i,file);
+    assert.doesNotMatch(read(file),/[\u00b7\u318d\u30fb\u2027\u25cf]|&(?:middot|#0*183|#x0*b7);/i,file);
   }
+  for (const name of ['index','reader','guest']) {
+    const entry = [...files].find(f=>f.startsWith('web-'+name+'-')&&f.endsWith('.js'));
+    assert.ok(read(entry).includes('[선택한 방]'),name);
+  }
+  assert.match(read('404.html'),/<h1>페이지를 찾을 수 없습니다\.<\/h1>/);
 });
 
 test('Web release notes and layouts agree with the room rules',()=>{

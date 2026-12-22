@@ -1,4 +1,5 @@
 import './lobby-art.js';
+import {selectedTabMark} from "./room-tab.js";
 import {createRoom} from "./engine/room.js";
 const rememberedNickname=()=>{try{return localStorage.getItem("tarot.nickname")||""}catch{return ""}};
 
@@ -121,7 +122,7 @@ function render(){
    waiting.textContent="재접속 대기 "+r.reserved+"명";
    detail.append(document.createElement("br"),waiting);
   }
-  b.onclick=()=>{channel.postMessage({focus:id});byId('directory-status').textContent="방이 열린 탭 제목에 ● 표시를 붙였어요."};
+  b.onclick=()=>{channel.postMessage({focus:id});byId('directory-status').textContent=selectedTabMark+"이 표시된 탭을 확인해 주세요."};
   b.append(title,detail,act);li.append(b);list.append(li);
  }
 }

@@ -178,7 +178,7 @@ test("a competing edit wins and network failure leaves a retryable draft",async 
   assert.equal(await notes.flushAll(),false);
   assert.equal(notes.view(target()).text,"내 초안");
   assert.ok(notes.view(target()).failed);
-  assert.equal(messages.length,1);
+  assert.deepEqual(messages,["메모 저장에 실패했습니다. 작성한 내용은 현재 탭에 남아 있습니다."]);
   network.before=async()=>{};
   assert.ok(await notes.flushAll());
   notes.input(target(),"다음 초안");
