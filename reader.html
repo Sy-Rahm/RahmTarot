@@ -5,7 +5,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff"><title>리딩 테이블 | 람타로 정식 버전 2.0.1</title>
 <script src="/RahmTarot/theme.js"></script>
-<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-8870ac716fb0.js" integrity="sha384-GucKfx/f00TPai1tWKxpOW9Yk4nYdg8JqvZblwuLO56z3QANPKY+EDBMniedX3q5"></script>
+<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-9de47bbd2c31.js" integrity="sha384-069Kw9vujjt9L0X+I1I/fqqxSzXWSZbpLT9cQ2ZsHnYjfq1y1zeWnUf+9HhS36Fj"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
 <link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
 <link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
@@ -24,7 +24,7 @@
       <div id="room-menu-items"><span id="gate-info" role="status" hidden></span>
         <button id="remote-invite" type="button" class="outline room-only" hidden>게스트 초대</button>
         
-        <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>새 입장 잠금</button>
+        <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>신규 입장 제한</button>
         
         <button id="remove-guest" type="button" class="outline" hidden>게스트 내보내기</button>
         <button id="remote-stop" type="button" class="outline room-only" hidden>전체 연결 차단</button>
@@ -64,8 +64,8 @@
         <button id="finish-round" type="button" class="outline" hidden>이번 질문 마치기</button>
       </div>
       <form id="question-form" hidden>
-        <label class="sr-only" for="queue-question">등록할 질문</label>
-        <textarea maxlength="400" id="queue-question" placeholder="리딩에서 묻고 싶은 질문" required rows="2"></textarea>
+        <label class="sr-only" for="queue-question">질문 입력</label>
+        <textarea maxlength="400" id="queue-question" placeholder="질문 입력" required rows="2"></textarea>
         <div class="question-buttons">
           <button class="primary" type="submit" id="queue-submit">질문 등록</button>
           <button class="quiet" id="withdraw" type="button" hidden>대기 취소</button>
@@ -172,12 +172,12 @@
     </aside>
     <section class="laid-section" aria-label="펼친 카드 목록">
       <div class="laid-head"><h2 id="laid-heading">카드 목록</h2><span id="laid-count">0</span></div>
-      <div id="laid-list" class="laid-list"><p>필드에 카드를 놓으면 이곳에 자리 순서대로 표시돼요.</p></div>
+      <div id="laid-list" class="laid-list"><p>카드를 놓으면 자리 순서대로 표시됩니다.</p></div>
     </section>
     </div>
   </div>
   <div class="lobby-columns room-only">
-    <section class="queue-area" id="queue-area"><div class="queue-head"><h3>대기 명단 <span id="queue-count"></span></h3><button id="reader-start" class="outline" hidden>리더 먼저 펼치기</button></div><ol id="wait-list"></ol><p id="queue-empty">대기 중인 질문이 없어요.</p></section>
+    <section class="queue-area" id="queue-area"><div class="queue-head"><h3>대기 명단 <span id="queue-count"></span></h3><button id="reader-start" class="outline" hidden>리더 먼저 펼치기</button></div><ol id="wait-list"></ol><p id="queue-empty">등록된 질문이 없습니다.</p></section>
     <section id="room-chat" class="room-only" aria-label="방 채팅" hidden></section>
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
