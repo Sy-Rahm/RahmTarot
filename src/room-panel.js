@@ -2,7 +2,7 @@ import {leaveMessage,showQuestionStatus} from "./question-status.js";
 import {reissueInvite} from "./gate.js";
 import {syncScope} from "./scope-control.js";
 
-import {familyName, spreadLabel, participantDefaults} from "./spread-families.js";
+import {spreadLabel, participantDefaults} from "./spread-families.js";
 import { setupMemoPanel } from "./memo-panel.js";
 import { setupReadingExport } from "./reading-export-dialog.js";
 import { setupSpreadPicker } from "./spread-picker.js";
@@ -488,7 +488,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(!me.isReader||!active||!table||before.table.fieldId!==table.fieldId||before.allowReversed!==allowReversed||table?.locked)return;
     const enabled=allowReversed===false;
     const ok=await command("reversals",{roundId:active.roundId,fieldId:table.fieldId,revision:table.revision,enabled});
-    if(ok)notify((enabled?"다음 카드부터 정방향과 역방향을 섞어 뽑아요.":"다음 카드부터 정방향으로만 뽑아요.")+(table?.cards.length?" 펼친 카드는 그대로예요.":""));
+    if(ok)notify(enabled?"이후 뽑는 카드에 역방향이 포함됩니다.":"이후 뽑는 카드에만 정방향이 적용됩니다.");
   };
   $("field-lock").onclick=async()=>{
     const before=current()?.table;
@@ -508,7 +508,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(next===privateField && !(active && !next && !active.memosPublic))return;
     const change=()=>command("visibility",{roundId:active?.roundId??null,privateField:next,shareMemos:!next});
     if(!active){
-      if(await change())notify(next?"다음 리딩은 참여자만 볼 수 있습니다. 종료 후 [방 전체]로 돌아갑니다.":"다음 리딩의 카드와 메모는 방 전체에 보여요.");
+      if(await change())notify(next?"다음 리딩은 참여자만 볼 수 있습니다. 종료 후 [방 전체]로 돌아갑니다.":"다음 리딩은 카드와 메모가 방 전체에 공개됩니다.");
       return;
     }
     if(next)return change();
@@ -745,7 +745,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
           yes.disabled=true;cancel.disabled=true;
           close();
           if(await action("arrange",{...data,fieldId:table.fieldId,returnMinors:minors.map(c=>c.number)})){
-            applied(spread);notify(spec.name+" 배열을 적용했어요.");
+            applied(spread);notify("배열 적용 완료");
           }else restore();
         };
         row.append(cancel,yes);
@@ -759,7 +759,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(await action("arrange",data)){
       if(current()?.active?.roundId!==room.active.roundId)return;
       applied(spread);
-      notify(reposition?"뽑은 순서로 배치했어요.":spec?familyName(spec)+" 배열을 적용했어요.":"자유 배열을 적용했어요.");
+      notify(reposition?"뽑은 순서로 정렬 완료":spec?"배열 적용 완료":"자유 배열 적용 완료");
     }else restore();
   }
   $("position-numbers").onclick=()=>{
@@ -860,7 +860,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       const ok=await action("arrange",{spread:spec.id,memberIds:inputs.map(select=>select.value)});
       submitting=false;
       if(!form.isConnected||!$("dialog").open)return;
-      if(ok){applied(spec.id);close();notify("참여자와 배열을 적용했어요.");}
+      if(ok){applied(spec.id);close();notify("참여자 및 배열 적용 완료");}
       else{feedback.textContent=$("notice").textContent;refreshParticipants?.(current());refresh();}
     };
     $("dialog").addEventListener("close",()=>{if(current()?.table)setSpreadSelection(current().table,current().table.spread);},{once:true});

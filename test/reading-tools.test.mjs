@@ -256,6 +256,7 @@ test("only two removable examples are offered and saved user lists stay intact",
   storage(t);
   const rows=loadMacros("새 리더");
   assert.equal(rows.length,2);
+  assert.equal(rows[1].text,"더 궁금한 점 있으신가요?");
   assert.ok(rows.every(row=>row.title.startsWith("[예시] ")));
   const custom=Array.from({length:11},(_,i)=>({title:"내 안내 "+i,text:"원문 "+i}));
   assert.equal(saveMacros("기존",custom),true);

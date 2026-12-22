@@ -668,7 +668,7 @@ if (!GUEST_BUILD) {
   returnButton.setAttribute("aria-label", returnButton.title || "덱에 넣기");
   for (const id of ["rotate-90","rotate"]) $(id).disabled = !ready;
   $("selected-name").textContent = sel ? positionedCardLabel(sel) : "";
-  $("hint").textContent = table.locked ? "필드가 잠겨 있어도 카드 선택과 확대는 가능합니다." : slotPlacement
+  $("hint").textContent = table.locked ? (table.cards.length ? "카드 선택 및 확대 가능" : "") : slotPlacement
     ? (window.matchMedia("(pointer: coarse), (max-width: 700px)").matches
       ? "필드의 빈 곳을 누르세요. 취소하려면 [자리 추가 취소]를 누르세요."
       : "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요.") : viewer

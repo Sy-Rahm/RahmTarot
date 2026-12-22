@@ -88,6 +88,10 @@ def reading_recovery_check(browser):
     expect(reader.locator("#pieces .piece")).to_have_count(0)
     click(reader, "#next-person")
     expect(person.locator("#wide-draw")).to_be_visible(timeout=9500)
+    expect(person.locator("#role-line")).to_have_text("카드 뽑기 및 이동 가능")
+    click(person,"#memo-toggle")
+    expect(person.locator("#desk-note-empty")).to_have_text("아직 펼친 카드가 없습니다.")
+    click(person,"#memo-close")
     expect(observer.locator("#round-caption")).to_have_text("관전 중")
     expect(observer.locator("#pinned")).to_have_text("카드와 메모 공개 중")
     expect(observer.locator("#visibility-badge")).to_be_hidden()
@@ -138,6 +142,15 @@ def reading_recovery_check(browser):
     click(person,"#wide-draw")
     for tab in [observer,reader]:
         expect(tab.locator("#pieces .piece")).to_have_count(1,timeout=9000)
+    click(reader,"#field-lock")
+    for tab in [person,observer]:
+        expect(tab.locator("#lock-badge")).to_be_visible(timeout=9500)
+        expect(tab.locator("#role-line")).to_be_empty()
+        expect(tab.locator("#hint")).to_have_text("카드 선택 및 확대 가능")
+        expect(tab.locator("#wide-draw")).to_be_hidden()
+    click(reader,"#field-lock")
+    expect(person.locator("#lock-badge")).to_be_hidden(timeout=9500)
+    expect(person.locator("#role-line")).to_have_text("카드 뽑기 및 이동 가능")
     click(observer,"#export-reading")
     text=download(observer,"txt").decode("utf-8-sig")
     assert text.startswith("질문 비공개\r\n") and "[스프레드] 자유 배열" in text

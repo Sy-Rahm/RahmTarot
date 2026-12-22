@@ -44,8 +44,7 @@ export function showQuestionStatus(room, own, updateText) {
     show("관전 중",scope,own ? editable : "");
   } else if (active && !active.readerOnly) {
     const status = active.pendingSave ? "질문자 퇴장 (리더만 열람 가능)" :
-      table?.locked ? "필드 잠금 중 (카드 선택 및 확대 가능)" :
-      me.canEdit ? "카드를 함께 뽑고 옮길 수 있어요." :
+      me.canEdit ? (table?.locked ? "" : "카드 뽑기 및 이동 가능") :
       room.readingChat && active.memberId === me.id ? chatOnly : own ? editable : "";
     show(active.nickname+"의 질문",active.question,status);
   } else if (pending) {

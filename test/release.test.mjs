@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { serializeLayouts } from '../scripts/handbook.mjs';
-import { currentRelease, previousRelease } from '../src/handbook-data.js';
+import { currentRelease, previousRelease, releases } from '../src/handbook-data.js';
+import { chapters } from '../src/chapters.js';
 import { families } from '../src/spread-families.js';
 import { layouts } from '../src/layouts.js';
 import { siteRoot } from '../src/paths.js';
@@ -33,7 +34,7 @@ test('Built files contain only the web release and all local resources resolve',
 
 test('Site copy and tab markers ship without decorative dots',()=>{
   for(const file of files) if(/\.(html|css|js)$/.test(file)){
-    assert.doesNotMatch(read(file),/[\u00b7\u318d\u30fb\u2027\u25cf]|&(?:middot|#0*183|#x0*b7);/i,file);
+    assert.doesNotMatch(read(file),/[\u00b7\u318d\u30fb\u2027\u2022\u25cf]|&(?:middot|bull|#0*(?:183|8226)|#x0*(?:b7|2022));/i,file);
   }
   for (const name of ['index','reader','guest']) {
     const entry = [...files].find(f=>f.startsWith('web-'+name+'-')&&f.endsWith('.js'));
@@ -42,12 +43,25 @@ test('Site copy and tab markers ship without decorative dots',()=>{
   assert.match(read('404.html'),/<h1>페이지를 찾을 수 없습니다\.<\/h1>/);
 });
 
+test('The handbook describes the current controls, reader-only notes and departure rules',()=>{
+  assert.match(chapters.reader,/매크로 삽입 → 기존 안내문/);
+  assert.doesNotMatch(chapters.reader,/안내 매크로 → 기존 안내문/);
+  assert.match(chapters.reader,/이전 메모 TXT.*리더만/);
+  assert.match(chapters.reconnect,/직접 나가면 필드가 잠긴다.*리더만 카드와 메모를 보고 저장/);
+  assert.match(chapters.reconnect,/내보내면 즉시 리딩이 종료/);
+  assert.match(chapters.reconnect,/다인 리딩은 질문자가 퇴장해도 계속/);
+});
+
 test('Web release notes and layouts agree with the room rules',()=>{
   assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
+  assert.deepEqual(releases.map(r=>r.version),['2.0.2','2.0.1','2.0.0']);
   const fixes=Object.values(currentRelease.sections).flat().join(' ');
-  assert.match(fixes,/재접속/);
-  assert.match(fixes,/태블릿/);
-  const copy=Object.values(previousRelease.sections).flat().join(' ');
+  assert.match(fixes,/필드 잠금/);
+  assert.match(fixes,/모바일.*메모창/);
+  const previous=Object.values(previousRelease.sections).flat().join(' ');
+  assert.match(previous,/재접속/);
+  assert.match(previous,/태블릿/);
+  const copy=Object.values(releases.find(r=>r.version==='2.0.0').sections).flat().join(' ');
   assert.ok(copy.includes(families.length+'종'));
   assert.ok(copy.includes(layouts.length+'가지'));
   const majors=layouts.filter(s=>s.majorOnly);

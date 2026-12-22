@@ -1,6 +1,6 @@
 #slot-marks .slot-mark > .slot-caption { pointer-events: auto; }
 #slot-marks .slot-caption:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-#slot-marks .slot-caption[data-has-note]::after { content: " •"; color: var(--ink); }
+#slot-marks .slot-caption[data-has-note] { text-decoration: underline; text-underline-offset: 2px; }
 #field-memo-pop {
   position: fixed;
   z-index: 32;

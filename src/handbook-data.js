@@ -46,6 +46,21 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.0.2",
+  "date": "2026-12-22",
+  "title": "화면 및 안내 문구 수정",
+  "sections": {
+    "수정 사항": [
+      "필드 잠금 안내 중복 제거",
+      "자리 메모 표시를 점에서 밑줄로 변경",
+      "모바일에서 메모창 하단 안내가 화면을 벗어나는 현상 수정",
+      "리딩 상태 및 저장 안내, 매크로 예시 수정",
+      "사용 설명서에 질문자 퇴장 시 저장 방법과 이전 메모 TXT 안내 추가"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.0.1",
   "date": "2026-12-22",
   "title": "오류 수정",
@@ -58,7 +73,7 @@ export const currentRelease = {
   }
 };
 
-export const previousRelease = {
+const webRelease = {
   "version": "2.0.0",
   "date": "2026-12-22",
   "title": "웹 리딩과 스프레드 선택",
@@ -83,3 +98,5 @@ export const previousRelease = {
     ]
   }
 };
+
+export const releases = [currentRelease, previousRelease, webRelease];

@@ -72,7 +72,7 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
   async function prepareImage(v,room,row,status){
     status.replaceChildren();
     status.hidden=false;
-    status.textContent="저장할 파일을 준비하고 있어요.";
+    status.textContent="파일 준비 중";
     try{
       const file=await exportImage(room,room.table,geometry);
       if(!connected(v)||v.key!==version(current()))return;
@@ -90,7 +90,7 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
     const start=current();
     dispose();
     if(!start?.active||!start.table){dialog.close();return;}
-    const root=element("div","","reading-export"),status=element("div","저장할 파일을 준비하고 있어요.");
+    const root=element("div","","reading-export"),status=element("div","파일 준비 중");
     status.setAttribute("role","status");
     const feedback=element("div");
     feedback.hidden=true;

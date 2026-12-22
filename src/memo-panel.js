@@ -205,6 +205,18 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     const box=floatingBounds(board.clientWidth,board.clientHeight,board.querySelector(".board-head").offsetHeight,rect,expanded);
     Object.assign(root.style,{left:box.x+"px",top:box.y+"px",width:box.w+"px",height:box.h+"px"});
   }
+  // A phone's field can extend past the viewport. Only reveal the notebook
+  // on open or resize, never on every room update or while dragging.
+  function revealNotebook(){
+    if(!visible||external||drag)return;
+    layout();
+    const bounds=root.getBoundingClientRect();
+    if(bounds.top<0||bounds.bottom>window.innerHeight)
+      root.scrollIntoView({block:"nearest",inline:"nearest"});
+  }
+  window.addEventListener("resize",()=>{
+    if(visible&&!external&&!document.activeElement?.closest("#room-chat"))revealNotebook();
+  });
   const boardObserver=new ResizeObserver(layout);
   boardObserver.observe(board);boardObserver.observe(board.querySelector(".board-head"));
   function fitRows(){for(const item of items.values())fitArea(item.body)}
@@ -224,7 +236,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     expand.title=expanded?"이전 크기":"메모 확대";
     expand.setAttribute("aria-label",expand.title);
     root.hidden=!visible;
-    layout();
+    revealNotebook();
   }
 
   function clearRows(){
@@ -271,7 +283,8 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     setText(hint,me.isReader?"리딩 중 자동 저장 / 항목당 1,800자\n종료 후에도 보려면 TXT로 내려받아 주세요.":"리더가 작성한 메모 (읽기 전용)");
     const rows=notebookEntries(table,kind);
     empty.hidden=!!rows.length;
-    setText(empty,kind==="slot"?"스프레드 또는 자유 자리를 선택하세요.":"카드를 뽑으면 이곳에 메모가 표시돼요.");
+    setText(empty,kind==="slot"?"스프레드 또는 자유 자리를 선택하세요.":
+      me.isReader?"카드를 뽑은 후 메모를 작성할 수 있습니다.":"아직 펼친 카드가 없습니다.");
     const keys=new Set(rows.map(r=>r.target.key));
     for(const [key,item] of items){
       if(keys.has(key))continue;

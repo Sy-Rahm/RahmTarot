@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { atlasCards } from "../src/atlas-data.js";
+import { currentRelease } from "../src/handbook-data.js";
 import { mountArtwork, pickArtwork } from "../src/lobby-art.js";
 
 const file = name => readFileSync(new URL(name.endsWith(".html")?"../dist/"+(name==="table.html"?"reader.html":name):"../public/"+name, import.meta.url), "utf8");
@@ -90,7 +91,7 @@ test("lobby shortcuts have distinct destinations and each shared footer has the 
     const footer = file(page + ".html").split("<footer")[1].split("</footer>")[0];
     assert.doesNotMatch(footer, /<nav/);
     assert.match(footer, /#patches/);
-    assert.match(footer, /2\.0\.1/);
+    assert.ok(footer.includes("람타로 정식 버전 "+currentRelease.version));
   }
   assert.doesNotMatch(readFileSync(new URL("../src/guide.js",import.meta.url),"utf8"), /"patches","versions","design"/);
 });

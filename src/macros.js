@@ -4,7 +4,7 @@ const key = nickname => JSON.stringify(["rahmtarot.macros.v1", nickname.normaliz
 // A saved empty array stays empty.
 const examples = [
   ["[예시] 카드 리딩 시작", "{n}번 카드 리딩 시작해 볼게요."],
-  ["[예시] 질문 확인", "궁금하거나 더 이야기하고 싶은 부분이 있으신가요?"]
+  ["[예시] 질문 확인", "더 궁금한 점 있으신가요?"]
 ];
 export function loadMacros(nickname) {
   try {
