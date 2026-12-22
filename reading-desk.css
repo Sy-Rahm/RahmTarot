@@ -156,10 +156,13 @@ body.online-room.field-open #desk-divider{display:none}
   .online-room .desk .board-head button { padding-inline:6px; }
   .online-room .board-foot .tool-group { max-width:100%; flex-wrap:wrap; gap:2px; }
 }
+@media(min-width:680px) {
+  .online-room:not(.waiting-room) #round-caption[hidden] ~ :is(#pinned,.question-status) {grid-column:1/-1}
+}
 @media(max-height:760px) and (min-width:701px) {
   .online-room:not(.waiting-room) .bar { height:auto; min-height:44px; padding-block:4px; }
   .online-room:not(.waiting-room) .question-strip { padding-block:6px; }
-  .online-room:not(.waiting-room) .question-status:not(:has(#question-toggle:not([hidden]))) { display:none; }
+  .online-room:not(.waiting-room) .question-status:not(:has(#question-toggle:not([hidden]),.chat-only)) { display:none; }
 }
 @media(max-width:700px) {
   body.online-room:not(.waiting-room) .wrap { width:calc(100% - 20px); }
