@@ -1,3 +1,4 @@
+import { chatOutbox } from "./chat-outbox.js";
 import { actionId, guestRequest, roomApi } from "./profile.js";
 import { createChatWindow, placeChat } from "./chat-window.js";
 import { showTyping, trackTyping } from "./chat-typing.js";
@@ -6,6 +7,9 @@ const clock = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-dig
 let panel = null, chatWindow = null;
 export function prepareRoomChat(notify){
   chatWindow=createChatWindow(notify);
+  window.addEventListener("rahm-chat",({detail})=>{
+    if(panel && detail?.id===panel.roomId && detail.member===panel.me)panel.receive(detail.chat);
+  });
 }
 
 function element(tag, className, text) {
@@ -17,6 +21,11 @@ function element(tag, className, text) {
 
 function messageNode(message) {
   const row = element("li", "chat-message");
+  if(message.boundary){
+    row.classList.add("chat-boundary");
+    row.append(element("span",message.private?"chat-private":"",message.text));
+    return {row};
+  }
   const meta = element("div", "chat-message-meta");
   const name = element("span", message.isReader ? "chat-name chat-reader" : "chat-name",
     message.isReader ? "[리더] " + message.nickname : message.nickname);
@@ -27,35 +36,30 @@ function messageNode(message) {
     row.append(name,element("span","chat-event-action",message.text),time);
     return {row,name};
   }
-  meta.append(name, time);
+  meta.append(name);
+  if(message.private){
+    row.classList.add("chat-restricted");
+    meta.append(element("span","chat-private","비공개"));
+  }
+  meta.append(time);
   row.append(meta, element("p", "chat-message-text", message.text));
-  return { row, name };
+  return { row, name, time };
 }
 
 function mount(root, room, acceptRoom) {
   root.hidden = false;
   const header = element("header", "chat-header");
   const tabs = element("div", "chat-tabs");
-  tabs.setAttribute("role", "group");
-  tabs.setAttribute("aria-label", "채팅방 선택");
-  const channels = {};
-  for (const [key, name] of [["reading","리딩"],["waiting","대기실"]]) {
-    const button = element("button", "chat-tab", name);
-    button.type = "button";
-    const badge = element("span","chat-unread");
-    badge.hidden = true;
-    button.append(badge);
-    tabs.append(button);
-    channels[key] = {button,badge,name,unread:0,seen:null,draft:"",scroll:0,following:true};
-  }
+  const audience=element("strong","chat-target");
+  audience.setAttribute("aria-live","polite");
+  tabs.append(audience);
   const guide = element("button","chat-macro","안내 매크로");
   guide.setAttribute("aria-expanded","false");
   guide.type="button";
-  
-  const audience = element("div", "chat-audience");
+
   const typing = element("span", "chat-typing");
   typing.setAttribute("role", "status");
-  header.append(tabs, typing, audience);
+  header.append(tabs, typing);
   const empty = element("p", "chat-empty", "메시지가 없습니다.");
   const log = element("ol", "chat-log");
   log.setAttribute("role", "log");
@@ -89,208 +93,229 @@ function mount(root, room, acceptRoom) {
   form.append(input, send, hint);
   root.replaceChildren(header, empty, log, error, guide, form, feedback);
 
-  let current = room, tab = room.readingChat ? "reading" : "waiting";
-  let thread = room.readingChat?.id;
-  let composing = false;
-  let activity = [], updatedAt = 0;
-  const scope = () => tab === "reading" ? {channel:"reading", threadId:thread} : {channel:"waiting"};
-  const tracker = trackTyping(room.id, input, scope);
-  const nodes = new Map();
-  const outbox = [];
-  let inFlight = null, failed = null;
-  const updateButton = () => { send.disabled = !input.value.trim(); };
-  const atBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 28;
-  log.addEventListener("scroll", () => {
-    if (log.clientHeight) channels[tab].following = atBottom();
+  const pageRow=element("li","chat-page"),more=element("button","quiet","이전 대화");
+  more.type="button";pageRow.append(more);pageRow.hidden=true;log.append(pageRow);
+  const confirmed=new Map(),nodes=new Map();
+  const keyFor=m=>(m.senderId||"system")+"/"+m.id;
+  let current=room,composing=false,following=true,older=false,loading=false;
+  let activity=[],updatedAt=0,clearTyping,warningTimer,disposed=false;
+  let lastSnapshot,historyVersion=0,firstIncluded=0;
+  let previousThread,previousPrivate,shownFailure;
+  const privateChat=()=>Boolean(current.readingChat && (current.active?.privateField || !current.chatVersion));
+  function scope(){
+    const id=current.readingChat?.id || "";
+    const target=privateChat()?{channel:"reading",threadId:id}:{channel:"waiting"};
+    return current.chatVersion ? {...target,audienceId:id,instant:true} : target;
+  }
+  const tracker=trackTyping(room.id,input,scope);
+  const updateButton=()=>{send.disabled=input.disabled || !input.value.trim()};
+  const outbox=chatOutbox({
+    send:async payload=>{
+      try{return await guestRequest(roomApi(room.id)+"/chat",payload)}
+      catch(error){
+        if(!disposed&&error.room)state.acceptRoom(error.room);
+        throw error;
+      }
+    },
+    changed:force=>{if(force)following=true;paint()},
+    delivered:reply=>{
+      if(disposed)return;
+      if(reply.room)state.acceptRoom(reply.room);
+      if(reply.chat)receive(reply.chat);
+      else paint();
+    }
   });
-  const resize = new ResizeObserver(() => {
-    if (channels[tab].following && log.clientHeight) log.scrollTop = log.scrollHeight;
+  function paintTyping(){
+    clearTyping?.();
+    const elapsed=performance.now()-updatedAt;
+    const live=activity.filter(a=>!a.threadId || a.threadId===current.readingChat?.id)
+      .map(a=>({...a,remainingMs:a.remainingMs-elapsed}));
+    clearTyping=showTyping(typing,current,live);
+  }
+  function merge(messages) {
+    let changed=false;
+    for(const message of messages){
+      if(message.senderId===room.me.id)changed=outbox.confirm(message.id)||changed;
+      const key=keyFor(message);
+      if(confirmed.has(key))continue;
+      confirmed.set(key,message);changed=true;
+    }
+    return changed;
+  }
+  function receive(message) {
+    if(disposed || !message?.id || !Number.isSafeInteger(message.seq))return;
+    if(message.seq<firstIncluded){
+      if(message.senderId===room.me.id && outbox.confirm(message.id))paint();
+      return;
+    }
+    if(merge([message]))paint();
+    activity=activity.filter(m=>m.id!==message.senderId);
+    paintTyping();
+  }
+  function paint(){
+    if(disposed)return;
+    let ordered=Array.from(confirmed.values()).sort((a,b)=>
+      a.seq!=null && b.seq!=null ? a.seq-b.seq : Date.parse(a.sentAt)-Date.parse(b.sentAt));
+    // Keep the live DOM bounded. Older pages stay available in the reader's room.
+    if(following && !loading && current.chatVersion && ordered.length>100){
+      for(const message of ordered.splice(0,ordered.length-100))confirmed.delete(keyFor(message));
+      firstIncluded=ordered[0].seq;older=true;
+    }
+    pageRow.hidden=!older;
+    const pending=outbox.pending;
+    const tracked=new Set();
+    let previous=pageRow;
+    function place(message,status){
+      const key=keyFor(message);
+      tracked.add(key);
+      let item=nodes.get(key);
+      if(!item){
+        item=messageNode(message);nodes.set(key,item);
+        if(item.name&&!message.isReader){
+          const index=message.colorIndex;
+          item.name.style.color=Number.isInteger(index)&&index>=0&&index<8
+            ? "var(--participant-"+index+")":state.memberColor?.(message.senderId)||"var(--muted)";
+        }
+      }
+      if(item.time && item.status!==status){
+        item.status=status;
+        item.time.textContent=status || clock.format(new Date(message.sentAt));
+        item.time.dateTime=message.sentAt;
+        item.row.classList.toggle("chat-pending",!!status);
+        item.row.classList.toggle("chat-failed",status==="전송 실패");
+      }
+      if(previous.nextSibling!==item.row)log.insertBefore(item.row,previous.nextSibling);
+      previous=item.row;
+    }
+    for(const message of ordered)place(message,"");
+    for(const entry of pending)place(entry.row,entry.failed?"전송 실패":entry.attempts?"재전송 중":"전송 중");
+    for(const [key,item] of nodes)if(!tracked.has(key)){item.row.remove();nodes.delete(key)}
+    shownFailure=pending.find(item=>item.failed);
+    error.hidden=!shownFailure;
+    if(shownFailure){
+      retry.hidden=!!shownFailure.stale;
+      problem.textContent=(shownFailure.stale?"전송 대상이 바뀌었습니다. ":"전송 실패  ")+shownFailure.row.text;
+      problem.title=problem.textContent;
+    }
+    const latest=pending.at(-1)?.row || ordered.at(-1);
+    empty.hidden=!!latest;log.hidden=!latest;
+    empty.textContent=latest?(latest.private?"[비공개] ":"")+(latest.nickname?"["+latest.nickname+"] ":"")+latest.text:"메시지가 없습니다.";
+    empty.className="chat-empty"+(latest?" chat-latest":"");
+    if(following)log.scrollTop=log.scrollHeight;
+  }
+  function warn(text){
+    feedback.textContent=text;
+    clearTimeout(warningTimer);
+    warningTimer=setTimeout(()=>{if(feedback.textContent===text)feedback.textContent=""},5000);
+  }
+  async function earlier(fill=false){
+    if(!older||loading||disposed)return;
+    const first=Array.from(confirmed.values()).reduce((a,b)=>a.seq<b.seq?a:b);
+    const version=historyVersion;
+    loading=true;more.disabled=true;
+    try{
+      const result=await guestRequest(roomApi(room.id)+"/history",{before:first.seq});
+      if(disposed||version!==historyVersion)return;
+      const top=log.scrollTop,height=log.scrollHeight;
+      if(!fill)following=false;
+      const {messages,older:hasMore}=result.history;
+      firstIncluded=messages[0]?.seq??first.seq;
+      merge(messages);older=hasMore;
+      loading=false;
+      paint();
+      if(!following)log.scrollTop=top+log.scrollHeight-height;
+    }catch{if(!disposed&&version===historyVersion)warn("이전 대화를 불러오지 못했습니다.")}
+    finally{if(version===historyVersion){more.disabled=false;loading=false}}
+  }
+  more.onclick=()=>earlier();
+  log.addEventListener("scroll",()=>{
+    if(!log.clientHeight)return;
+    following=log.scrollHeight-log.scrollTop-log.clientHeight<28;
+    if(!following && log.scrollTop<12 && older)void earlier();
+  });
+  const resize=new ResizeObserver(()=>{
+    if(following && log.clientHeight)log.scrollTop=log.scrollHeight;
   });
   resize.observe(log);
-  function paintTyping() {
-    state.clearTyping?.();
-    const elapsed = performance.now() - updatedAt;
-    const target = tab === "reading" ? thread : undefined;
-    const live = activity.filter(a => a.threadId === target)
-      .map(a => ({...a,remainingMs:a.remainingMs-elapsed}));
-    state.clearTyping = showTyping(typing,current,live);
-  }
-  function changeTab(key, reset = false) {
-    if (!reset && (key === tab || (key === "reading" && !thread))) return;
-    if (reset && tab === "reading") tracker.cancel();
-    else tracker.stop();
-    feedback.textContent="";
-    channels[tab].draft = input.value;
-    channels[tab].scroll = log.scrollTop;
-    if (reset) Object.assign(channels.reading,{unread:0,seen:null,draft:"",scroll:0,following:true});
-    guide.closeMacros?.();
-    tab = key;
-    input.value = channels[key].draft;
-    composing = false;
+
+  function update(next){
+    const thread=next.readingChat?.id||"";
+    const restricted=Boolean(next.readingChat && (next.active?.privateField || !next.chatVersion));
+    const blocked=!!(next.active?.privateField && next.me.isReader && !next.readingChat);
+    if(previousThread!==undefined &&
+       (previousThread!==thread || previousPrivate!==restricted || input.disabled!==blocked)){
+      tracker.cancel();guide.closeMacros?.();activity=[];
+      // Never reuse a private draft, failed send, IME composition or scheduled
+      // retry for a new audience. A committed reply retains its original scope.
+      const cancelled=outbox.scopeChanged();
+      const discardDraft=previousPrivate || restricted || blocked;
+      if(cancelled || (discardDraft && input.value))warn("전송 대상이 바뀌어 작성 중인 메시지를 취소했습니다.");
+      if(discardDraft){
+        if(composing)input.blur();
+        input.value="";composing=false;
+      }
+    }
+    previousThread=thread;previousPrivate=restricted;current=next;
+    const others=next.members.filter(m=>!m.isReader&&next.readingChat?.members.includes(m.id));
+    const names=["리더",...others.map(m=>m.nickname)].join(", ");
+    const label=blocked?"참여자 대기 중":restricted?
+      (others.length===1?"비공개 / "+(next.me.isReader?others[0].nickname:"리더"):"비공개 / "+(others.length+1)+"명"):"방 전체";
+    audience.textContent=label;
+    audience.title=restricted?names:label;
+    audience.classList.toggle("chat-private",restricted || blocked);
+    input.disabled=blocked;
+    input.placeholder=blocked?"참여자가 없습니다.":restricted?"참여자에게만 보내기":"모두에게 메시지";
+    input.setAttribute("aria-label",input.placeholder+" (최대 500자)");
     updateButton();
-    log.replaceChildren();
-    nodes.clear();
-    paintTyping();
+    guide.hidden=!next.me.isReader;
+    guide.dataset.mode=thread?"insert":"edit";
+    guide.textContent=thread?"매크로 삽입":"매크로 편집";
+    guide.title=thread?"채팅에 넣을 문구 선택":"안내 매크로 편집";
+    const recent=next.messages || [];
+    // Pushes can be sparse in a full room. A single overlapping push does
+    // not prove that every message since the last snapshot was received.
+    // Re-anchor at a complete page and immediately fetch its predecessor.
+    const gap=next.older && lastSnapshot!==undefined && recent.length &&
+      recent[0].seq>lastSnapshot+1;
+    if(gap){
+      historyVersion++;loading=false;more.disabled=false;
+      firstIncluded=recent[0].seq;
+      for(const [key,line] of confirmed)if(line.seq<firstIncluded)confirmed.delete(key);
+      older=true;following=true;
+    }else if(!confirmed.size){
+      older=!!next.older;firstIncluded=recent[0]?.seq||0;
+    }
+    if(next.chatVersion)lastSnapshot=recent.at(-1)?.seq??0;
+    merge(recent);
+    if(!next.chatVersion)merge((next.readingChat?.messages||[]).map(m=>({...m,private:true})));
+    paint();paintTyping();
+    if(gap)void earlier(true);
   }
-  function update(next, memberColor) {
-    const nextId = next.readingChat?.id;
-    if (thread !== nextId) {
-      // Never forward a previous reading's drafts, failed sends or typing
-      // to the waiting room or to a new group of participants.
-      // Opening a detached chat focuses the empty box. Only a real draft or
-      // in-progress IME composition should keep the reader in the public channel.
-      const nextTab = nextId && !(tab === "waiting" && (input.value || composing))
-        ? "reading" : "waiting";
-      changeTab(nextTab, true);
-      thread = nextId;
-      activity = [];
-      if (failed?.channel === "reading") { failed = null; error.hidden = true; }
-      for (let i=outbox.length-1; i>=0; i--) {
-        if (outbox[i].channel === "reading") outbox.splice(i,1);
-      }
-      if (outbox.length && !inFlight && !failed) flush();
-    }
-    current = next;
-    const isReading = tab === "reading";
-    guide.hidden = !next.me.isReader || !isReading || !next.readingChat;
-    const insert=isReading && !!next.readingChat;
-    guide.setAttribute("data-mode",insert?"insert":"edit");
-    const labelMacro=insert?"매크로 삽입":"매크로 편집";
-    if(guide.textContent!==labelMacro)guide.textContent=labelMacro;
-    guide.title=insert?"리딩 채팅에 넣을 문구 선택":"안내 매크로 편집";
-    const members = next.members.filter(m => next.readingChat?.members.includes(m.id));
-    const others = members.filter(m => m.id !== next.me.id);
-    const recipient = others.length === 1 ? others[0].nickname : "리딩 참여자";
-    const label = isReading ? (members.length === 2 ?
-      "리더와 " + (members.find(m=>!m.isReader)?.nickname || "질문자") + "만" : "리더와 참여자 " + (members.length-1) + "명만")
-      : next.offlineGuestIds?.length ? "방 전체" : "방 전체 " + next.members.length + "명";
-    const context = isReading ? members.map(m => m.nickname).join(", ") : label;
-    if (audience.textContent !== label) audience.textContent = label;
-    audience.title = context;
-    audience.setAttribute("aria-label", context);
-    audience.className = "chat-audience" + (isReading ? " chat-private" : "");
-    input.placeholder = isReading ? recipient + "에게 메시지" : "모두에게 메시지";
-    input.setAttribute("aria-label", input.placeholder + " (최대 500자)");
-    const messages = {waiting:next.messages || [],reading:next.readingChat?.messages || []};
-    const keyFor = m => m.senderId + "/" + m.id;
-    for (const [key, channel] of Object.entries(channels)) {
-      const {button,badge,name} = channel;
-      const list = messages[key];
-      const selected = key === tab;
-      button.hidden = key === "reading" && !nextId;
-      button.setAttribute("aria-pressed",String(selected));
-      if (selected) channel.unread = 0;
-      else if (channel.seen !== null && list.length) {
-        const since = list.findIndex(m => keyFor(m) === channel.seen);
-        channel.unread += list.slice(since+1).filter(m=>m.senderId !== next.me.id).length;
-      }
-      channel.seen = list.length ? keyFor(list.at(-1)) : "";
-      badge.hidden = channel.unread === 0;
-      const count = channel.unread > 99 ? "99+" : String(channel.unread);
-      if (badge.textContent !== count) badge.textContent = count;
-      button.setAttribute("aria-label",name+(channel.unread?" 읽지 않은 메시지 "+count+"개":""));
-    }
-    log.setAttribute("aria-label",channels[tab].name + " 채팅 메시지");
-    const activeKeys = new Set();
-    for (const message of messages[tab]) {
-      const key = keyFor(message);
-      activeKeys.add(key);
-      let item = nodes.get(key);
-      if (!item) {
-        item = messageNode(message);
-        nodes.set(key,item);
-        log.append(item.row);
-      }
-      const index = message.colorIndex;
-      const color = message.isReader ? "" : Number.isInteger(index) && index >= 0 && index < 8
-        ? "var(--participant-" + index + ")" : memberColor(message.senderId) || "var(--muted)";
-      if (item.color !== color) {
-        item.name.style.color = color;
-        item.color = color;
-      }
-    }
-    for (const [key, item] of nodes) {
-      if (activeKeys.has(key)) continue;
-      item.row.remove();
-      nodes.delete(key);
-    }
-    empty.hidden = messages[tab].length > 0;
-    log.hidden = !empty.hidden;
-    if (channels[tab].following) log.scrollTop = log.scrollHeight;
-    const latest = messages[tab].at(-1);
-    empty.textContent = latest ? "[" + latest.nickname + "] " + latest.text : "메시지가 없습니다.";
-    empty.className = "chat-empty" + (latest ? " chat-latest" : "");
-    paintTyping();
-  }
-  const state = {roomId:room.id, me:room.me.id, acceptRoom, update,
-    setActivity(list) { activity = list; updatedAt = performance.now(); paintTyping(); },
-    dispose() { guide.closeMacros?.(); tracker.dispose(); resize.disconnect(); state.clearTyping?.(); } };
-  for (const [key, channel] of Object.entries(channels)) {
-    channel.button.addEventListener("click", () => {
-      changeTab(key);
-      update(current, state.memberColor);
-      if (!channels[key].following) log.scrollTop = channels[key].scroll;
-      input.focus({preventScroll:true});
-    });
-  }
-  input.addEventListener("input", ()=>{feedback.textContent="";updateButton();});
-  guide.addEventListener("click",()=>{feedback.textContent="";});
-  input.addEventListener("compositionstart", () => { composing = true; });
-  input.addEventListener("compositionend", () => { composing = false; updateButton(); });
-  input.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.shiftKey || composing || event.isComposing || event.keyCode === 229) return;
+  const state={roomId:room.id,me:room.me.id,acceptRoom,update,receive,
+    setActivity(list){activity=list;updatedAt=performance.now();paintTyping()},
+    dispose(){disposed=true;guide.closeMacros?.();tracker.dispose();resize.disconnect();
+      outbox.dispose();clearTyping?.();clearTimeout(warningTimer)}
+  };
+  input.addEventListener("input",()=>{feedback.textContent="";updateButton()});
+  input.addEventListener("compositionstart",()=>{composing=true});
+  input.addEventListener("compositionend",()=>{composing=false;updateButton()});
+  input.addEventListener("keydown",event=>{
+    if(event.key!=="Enter"||event.shiftKey||composing||event.isComposing||event.keyCode===229)return;
     event.preventDefault();
-    if (!event.repeat && !send.disabled) form.requestSubmit();
+    if(!event.repeat&&!send.disabled)form.requestSubmit();
   });
-  function showFailure() {
-    const waiting = outbox.length > 1 ? " (" + (outbox.length - 1) + "건 대기)" : "";
-    problem.textContent = channels[failed.channel].name + " 전송 실패" + waiting + "  " + failed.text;
-    problem.title = problem.textContent;
-    error.hidden = false;
-  }
-  // Snapshot the audience before clearing the input. A late response cannot
-  // overwrite a new draft, send to another tab, or advance another queue item.
-  async function flush() {
-    if (inFlight || !outbox.length || panel !== state) return;
-    if (failed) return showFailure();
-    while (outbox.length && panel === state && !failed) {
-      const sent = inFlight = outbox[0];
-      try {
-        const reply = await guestRequest(roomApi(state.roomId) + "/chat", sent);
-        if (panel !== state) return;
-        state.acceptRoom(reply.room);
-        if (outbox[0] === sent) outbox.shift();
-        if (sent.channel === tab && sent.threadId === scope().threadId) {
-          channels[tab].following = true;
-          log.scrollTop = log.scrollHeight;
-        }
-      } catch (failure) {
-        if (panel !== state) return;
-        if (failure.room) state.acceptRoom(failure.room);
-        if (outbox[0] === sent) { failed = sent; showFailure(); }
-      } finally { inFlight = null; }
-    }
-  }
-  function resume(cancel) {
-    if (!failed) return;
-    if (cancel) outbox.shift();
-    failed = null;
-    error.hidden = true;
-    input.focus({preventScroll:true});
-    flush();
-  }
-  retry.addEventListener("click", () => resume(false));
-  discard.addEventListener("click", () => resume(true));
-  form.addEventListener("submit", event => {
+  retry.onclick=()=>{if(shownFailure)outbox.retry(shownFailure);input.focus({preventScroll:true})};
+  discard.onclick=()=>{if(shownFailure)outbox.discard(shownFailure);input.focus({preventScroll:true})};
+  form.addEventListener("submit",event=>{
     event.preventDefault();
-    const text = input.value.trim();
-    if (!text || composing) return;
-    outbox.push({ text, actionId:actionId(), ...scope() });
-    input.value = channels[tab].draft = "";
-    updateButton();
-    tracker.stop();
-    input.focus({preventScroll:true});
-    flush();
+    const text=input.value.trim();
+    if(!text||composing||input.disabled)return;
+    const id=actionId();
+    const payload={text,actionId:id,...scope()};
+    const me=current.me;
+    input.value="";updateButton();tracker.cancel();input.focus({preventScroll:true});
+    outbox.submit(payload,{text,id,senderId:me.id,nickname:me.nickname,isReader:me.isReader,
+      colorIndex:me.colorIndex,private:privateChat(),sentAt:new Date().toISOString()});
   });
   return state;
 }

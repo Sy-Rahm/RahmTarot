@@ -95,6 +95,9 @@ export function resilient(first,reply,invite,signal,dial,end,notify){
  }
  const abort=()=>stop();
  function watch(visitor){
+  visitor.onChat=chat=>{
+   if(!stopped && visitor===active)handle.onChat?.(chat);
+  };
   visitor.onRoute=next=>{
    if(stopped||visitor!==active||!proof)return;
    route=next;

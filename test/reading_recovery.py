@@ -113,7 +113,7 @@ def reading_recovery_check(browser):
     click(reader,"#cards-public")
     expect(reader.locator("#dialog-content p")).to_have_text([
         "대기자와 새로 입장한 게스트도 카드와 메모를 보고 저장할 수 있습니다. 이후 작성한 메모도 공개됩니다.",
-        "질문, 리딩 채팅, 직접 입력한 자리 이름은 참여자만 볼 수 있습니다."
+        "이후 채팅은 방 전체에 공개됩니다. 질문과 직접 입력한 자리 이름, 이전 비공개 대화는 참여자만 볼 수 있습니다."
     ])
     click(reader,"#dialog button.primary")
     expect(observer.locator("#round-caption")).to_have_text("관전 중")

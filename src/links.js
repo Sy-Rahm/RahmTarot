@@ -1,3 +1,4 @@
+import {visibleMessage} from "./engine/chat.js";
 import {admissionDenied, issuingInvite} from "./admission-text.js";
 import {openTunnel} from "./tunnel.js";
 import {fingerprint,idOK,issue,fail} from "./room/authority.mjs";
@@ -180,6 +181,19 @@ export function connections(auth,bridge,signal,dial=openTunnel){
    return route;
   }finally{c.starting=false}
  }
+ // Use the existing authenticated line for each recipient. Apply the audience
+ // check before handing any text to the transport, including on seat handover.
+ function broadcast(id,message){
+  const c=hosts.get(id);
+  if(!c || c.dead || !lookup(c.token,id))return;
+  for(const item of c.peers.values()){
+   const member=item.peer.memberId;
+   if(!member || item.closed || member===message.senderId ||
+       !c.record.room.state.room.members.some(m=>m.id===member))continue;
+   const chat=visibleMessage(message,member);
+   if(chat)item.line.send({chat});
+  }
+ }
  function current(id){
   sweep();
   return hosts.get(id)?.published||null;
@@ -196,5 +210,5 @@ export function connections(auth,bridge,signal,dial=openTunnel){
   if(c.starting)throw Error(issuingInvite);
   return openRoute(c,true);
  }
- return {invite,current,sweep,cancel(id){revoke(hosts.get(id));sweep()},close(){for(const c of hosts.values())close(c)}};
+ return {invite,current,sweep,broadcast,cancel(id){revoke(hosts.get(id));sweep()},close(){for(const c of hosts.values())close(c)}};
 }

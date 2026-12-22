@@ -49,6 +49,9 @@ export async function joinTable(id){
    restoring=null;joined=true;visitor.roomId=reply.room.id;
    history.replaceState({guestTab:crypto.randomUUID()},"",location.pathname);
    session=resilient(visitor,reply,route,pending.signal,connect,fail,notify);
+   session.onChat=chat=>{
+    if(!ended)window.dispatchEvent(new CustomEvent("rahm-chat",{detail:{id:reply.room.id,member:reply.room.me.id,chat}}));
+   };
    limitViews(session,reply.room);
    document.title=document.querySelector("title").dataset.joined;
    trackRoom(session,reply.room,route.locked);

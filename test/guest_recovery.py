@@ -38,8 +38,6 @@ def recovery_check(browser):
     full.close()
     user.reload()
     draw(2)
-    waiting=reader.locator(".chat-tab").filter(has_text="대기실")
-    waiting.click()
     events=reader.locator(".chat-event-action")
     expect(events).to_have_text(["입장","재접속"],timeout=9000)
 

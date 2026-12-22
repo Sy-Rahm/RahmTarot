@@ -2,7 +2,7 @@
 // The remote peer never supplies a route, room, role, session key or channel id.
 import {fingerprint,idOK,fail} from "./authority.mjs";
 import {removeGuestDenied} from "../admission-text.js";
-const actions=new Set(["join","view","typing","chat","queue","withdraw","board","download","leave"]);
+const actions=new Set(["join","view","typing","chat","history","queue","withdraw","board","download","leave"]);
 export function createBridge(auth){
   const channels=new Map();
   function prune(){
@@ -34,6 +34,8 @@ export function createBridge(auth){
         item.token=guest;
       }
       // Return only the guest's projection. Never pass the session token.
+      if(op==="history")return {history:result.history};
+      if(op==="chat"&&result.chat)return {chat:result.chat};
       const {room,closed,typing,offlineGuestIds,same}=result;
       if(room?.me?.isReader)fail(403,"게스트 권한을 확인해 주세요.");
       return {room,closed,typing,offlineGuestIds,same};

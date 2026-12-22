@@ -44,7 +44,7 @@ def update_check(browser):
     click(r,"#next-person")
     expect(g.locator("#memo-toggle")).to_be_visible(timeout=8500)
     expect(other.locator("#pinned")).to_contain_text("비공개",timeout=8500)
-    expect(r.locator(".chat-event")).to_have_count(0)
+    events(["입장","재접속","입장"])
     pick(r,"five-flow")
     for i in range(5):
         click(r,"#wide-draw")
@@ -85,7 +85,6 @@ def update_check(browser):
     g.keyboard.press("Escape")
     click(other,"#leave-room")
     click(other,"#dialog .primary")
-    r.locator(".chat-tab").filter(has_text="대기실").click()
     events(["입장","재접속","입장","퇴장"])
     expect(r.locator("#guest-total")).to_have_text("게스트 1/2",timeout=9500)
     # A small card's hover memo control used to swallow the click at its centre.

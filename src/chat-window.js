@@ -68,7 +68,7 @@ export function createChatWindow(notify){
       back.type="button";back.textContent="다시 붙이기";back.className="outline";
       back.onclick=()=>restore(child);head.append(title,back);
       ref=child;child.stopWatch=watchRoomWindow(win);theme();
-      const sheets=["/RahmTarot/style.css","/RahmTarot/theme.css","/RahmTarot/room-chat.css","/RahmTarot/reading-tools.css","/RahmTarot/chat-window.css"];
+      const sheets=["/RahmTarot/style.css","/RahmTarot/theme.css",document.querySelector('link[href*="/room-chat.css"]')?.href||"/RahmTarot/room-chat.css","/RahmTarot/reading-tools.css","/RahmTarot/chat-window.css"];
       let pending=sheets.length;
       for(const path of sheets){
         const sheet=doc.createElement("link");

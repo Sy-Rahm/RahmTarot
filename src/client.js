@@ -98,6 +98,16 @@ function acceptRoom(next) {
   if(room && next.revision<=room.revision)return;
   if(!next.offlineGuestIds)next.offlineGuestIds=room?.offlineGuestIds || [];
 
+  // Chat pushes are independent of dragging and card edits. A periodic
+  // snapshot can reconcile missed lines without laying out the field again.
+  if(room && next.id===room.id && next.me.id===room.me.id && next.screenRevision!=null &&
+      next.screenRevision===room.screenRevision){
+    const presence=String(room.offlineGuestIds)!==String(next.offlineGuestIds);
+    room={...room,revision:next.revision,messages:next.messages,older:next.older,offlineGuestIds:next.offlineGuestIds};
+    if(presence)renderGuestList(room);
+    renderRoomChat(room,acceptRoom,chatMemberColor);
+    return;
+  }
   const roundChanged=room?.active?.roundId!==next.active?.roundId;
   const guestLeft = !GUEST_BUILD && next.me.isReader && next.active?.pendingSave && !room?.active?.pendingSave;
   if(roundChanged)clearDownloadHistory();

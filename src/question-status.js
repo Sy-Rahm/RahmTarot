@@ -1,5 +1,5 @@
 const editable = "리딩 시작 전까지 질문을 수정할 수 있습니다.";
-const chatOnly = "카드 조작 불가 / 리딩 채팅 가능";
+const chatOnly = "카드 조작 불가 / 채팅 가능";
 
 export function leaveMessage(room) {
   if (room.active?.memberId !== room.me.id) {
@@ -8,7 +8,6 @@ export function leaveMessage(room) {
     if (queued) messages.push("방을 나가면 대기 명단에서 내 질문이 삭제됩니다.");
     if (room.readingChat) {
       messages.push("방을 나가도 나머지 참여자는 리딩을 계속할 수 있습니다.");
-      if (room.readingChat.messages.length) messages.push("이전 리딩 채팅은 사라집니다.");
     }
     return messages.join(" ") || "다시 입장하려면 유효한 초대 링크가 필요합니다.";
   }

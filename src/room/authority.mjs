@@ -11,7 +11,7 @@ export const fail = (status,message) => {throw new TableError(status,message);};
 const denied = op => fail(403,op==="remove-guest" ? removeGuestDenied : "이 작업을 실행할 권한이 없어요.");
 const gone = () => fail(404,"방이 닫혔거나 입장 권한이 만료됐어요.");
 const throttle = () => fail(429,"잠시 후 다시 시도해 주세요.");
-const ops=new Set(["view","join","gate","capacity","download","chat","leave","remove-guest","queue","withdraw","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","board","close","typing"]);
+const ops=new Set(["view","join","gate","capacity","download","chat","history","leave","remove-guest","queue","withdraw","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","board","close","typing"]);
 const readerOps=new Set(["gate","capacity","remove-guest","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","close"]);
 const idle=45*60_000;
 const life=12*3600_000;
@@ -29,7 +29,11 @@ export class Quota {
       e={n:0,until:time+period};
       this.entries.set(key,e);
     }
-    if(++e.n>n)throttle();
+    if(++e.n>n){
+      const error=new TableError(429,"잠시 후 다시 시도해 주세요.");
+      error.retryAfter=Math.max(1,e.until-time);
+      throw error;
+    }
   }
   sweep(){for(const [k,v] of this.entries)if(v.until<=this.now())this.entries.delete(k);}
 }
@@ -154,7 +158,7 @@ export class Authority {
     const rec=this.rooms.get(id);if(!rec)gone();
     if(!d||typeof d!=="object"||Array.isArray(d))fail(400,"잘못된 요청이에요.");
     guardData(d);
-    if(op!=="view"&&!idOK(d.actionId))fail(400,"요청 번호를 확인해 주세요.");
+    if(op!=="view"&&op!=="history"&&!idOK(d.actionId))fail(400,"요청 번호를 확인해 주세요.");
     if(op!=="join"&&(!tokenOK(token)||!rec.sessions.has(fingerprint(token))))gone();
     if(rec.queued>=24)throttle();
     // Gate checks, joins and revocation run in one ordered queue, including asynchronous PIN checks.
@@ -204,19 +208,25 @@ export class Authority {
       if(d.revision===v.room.revision)return {same:true,typing:v.typing,offlineGuestIds:v.room.offlineGuestIds,admission:v.room.admission};
       return v;
     }
+    if(op==="history"){
+      this.quota.take("history/"+sid,10,3000);
+      return room.history(key,d.before);
+    }
     const uid=sid+d.actionId,stamp=fingerprint(op+JSON.stringify(d));
     if(rec.recent.has(uid)){
       if(rec.recent.get(uid)!==stamp)fail(409,"이미 사용한 요청 번호예요.");
+      if(op==="chat"&&d.instant)return room.receipt(key,d.actionId);
       return this.view(rec,key);
     }
-    if(op==="chat"){this.quota.take("chat/"+sid,5,3000);this.quota.take("chatM/"+sid,35,60000);}
+    if(op==="chat"){this.quota.take("chat/"+sid,10,3000);this.quota.take("chatM/"+sid,60,60000);}
+    let result;
     if(op==="gate"){
       if(typeof d.paused!=="boolean")fail(400,"입장 설정을 확인해 주세요.");
       if(d.paused)delete rec.localInvite;
       rec.closedGate=d.paused;rec.autoUntil=0;rec.fails=[];
     }else{
       const target=op==="remove-guest"?room.state.room.members.find(m=>m.id===d.memberId):null;
-      const result=await room.run(key,op,d);
+      result=await room.run(key,op,d);
       if(op==="close"){this.destroy(rec);return {closed:true};}
       if(op==="leave"||target){
         const victim=target?.key??key;
@@ -232,6 +242,7 @@ export class Authority {
     this.operations++;
     rec.recent.set(uid,stamp);
     if(rec.recent.size>512)rec.recent.delete(rec.recent.keys().next().value);
+    if(op==="chat"&&d.instant)return result;
     return this.view(rec,key);
   }
 }

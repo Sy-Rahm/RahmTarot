@@ -1,3 +1,4 @@
+import {visibleMessage} from "./engine/chat.js";
 import {Authority} from './room/authority.mjs';
 import {createBridge} from './room/bridge.mjs';
 import {connections} from './links.js';
@@ -64,6 +65,14 @@ export async function startRoom(){
    if(lock.format!=='pin4'||!/^[\da-f]{64}$/.test(lock.hash)||!/^[\da-f-]{36}$/.test(lock.salt))throw Error();
    auth.rooms.get(id).room.state.room.lock={format:'pin4',salt:lock.salt,hash:lock.hash};
   }
+  const readerId=user.room.me.id;
+  auth.rooms.get(id).room.onMessage=message=>{
+    if(!alive)return;
+    hub.broadcast(id,message);
+    const chat=visibleMessage(message,readerId);
+    if(chat && message.senderId!==readerId)
+      window.dispatchEvent(new CustomEvent("rahm-chat",{detail:{id,member:readerId,chat}}));
+  };
   alive=true;
   const b=$('remote-invite');b.hidden=false;b.onclick=invite;
   let previousCount;
@@ -106,7 +115,7 @@ export async function dispatch(path,data){
    if(last.admission?.paused&&sharedInvite){sharedInvite=false;needsInvite=true}
    updateGate(last.admission,needsInvite);
   }
-  if(op!=='view')hub.sweep();
+  if(!['view','chat','history','typing'].includes(op))hub.sweep();
   return v;
  }catch(e){if(e.status===404&&!auth.rooms.has(m[1]))closeRoom();throw e}
 }

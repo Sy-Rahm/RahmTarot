@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from browser_fixture import guest, root, pages, clean
 from guest_recovery import recovery_check
 from room_updates import update_check
+from chat_updates import chat_check, full_chat
 from reading_recovery import reading_recovery_check
 from live_files import live_files, solo_files, concurrent_memos
 proc=subprocess.Popen(['node','test/local.mjs'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
@@ -60,9 +61,14 @@ try:
    expect(r.locator('#room-chat')).to_contain_text('테스트 전송')
    assert not r.evaluate('exposed') and not g.evaluate('exposed')
    print('게스트 입장 및 재접속, 채팅 수신, 중계 평문 확인 통과')
-   for i in range(2,9):guest(mc,url,i).locator('#queue-question').wait_for(timeout=7500)
+   room_tabs=[r,g]
+   for i in range(2,9):
+    tab=guest(mc,url,i)
+    tab.locator('#queue-question').wait_for(timeout=7500)
+    room_tabs.append(tab)
    assert ops()['guests']==8
    print('동시 8명 성공')
+   full_chat(room_tabs)
    assert ops('drain')['mode']=='drain'
    last=guest(mc,url,9);expect(last.locator(".peer-status")).to_have_text("방이 열려 있는지 확인 후 다시 시도해 주세요.",timeout=5800)
    assert ops()['guests']==8
@@ -170,6 +176,7 @@ try:
    solo_files(b)
    live_files(b)
    concurrent_memos(b)
+   chat_check(b)
    print('이전 메모, 저장창 갱신, 이미지 재시도, 참여자 입퇴장 동기화 통과')
    assert not issues,issues[:6]
    print('매크로, 방 만들기, 도감, 안내, 설치 주소 이동 성공')

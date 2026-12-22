@@ -2,7 +2,7 @@ import {removeGuestDenied,roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
 import { applyReading, arrangeDenied, newReadingBoard, readingView, readerMemoState } from "./reading.js";
-import { appendRoomMessage, appendPresence, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
+import { appendRoomMessage, appendPresence, appendBoundary, chatPage, visibleMessage, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 function maxGuests(room){return room.capacity??guestCapacity;}
 function chosenCapacity(value=guestCapacity){
@@ -37,7 +37,7 @@ function guestColors(room) {
   }
   // Preserve colors for messages created before the sender snapshot was added.
   for (const message of room.messages || []) {
-    if (!message.isReader && message.colorIndex == null) {
+    if (!message.system && !message.isReader && message.colorIndex == null) {
       const sender = room.members.find(m => m.id === message.senderId);
       if (sender) message.colorIndex = sender.colorIndex;
     }
@@ -102,7 +102,7 @@ function projectLobby(id, revision, room, key, occupancy) {
   return {
     id, name: room.name, revision, joined: true, capacity:maxGuests(room),
     me: { ...publicMember(member, isReader), canEdit },
-    members: room.members.map((m,i) => publicMember(m,i === 0)), messages: roomMessages(room),
+    members: room.members.map((m,i) => publicMember(m,i === 0)), ...chatPage(room,member.id), chatVersion:2,
     ...(chat ? { readingChat: chat } : {}),
     ...(isReader && active?.downloads ? {downloads:{...active.downloads}} : {}),
     ...(privateReading ? { privateReading:true } : {}),
@@ -191,8 +191,6 @@ function changeLobby(room, key, op, data, reclaimableId) {
       if(data.kind==="txt")saved.field=true;
       break;
     }
-    case "chat":
-      return appendRoomMessage(room, member, data);
     case "leave":
     case "remove-guest": {
       const self = op === "leave";
@@ -362,7 +360,10 @@ function changeLobby(room, key, op, data, reclaimableId) {
 }
 
 function transition(id, revision, room, key, op, data) {
-  const previousAudience = readingMembers(room).join(",");
+  const previousMembers=readingMembers(room);
+  const previousAudience=previousMembers.join(",");
+  const wasPrivate=room.active?.privateField;
+  const hadQuestion=room.active && !room.active.readerOnly && !room.active.pendingSave;
   // Retain only per-file flags for this round, never the exported files.
   // Project both sides with the same viewer, excluding chat, lock and presence.
   const snapshot = () => projectLobby(id,revision,room,room.members[0].key);
@@ -382,10 +383,12 @@ function transition(id, revision, room, key, op, data) {
     }
     if(!Object.keys(room.active.downloads).length)delete room.active.downloads;
   }
-  if (room.active && previousAudience !== readingMembers(room).join(",")) {
+  if(op==="next")appendBoundary(room,"질문 시작",room.active.privateField?readingMembers(room):null);
+  if(hadQuestion && (!room.active || room.active.pendingSave))appendBoundary(room,"질문 종료",wasPrivate?previousMembers:null);
+  if (room.active && (previousAudience !== readingMembers(room).join(",") ||
+      op==="next" || wasPrivate!==room.active.privateField)) {
     // Never grant a replacement participant access to an earlier exchange.
     room.active.chatId = crypto.randomUUID();
-    room.active.readingMessages = [];
     delete room.active.highlight;
   }
   return true;
@@ -398,6 +401,11 @@ export async function createRoom({name,nickname,password,capacity}) {
     room:{name:cleanText(name,48,"방 이름"),capacity:chosenCapacity(capacity),lock:await newLock(password),
       members:[reader],lastAdmissionAt:reader.admittedAt,queue:[],active:null,recent:[]}
   };
+}
+
+// The transcript is append-only. Share the immutable pages across board revisions.
+function cloneRoom({chatPages,messages,...other}) {
+  return {...structuredClone(other),...(chatPages?{chatPages}:{}),...(messages?{messages}:{})};
 }
 
 // One writer per room. The key is selected by the connection, never by an action.
@@ -423,9 +431,28 @@ export class Room {
     if(this.state.closed) return {closed:true};
     const view=projectLobby(id,revision,room,key);
     if(!view.joined)return {room:view};
+    view.screenRevision=this.state.screenRevision ?? revision;
     view.offlineGuestIds=room.members.slice(1).filter(m=>!this.online.has(m.key)).map(m=>m.id);
     const active=[...this.typing.values()].filter(([,until])=>until>Date.now());
     return structuredClone({room:view,typing:typingMembers(view,JSON.stringify(active))});
+  }
+  history(key,before) {
+    if(this.state.closed)fail(404,"이미 종료한 방이에요.");
+    const member=memberWithKey(this.state.room,key);
+    if(!member)fail(403,"방에 입장해 주세요.");
+    if(!Number.isSafeInteger(before) || before<1)fail(400,"대화 기록을 확인해 주세요.");
+    return {history:chatPage(this.state.room,member.id,before)};
+  }
+  receipt(key,actionId) {
+    const room=this.state.room,me=memberWithKey(room,key);
+    if(!me)fail(403,"방에 입장해 주세요.");
+    const match=m=>m.senderId===me.id && m.id===actionId && !m.system;
+    let entry=room.messages?.find(match);
+    const pages=room.chatPages||[];
+    for(let i=pages.length-1;!entry&&i>=0;i--)entry=pages[i].find(match);
+    const chat=visibleMessage(entry,me.id);
+    if(!chat)fail(409,"전송 기록을 확인해 주세요.");
+    return {chat};
   }
   run(key,op,data) {
     const task=this.pending.then(()=>this.commit(key,op,data));
@@ -456,14 +483,13 @@ export class Room {
       const {room:before,id,revision}=this.state;
       const member=memberWithKey(before,key);
       if(!member)return;
-      const room=structuredClone(before);
+      const room=cloneRoom(before);
       if(room.active?.memberId===member.id)room.active.departedNickname=member.nickname;
       room.members=room.members.filter(m=>m.id!==member.id);
       appendPresence(room,member,"퇴장");
       room.queue=room.queue.filter(q=>q.memberId!==member.id);
       if(readingMembers(before).includes(member.id)){
         room.active.chatId=crypto.randomUUID();
-        room.active.readingMessages=[];
         delete room.active.highlight;
       }
       const next={id,revision:revision+1,room};
@@ -494,7 +520,18 @@ export class Room {
       return {ok:true};
     }
     const ticket=key+"/"+data.actionId;
-    if(before.recent.includes(ticket))return this.snapshot(key);
+    if(before.recent.includes(ticket))return op==="chat"&&data.instant ? this.receipt(key,data.actionId) : this.snapshot(key);
+    if(op==="chat"){
+      const room={...before};
+      appendRoomMessage(room,actor,data);
+      room.recent=[...before.recent.slice(-127),ticket];
+      const next={id,revision:revision+1,screenRevision:this.state.screenRevision??revision,room};
+      this.persist(next);this.state=next;
+      this.typing.delete(actor.id+(data.threadId?"/"+data.threadId:""));
+      const message=room.messages.at(-1);
+      this.onMessage?.(message);
+      return data.instant ? {chat:visibleMessage(message,actor.id)} : this.snapshot(key);
+    }
     if(op==="close"){
       if(key!==this.reader)fail(403,"리더만 방을 종료할 수 있어요.");
       const active=before.active;
@@ -507,13 +544,14 @@ export class Room {
       return {closed:true};
     }
     if(!actor)await verifyLock(before.lock,data.password);
-    const room=structuredClone(before);
+    const room=cloneRoom(before);
     if(transition(id,revision,room,key,op,data)){
       room.recent=[...room.recent.slice(-127),ticket];
       const next={id, revision:revision+1,room};
       this.persist(next);
       this.state=next;
-      if(["next","finish","remove-guest","leave"].includes(op))this.typing.clear();
+      if(["next","finish","remove-guest","leave","visibility"].includes(op) ||
+          before.active?.chatId!==room.active?.chatId)this.typing.clear();
     }
     return this.snapshot(key);
   }

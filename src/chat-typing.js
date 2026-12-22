@@ -1,41 +1,41 @@
 import { dispatch } from "#transport";
 import { actionId, roomApi } from "./profile.js";
 
-// Only send transitions and occasional renewals, never the draft or keystrokes.
+// Short messages often finish before the typing indicator would appear.
+// Suppress those round trips and let a successful send clear the indicator.
 export function trackTyping(roomId, input, scope = () => ({})) {
-  const url = roomApi(roomId) + "/typing";
-  const tabId = actionId();
-  let sequence = 0, lastSent = 0, idleTimer;
+  const url=roomApi(roomId)+"/typing",tabId=actionId();
+  let sequence=0, last=-Infinity, idle, start, active=false;
   function signal(typing) {
+    active=typing;
+    last=performance.now();
     dispatch(url,{actionId:actionId(),tabId,sequence:++sequence,typing,...scope()}).catch(()=>{});
   }
   function cancel() {
-    clearTimeout(idleTimer);
-    idleTimer = undefined;
+    clearTimeout(idle);clearTimeout(start);
+    start=undefined;active=false;
   }
   function stop() {
-    if (idleTimer === undefined) return;
+    if(active)signal(false);
     cancel();
-    signal(false);
   }
   function update() {
-    if (!input.value.trim() || (input.ownerDocument||document).hidden) return stop();
-    const now = performance.now();
-    if (idleTimer === undefined || now - lastSent >= 1800) {
-      signal(true);
-      lastSent = now;
+    if(!input.value.trim() || input.ownerDocument.hidden)return stop();
+    if(start===undefined){
+      start=setTimeout(()=>{
+        start=undefined;
+        if(input.value.trim()&&!input.ownerDocument.hidden)signal(true);
+      },Math.max(360,last+2700-performance.now()));
     }
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(stop, 2600);
+    clearTimeout(idle);idle=setTimeout(stop,2600);
   }
-  const visibility = () => { if ((input.ownerDocument||document).hidden) stop(); };
-  const controller = new AbortController();
-  const options = {signal:controller.signal};
-  input.addEventListener("input", update, options);
-  input.addEventListener("blur", stop, options);
-  document.addEventListener("visibilitychange", visibility, options);
-  window.addEventListener("pagehide", stop, options);
-  return { stop, cancel, dispose() { stop(); controller.abort(); } };
+  const visibility=()=>{if(input.ownerDocument.hidden)stop()};
+  const controller=new AbortController(),options={signal:controller.signal};
+  input.addEventListener("input",update,options);
+  input.addEventListener("blur",stop,options);
+  document.addEventListener("visibilitychange",visibility,options);
+  window.addEventListener("pagehide",stop,options);
+  return {stop,cancel,dispose(){stop();controller.abort()}};
 }
 
 export function typingLabel(names) {

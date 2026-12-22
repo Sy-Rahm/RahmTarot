@@ -1,6 +1,6 @@
 // Published RahmTarot glossary, historical layouts and release records. Keep newest first.
 export const glossary = [
-  {"name":"방과 리딩","entries":[["리더","Reader","질문에 맞춰 카드와 배열의 의미를 해석하는 사람."],["게스트","Guest","초대 링크로 방에 들어와 질문을 올리고 리딩에 참여하는 사람."],["방과 로비","Room / Lobby","로비에서 방을 만들거나 열어 둔 방을 확인한다. 방에 입장한 사람은 대기실 채팅에 참여할 수 있다."],["리딩","Reading","하나의 질문을 두고 카드를 뽑아 의미를 해석하는 과정."],["리딩 대기","Waiting for a Reading","방에서 첫 리딩이나 다음 리딩이 시작되기를 기다리는 상태."],["질문 접수","Question Received","게스트의 질문이 등록되어 리더에게 표시된 상태."]]},
+  {"name":"방과 리딩","entries":[["리더","Reader","질문에 맞춰 카드와 배열의 의미를 해석하는 사람."],["게스트","Guest","초대 링크로 방에 들어와 질문을 올리고 리딩에 참여하는 사람."],["방과 로비","Room / Lobby","로비에서 방을 만들거나 열어 둔 방을 확인한다. 방에 입장하면 채팅을 할 수 있다."],["리딩","Reading","하나의 질문을 두고 카드를 뽑아 의미를 해석하는 과정."],["리딩 대기","Waiting for a Reading","방에서 첫 리딩이나 다음 리딩이 시작되기를 기다리는 상태."],["질문 접수","Question Received","게스트의 질문이 등록되어 리더에게 표시된 상태."]]},
   {"name":"카드 뽑기와 배치","entries":[["덱","Deck","타로 카드 한 벌."],["셔플","Shuffle","덱에 남은 카드를 섞는 동작."],["필드","Field","리더와 게스트가 카드를 펼쳐 놓고 함께 보는 화면."],["스프레드","Spread","카드를 놓는 위치와 각 자리의 의미를 정한 배열."],["자유 배열","Free Layout","리더가 질문에 맞춰 카드의 위치와 의미를 정하는 배치 방식."],["자리(슬롯)","Position / Slot","스프레드에서 카드 한 장이 놓이는 위치."],["자리 번호","Position Number","스프레드 안에서 각 자리를 구분하는 번호."],["뽑은 순서","Draw Order","덱에서 카드를 한 장씩 고른 순서."],["보조 카드","Clarifier","이미 뽑은 카드의 의미를 더 살펴보기 위해 추가로 뽑는 카드."],["정방향(업라이트)","Upright","리더가 보는 방향에서 카드 그림이 똑바로 놓인 상태."],["역방향(리버스)","Reversed","리더가 보는 방향에서 카드 그림의 위아래가 뒤집혀 놓인 상태."]]},
   {"name":"메모와 해석","entries":[["키워드","Keyword","카드의 의미를 짧은 단어나 구절로 나타낸 것."],["카드 메모","Card Note","리더가 카드의 키워드를 현재 질문에 맞춰 해석한 기록."],["자리 메모","Position Note","‘현재’나 ‘조언’처럼 정해진 자리에 남기는 풀이. 카드를 옮겨도 자리 메모는 그 자리에 남는다."],["상징","Symbol","카드 그림에서 의미를 담고 있는 인물, 사물, 색, 동작 등의 요소."],["카드 조합","Card Combination","서로의 의미를 연결해 읽는 두 장 이상의 카드."],["종합 해석","Overall Interpretation","각 자리의 해석을 모아 질문 전체에 대해 정리한 답."],["대표 카드","Significator","리딩에서 특정 인물이나 질문의 주제를 나타내도록 정한 카드."]]},
   {"name":"카드 분류","entries":[["아르카나","Arcana","타로 카드를 메이저와 마이너로 나눌 때 쓰는 분류 명칭."],["메이저 아르카나(메이저 카드)","Major Arcana","유니버셜 웨이트 덱에서 0번 바보부터 21번 세계까지의 카드 22장."],["마이너 아르카나(마이너 카드)","Minor Arcana","네 수트에 각각 14장씩 속하는 카드 56장."],["수트","Suit","마이너 카드를 그림 속 상징에 따라 나누는 네 가지 분류."],["완드","Wands","지팡이를 상징으로 쓰는 수트."],["컵","Cups","잔을 상징으로 쓰는 수트."],["소드","Swords","검을 상징으로 쓰는 수트."],["펜타클","Pentacles","오각별이 새겨진 원반을 상징으로 쓰는 수트."],["숫자 카드","Number Cards","각 수트에서 에이스부터 10까지에 해당하는 카드."],["에이스","Ace","각 수트에서 숫자 1에 해당하는 카드."],["궁정 카드(코트 카드)","Court Cards","각 수트의 인물 카드 네 장을 가리키는 말. 페이지(Page, 시종), 나이트(Knight, 기사), 퀸(Queen, 여왕), 킹(King, 왕)"]]},
@@ -46,6 +46,23 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.2.0",
+  "date": "2026-12-22",
+  "title": "채팅 통합 및 전송 속도 개선",
+  "sections": {
+    "변경 사항": [
+      "대기실과 리딩 채팅 통합",
+      "질문 종료 후에도 방을 닫기 전까지 대화 유지",
+      "비공개 채팅은 메시지를 보낼 당시의 참여자만 열람 가능"
+    ],
+    "수정 사항": [
+      "전송한 메시지가 늦게 표시되는 현상 수정",
+      "메시지를 연달아 보낼 때 전송이 멈추는 현상 수정"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.1.0",
   "date": "2026-12-22",
   "title": "자유 배열 및 스프레드 저장",
@@ -60,7 +77,7 @@ export const currentRelease = {
   }
 };
 
-export const previousRelease = {
+const roomRelease = {
   "version": "2.0.4",
   "date": "2026-12-22",
   "title": "방 관리 및 리딩 필드 개선",
@@ -144,4 +161,4 @@ const webRelease = {
   }
 };
 
-export const releases = [currentRelease, previousRelease, returnRelease, displayRelease, reconnectRelease, webRelease];
+export const releases = [currentRelease, previousRelease, roomRelease, returnRelease, displayRelease, reconnectRelease, webRelease];

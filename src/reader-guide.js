@@ -43,7 +43,7 @@ export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,r
     const scope=el("select"),area=el("textarea"),row=el("div"),feedback=el("p");
     const intro=el("p",config ? "이 브라우저에서 ‘"+nickname+"’ 이름으로 저장됩니다. 배열별 안내문을 공통 안내문보다 먼저 불러옵니다." :
       "[받는 사람] "+room.members.filter(m=>!m.isReader && room.readingChat.members.includes(m.id)).map(m=>m.nickname).join(", "));
-    const cancel=el("button","취소"),save=el("button","안내문 저장"),send=el("button","리딩 채팅에 보내기");
+    const cancel=el("button","취소"),save=el("button","안내문 저장"),send=el("button","참여자에게만 보내기");
     const form=el("div");
     form.className="guide-editor";
     row.className="modal-actions";
@@ -94,7 +94,7 @@ export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,r
         const result=await request(roomApi(room.id)+"/chat",previous);
         acceptRoom(result.room);
         if(form.isConnected && dialog.open)dialog.close();
-        notify("리딩 채팅에 안내문을 보냈어요.");
+        notify("참여자에게 안내문을 보냈습니다.");
       } catch(error) {
         if(error.room)acceptRoom(error.room);
         feedback.textContent=error.message;

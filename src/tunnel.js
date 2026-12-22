@@ -5,6 +5,9 @@ const failed=()=>Error("중계 서버에 연결하지 못했어요. 잠시 후 �
 export async function openTunnel(key,seats,onEvent,onExit,resumeKey){
 
  const own=await identity(),peers=new Map();
+ // Keep space for the eight guests' regular requests under the existing relay
+ // limits. A deferred push is included in the next authorized room view.
+ let credits=120,refill=Date.now();
  const socket=new WebSocket(RELAY_BASE+"/room");
  const ready={};ready.promise=new Promise((resolve,reject)=>Object.assign(ready,{resolve,reject}));
  const timer=setTimeout(()=>{ready.reject(failed());close()},7000);
@@ -41,9 +44,16 @@ export async function openTunnel(key,seats,onEvent,onExit,resumeKey){
    return drop(peer);
   }
   const p=peers.get(peer);if(!p?.auth)return;
+  if(data?.chat&&!data.seq){
+   const now=Date.now();
+   credits=Math.min(120,credits+Math.max(0,now-refill)*.003);refill=now;
+   if(credits<1||p.buffer>=5||p.deferred){p.deferred=true;return}
+   credits--;
+  }
+  if(data?.state?.room)p.deferred=false;
   if(++p.buffer>10)return drop(peer);
   p.out=p.out.then(async()=>{
-   const frame=await p.codec.seal(p.compact(data));
+   const frame=await p.codec.seal(p.compact(data,p.chatDelta));
    if(peers.get(peer)===p)emit({op:"data",peer,body:frame});
   }).catch(()=>drop(peer)).finally(()=>p.buffer--);
  }
@@ -61,6 +71,7 @@ export async function openTunnel(key,seats,onEvent,onExit,resumeKey){
    return;
   }
   const data=await p.codec.open(body);
+  if(data?.op==="view"&&data.data?.chatVersion===2)p.chatDelta=true;
   if(peers.get(peer)===p)onEvent({event:"message",peer,data});
  }
  socket.onopen=()=>{

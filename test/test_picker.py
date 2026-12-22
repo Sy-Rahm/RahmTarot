@@ -123,6 +123,7 @@ with sync_playwright() as pw:
  assert guide.evaluate('document.documentElement.scrollWidth<=innerWidth')
  menu.select_option('patches')
  expect(guide.locator('.hb-content h2')).to_have_text([
+  '람타로 2.2.0 채팅 통합 및 전송 속도 개선',
   '람타로 2.1.0 자유 배열 및 스프레드 저장',
   '람타로 2.0.4 방 관리 및 리딩 필드 개선',
   '람타로 2.0.3 카드 반환 및 메모 저장 오류 수정',

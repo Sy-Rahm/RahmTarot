@@ -9,7 +9,7 @@ export function limitViews(visitor,initial,now=Date.now){
   const start=generation;
   if(read&&last&&lastRead&&now()-lastChange>20000&&now()-lastRead<3500)return {same:true,room:last};
   let out;
-  try{out=await run(op,read&&last?{revision:last.revision}:data)}
+  try{out=await run(op,read&&last?{revision:last.revision,...(last.chatVersion===2?{chatVersion:2}:{})}:data)}
   catch(e){lastRead=0;throw e}
   if(read&&start===generation)lastRead=now();
   if(out.room&&(!last||out.room.revision>last.revision)){
