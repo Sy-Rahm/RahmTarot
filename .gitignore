@@ -37,3 +37,7 @@ screenshots/
 Thumbs.db
 .vscode/
 .idea/
+__pycache__/
+*.pyc
+test/*.png
+RahmTarot-Major.html

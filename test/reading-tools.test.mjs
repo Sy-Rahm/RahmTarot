@@ -1,13 +1,13 @@
-import {bindRoom} from "../public/transport.js";
-import { loadMacros,saveMacros,expandMacro,showMacros } from "../public/macros.js";
-import { memoGroups } from "../public/memo-panel.js";
-import { weekFit } from "../public/card-layout.js";
-import { clearDownloadHistory,addSaveWarning,refreshSaveWarning } from "../public/download-history.js";
+import {bindRoom,dispatch} from "../src/guest/transport.js";
+import { loadMacros,saveMacros,expandMacro,showMacros } from "../src/macros.js";
+import { memoGroups } from "../src/memo-panel.js";
+import { weekFit } from "../src/card-layout.js";
+import { clearDownloadHistory,addSaveWarning,refreshSaveWarning } from "../src/download-history.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { savedGuide,saveGuide,suggestedGuide } from "../public/reader-guide.js";
-import { preferences,toggleFavorite,rememberSpread,rankSpreads } from "../public/spread-preferences.js";
-import { markDownload,missingDownloads } from "../public/download-history.js";
+import { savedGuide,saveGuide,suggestedGuide } from "../src/reader-guide.js";
+import { preferences,toggleFavorite,rememberSpread,rankSpreads } from "../src/spread-preferences.js";
+import { markDownload,missingDownloads } from "../src/download-history.js";
 
 function storage(t){
   const prev=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
@@ -66,8 +66,8 @@ test("only downloaded and unchanged file contents count; field reset preserves q
   room.me.isReader=false;assert.deepEqual(missingDownloads(room),[]);
 });
 
-import { setupReaderGuide } from "../public/reader-guide.js";
-import { setupHighlight } from "../public/pointing.js";
+import { setupReaderGuide } from "../src/reader-guide.js";
+import { setupHighlight } from "../src/pointing.js";
 
 function mockGlobals(t,props){
   for(const [key,value] of Object.entries(props)){
@@ -90,7 +90,7 @@ test("previewing and saving never sends a guide; only a matching reading thread 
   });
   bindRoom(room.id,{request:async(op,data)=>{assert.equal(op,"chat");calls.push(data);return {room};}});
   let preview;
-  setupReaderGuide({current:()=>room,modal:(title,form)=>{preview=form;},acceptRoom:()=>{},notify:()=>{}});
+  setupReaderGuide({request:dispatch,current:()=>room,modal:(title,form)=>{preview=form;},acceptRoom:()=>{},notify:()=>{}});
   const open=()=>root.click({target:{closest:()=>true}});
   open();
   const [intro,,area,,actions]=preview.children;
@@ -111,7 +111,7 @@ test("reader highlight coalesces rapid clicks and ignores guest selections",asyn
     requests.push([op,data]);
     return new Promise(resolve=>pending.push(()=>resolve({room:{...room,highlight:data.number}})));
   }});
-  const select=setupHighlight({current:()=>room,acceptRoom:next=>Object.assign(room,next),notify:assert.fail});
+  const select=setupHighlight({request:dispatch,current:()=>room,acceptRoom:next=>Object.assign(room,next),notify:assert.fail});
   const first=select(1);
   select(2);select(3);
   assert.equal(requests.length,1);

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta name="referrer" content="no-referrer">{{policy}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>이용 안내 · 람타로 정식 버전 {{version}}</title>
+  <script src="/RahmTarot/theme.js"></script>
+  <link rel="icon" href="/RahmTarot/art/mark.png">
+  <link rel="stylesheet" href="/RahmTarot/style.css">
+  <link rel="stylesheet" href="/RahmTarot/theme.css">
+  <link rel="stylesheet" href="/RahmTarot/site.css">
+  <link rel="stylesheet" href="/RahmTarot/handbook.css">
+  <script type="module" {{entry}}></script>
+</head>
+<body class="site guide-page">
+  <header class="mast site-mast">
+    <div class="wrap bar">
+      <a class="brand" href="/RahmTarot/" aria-label="람타로 메인 로비"><img src="/RahmTarot/art/mark.png" alt=""><strong>람타로 <span lang="en">RahmTarot</span></strong></a>
+      <nav aria-label="주 메뉴">
+        <a href="/RahmTarot/" data-section="home">메인 로비</a>
+        <a href="/RahmTarot/atlas.html" data-section="atlas">카드 도감</a>
+        <a href="/RahmTarot/guide.html#spreads" data-section="spreads">스프레드 도감</a>
+        <a href="/RahmTarot/guide.html#start" data-section="guide">이용 안내</a>
+      </nav>
+      <button type="button" id="theme-button" class="bare theme-trigger" aria-haspopup="dialog" aria-controls="theme-settings"><span class="theme-symbol" aria-hidden="true"></span>테마 설정</button>
+    </div>
+  </header>
+  <main class="wrap" id="handbook"></main>
+  <footer class="site-foot wrap">
+    <a class="version-link" href="/RahmTarot/guide.html#patches">람타로 정식 버전 {{version}} · 패치노트</a>
+    <span>카드 원화 · <span lang="en">Pamela Colman Smith, 1909</span></span>
+  </footer>
+</body>
+</html>

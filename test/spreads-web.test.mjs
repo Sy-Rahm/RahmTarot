@@ -1,11 +1,12 @@
+import {cardArt} from "../src/paths.js";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {applyReading, newReadingBoard, readingView} from '../public/engine/reading.js';
-import {layouts} from '../public/layouts.js';
-import {findLayouts} from '../public/catalogue.js';
-import {matchesName} from '../public/spread-search.js';
-import {fittingWidth,paintOrder,sideways} from '../public/card-layout.js';
-import {exportReading} from '../public/export-reading.js';
+import {applyReading, newReadingBoard, readingView} from '../src/engine/reading.js';
+import {layouts} from '../src/layouts.js';
+import {findLayouts} from '../src/catalogue.js';
+import {matchesName} from '../src/spread-search.js';
+import {fittingWidth,paintOrder,sideways} from '../src/card-layout.js';
+import {exportReading} from '../src/export-reading.js';
 
 const reader={isReader:true,actor:{id:'r',nickname:'리더'},guests:[]};
 const show=b=>readingView('qa',1,b);
@@ -23,7 +24,7 @@ function boardFor(spread,n=0){
 test('guide and room can find every displayed slot and both horseshoes',()=>{
   const menu=show(newReadingBoard()).spreads;
   const search=q=>menu.filter(s=>matchesName(s,q)).map(s=>s.id).sort();
-  assert.equal(menu.length,52);
+  assert.equal(menu.length,55);
   for(const s of layouts) for(const [label] of s.slots){
     const ids=search(label);
     assert(ids.includes(s.id),s.name+'/'+label);
@@ -150,12 +151,12 @@ test('PNG uses crossing position, draw layer and reversal independently',async t
   const [a,c]=b.cards;b.cards.reverse();
   const files=await exportReading({active:{question:'test',roundId:'test'},reader:reader.actor},b,
     ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,padY:0,h:500}));
-  assert.deepEqual(ops,[a.image,Math.PI/2,Math.PI,c.image]);
+  assert.deepEqual(ops,[cardArt(a.image),Math.PI/2,Math.PI,cardArt(c.image)]);
   assert.equal(files.length,2);
   ops.length=0;
   a.turn=270;c.turn=90;
   const [,notes]=await exportReading({active:{question:'test',roundId:'test'},reader:reader.actor},b,
     ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,padY:0,h:500}));
-  assert.deepEqual(ops,[Math.PI*1.5,a.image,Math.PI,Math.PI,c.image]);
+  assert.deepEqual(ops,[Math.PI*1.5,cardArt(a.image),Math.PI,Math.PI,cardArt(c.image)]);
   assert.match(await notes.blob.text(),/배치 회전 · 시계 방향 270°/);
 });

@@ -128,7 +128,7 @@ body.online-room .board[data-spread="year"]{
   inset:0 auto 0 0;
   width:var(--card-width);
   box-sizing:border-box;
-  background:#34313d url("/art/card-back.webp") center/100% 100% no-repeat;
+  background:#34313d url("/RahmTarot/art/card-back.webp") center/100% 100% no-repeat;
   border:1px solid #918e90;
   border-radius:clamp(4px,.5vw,7px);
   box-shadow:-2px 3px 5px rgb(0 0 0 / 25%);

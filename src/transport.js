@@ -1,0 +1,99 @@
+import {Authority} from './room/authority.mjs';
+import {createBridge} from './room/bridge.mjs';
+import {connections} from './links.js';
+import {updateGate} from './gate.js';
+import {panel,dismiss} from './dialog.js';
+import {siteRoot} from "./paths.js";
+export {siteRoot, cardArt, tableRoot} from "./paths.js";
+const auth=new Authority(),bridge=createBridge(auth),net=auth.network('leader'),hub=connections(auth,bridge,notice);
+let user=null,last=null,alive=false,tick,busy=false,channel,dialogId=0;
+const $=id=>document.getElementById(id);
+function notice(text){
+ const el=$('joined-notice');if(!el)return;
+ el.textContent=text;el.hidden=false;clearTimeout(el.fade);el.fade=setTimeout(()=>el.hidden=true,6000);
+}
+function closeRoom(){
+ if(!alive)return;alive=false;clearInterval(tick);if(channel){channel.postMessage({remove:user.room.id});channel.close()}hub.close();bridge.clear();auth.clear();
+}
+function exitDialog(){dialogId++;dismiss()}
+function showInvite(c){
+ if(!c?.link)return;
+ const d=panel('게스트 초대',exitDialog);
+ const exp=new Date(c.until).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+ d.note(exp+'까지 입장할 수 있어요. 게스트에게 이 링크를 보내세요.');
+ const box=d.field("초대 링크","area",512);box.readOnly=true;box.value=c.link;box.onclick=()=>box.select();
+ d.action('초대 취소',()=>{hub.cancel(c.id);exitDialog();notice("초대를 취소했어요. 이미 입장한 게스트는 그대로 남아요.")});
+ const copy=d.action('링크 복사',async()=>{
+  if(c!==hub.current(c.id)){exitDialog();notice('초대가 만료됐어요. 새 링크를 만들어 주세요.');return}
+  try{await navigator.clipboard.writeText(box.value);copy.textContent='복사했어요'}
+  catch{box.focus();box.select();d.status.textContent='선택된 링크를 복사하세요.'}
+ },true);
+ if(c.tunnel.info.stage==='warn')d.note('오늘 중계 사용량이 70%를 넘었어요.',true);
+}
+async function invite(){
+ if(busy||!alive)return;
+ const id=user.room.id;
+ const existing=hub.current(id);if(existing){showInvite(existing);return}
+ if(last?.admission?.paused){panel('게스트 초대',exitDialog).note('먼저 방 관리에서 새 입장을 허용해 주세요.');return}
+ const seq=++dialogId;
+ const d=panel("게스트 초대",exitDialog);
+ d.status.textContent='초대 링크를 만드는 중…';busy=true;
+ try{
+  const c=await hub.invite(user.token,id);
+  if(seq===dialogId&&alive)showInvite(c);else if(alive)hub.cancel(id);
+ }catch(e){if(seq===dialogId){d.status.textContent=e.message||'초대 링크를 만들 수 없어요.'; d.action('다시 시도',invite,true)}}
+ finally{busy=false}
+}
+export async function startRoom(){
+ let payload;
+ try{
+  payload=JSON.parse(sessionStorage.getItem('rt.web.pending')||'null');
+  sessionStorage.removeItem('rt.web.pending');
+  if(!payload||payload.expires<Date.now()||payload.expires>Date.now()+61000)return;
+  const {name,nickname,capacity,lock}=payload;
+  const owner=auth.claim(auth.mint());
+  user=await auth.create(owner.token,{name,nickname,capacity,actionId:crypto.randomUUID()},net);
+  const id=user.room.id;
+  if(lock){
+   if(lock.format!=='pin4'||!/^[\da-f]{64}$/.test(lock.hash)||!/^[\da-f-]{36}$/.test(lock.salt))throw Error();
+   auth.rooms.get(id).room.state.room.lock={format:'pin4',salt:lock.salt,hash:lock.hash};
+  }
+  alive=true;
+  const b=$('remote-invite');b.hidden=false;b.onclick=invite;
+  tick=setInterval(()=>{auth.sweep();hub.sweep();bridge.prune();},2000);
+  window.addEventListener('pagehide',closeRoom);
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!alive)location.replace(siteRoot)});
+  window.addEventListener('beforeunload',e=>{if(alive){e.preventDefault();e.returnValue=true}});
+  if(typeof BroadcastChannel==='function'){
+   try{channel=new BroadcastChannel("rahm.guests.open.v3");
+    channel.onmessage=({data})=>{
+     if(data?.list&&alive)channel.postMessage({tab:{uid:id,reader:true,name:lock?"비밀방":name,capacity,count:Math.max(0,(auth.rooms.get(id)?.room.online.size||1)-1)}});
+     if(data?.focus===id){
+      window.focus();
+      if(!document.hasFocus()&&!document.title.startsWith("● ")){
+       const original=document.title;document.title="● "+original;
+       window.addEventListener('focus',()=>{document.title=original},{once:true});
+      }
+     }
+    };
+   }catch{}
+  }
+  return id;
+ }catch{closeRoom()}
+}
+export async function dispatch(path,data){
+ const m=/^room\/([a-f0-9-]{36})(?:\/([a-z-]+))?$/.exec(path);
+ if(!alive||!m||m[1]!==user.room.id)throw Object.assign(Error('방이 닫혔어요.'),{status:404});
+ const op=m[2]||'view';
+ try{
+  let v=await auth.run(m[1],op,user.token,data??{revision:last?.revision},net);
+  if(v.closed){closeRoom();return v}
+  if(v.same&&last)v={room:{...last,offlineGuestIds:v.offlineGuestIds,admission:v.admission},typing:v.typing};
+  if(v.room?.joined&&(!last||last.revision<=v.room.revision)){
+   if(last&&v.room.guestCount>last.guestCount)notice("게스트가 입장했어요.");
+   last=v.room;updateGate(last.admission)
+  }
+  if(op!=='view')hub.sweep();
+  return v;
+ }catch(e){if(e.status===404)closeRoom();throw e}
+}

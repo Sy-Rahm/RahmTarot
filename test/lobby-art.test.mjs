@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { atlasCards } from "../public/atlas-data.js";
-import { mountArtwork, pickArtwork } from "../public/lobby-art.js";
+import { atlasCards } from "../src/atlas-data.js";
+import { mountArtwork, pickArtwork } from "../src/lobby-art.js";
 
-const file = name => readFileSync(new URL("../public/" + name, import.meta.url), "utf8");
+const file = name => readFileSync(new URL(name.endsWith(".html")?"../dist/"+(name==="table.html"?"reader.html":name):"../public/"+name, import.meta.url), "utf8");
 
 test("lobby artwork covers the full catalogue, excluding repeats within and between draws", () => {
   const ids = atlasCards.map(card => card.id);
@@ -45,8 +45,8 @@ test("gallery swaps five matching links together, handles refresh and ignores do
   const check = () => {
     assert.equal(fan.links.length, 5);
     for (const link of fan.links) {
-      const card = atlasCards.find(c => "/atlas.html#" + c.id === link.href);
-      assert.equal(link.image.src, "/cards/" + card.id + ".webp");
+      const card = atlasCards.find(c => "/RahmTarot/atlas.html#" + c.id === link.href);
+      assert.equal(link.image.src, "/RahmTarot/cards/" + card.id + ".webp");
       assert.equal(link.image.alt, card.name);
     }
     return fan.links.map(link => link.href);
@@ -67,7 +67,7 @@ test("gallery swaps five matching links together, handles refresh and ignores do
   assert.equal(button.hasAttribute("aria-disabled"), false);
   const emptyFan = element();
   await mountArtwork(emptyFan, button);
-  assert.equal(emptyFan.links[0].href, "/atlas.html");
+  assert.equal(emptyFan.links[0].href, "/RahmTarot/atlas.html");
   fail = false;
   await button.click();
   assert.equal(emptyFan.links.length, 5);
@@ -80,17 +80,17 @@ test("atlas uses divisors of 78 at each breakpoint, without a second auto-fill o
   assert.doesNotMatch(file("site.css"), /\.atlas-grid\s*\{[^}]*grid-template-columns/);
 });
 
-test("lobby shortcuts have distinct destinations and each shared footer has the private build version", () => {
+test("lobby shortcuts have distinct destinations and each shared footer has the published web version", () => {
   const home = file("index.html");
-  assert.match(home, /src="\/lobby-art.js"/);
+  assert.match(home, /src="\/RahmTarot\/web-index-[a-f0-9]{12}\.js"/);
   for (const hash of ["start", "reader", "guest", "glossary", "spreads", "art"]) {
-    assert.equal(home.split('href="/guide.html#' + hash + '"').length, 2, hash);
+    assert.equal(home.split('href="/RahmTarot/guide.html#' + hash + '"').length, 2, hash);
   }
   for (const page of ["index", "atlas", "guide"]) {
     const footer = file(page + ".html").split("<footer")[1].split("</footer>")[0];
     assert.doesNotMatch(footer, /<nav/);
-    assert.doesNotMatch(footer, /#patches/);
-    assert.match(footer, /1\.4\.0-alpha\.1/);
+    assert.match(footer, /#patches/);
+    assert.match(footer, /2\.0\.0/);
   }
-  assert.doesNotMatch(file("guide.js"), /"patches","versions","design"/);
+  assert.doesNotMatch(readFileSync(new URL("../src/guide.js",import.meta.url),"utf8"), /"patches","versions","design"/);
 });

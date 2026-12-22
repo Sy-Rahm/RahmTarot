@@ -1,0 +1,76 @@
+import {limitViews} from "../relay/views.js";
+import {trackRoom} from "./rooms.js";
+import {bindRoom,siteRoot} from "./transport.js";
+import {panel,dismiss} from "../dialog.js";
+import {Visitor} from "../room/rpc.js";
+import {parseLink} from "../guest-link.js";
+import {resilient} from "./reconnect.js";
+import {connect} from "../guest-io.js";
+export const getRoomId = () => crypto.randomUUID();
+let fragment=location.hash.slice(1);
+if(location.hash)history.replaceState(null,"",location.pathname);
+let pending,joined=false,ended=false;
+function disconnect(){ended=true;pending?.abort();fragment=""}
+function exit(){disconnect();location.replace(siteRoot)}
+function fail(reason){
+ disconnect();
+ const d=panel("게스트 입장",exit,"닫기");
+ d.note(reason,true);d.action("로비로",exit,true);
+}
+window.addEventListener("pagehide",disconnect);
+window.addEventListener("pageshow",e=>{if(e.persisted)exit()});
+export async function joinTable(id){
+ return new Promise(resolve=>{
+  if(!fragment){fail("리더가 보낸 초대 링크로 들어와 주세요.");return}
+  let invite;
+  try{invite=parseLink(fragment)}catch(e){fail(e.message);return}
+  fragment="";
+  const d=panel(invite.locked?"비밀방 입장":"공개방 입장",exit,"취소");
+  if(invite.locked)d.body.closest("dialog").querySelector("h2").classList.add("lock-title");
+  const nick=d.field("닉네임","text",22);
+  try{nick.value=localStorage.getItem("tarot.nickname")||""}catch{}
+  nick.placeholder="이 방에서 사용할 이름";
+  const pin=invite.locked?d.field("비밀번호","password",4):null;
+  if(pin){pin.inputMode="numeric";pin.placeholder="숫자 4자리"}
+  d.note("입장하면 닉네임이 방에 표시돼요.");
+  let busy=false,visitor;
+  const submit=d.action("입장하기",async()=>{
+    if(busy||ended)return;
+    const nickname=nick.value.trim(),password=pin?.value;
+    if(!nickname||nickname.length>22){nick.focus();throw Error("닉네임을 입력해 주세요.")}
+    if(pin&&!/^\d{4}$/.test(password)){pin.focus();throw Error("비밀번호 네 자리를 입력해 주세요.")}
+    if(Date.now()>=invite.until)return fail("초대 링크가 만료됐어요. 리더에게 새 링크를 요청하세요.");
+    if(pin)pin.value="";
+    busy=true;submit.textContent="연결 중…";nick.disabled=true;if(pin)pin.disabled=true;
+    try{
+     if(!visitor||visitor.closed){
+      const current=pending=new AbortController();
+      const line=await connect(invite,current.signal);
+      if(ended||pending!==current){line.close();return}
+      visitor=new Visitor(line);
+     }
+     const reply=await visitor.request("join",{nickname,password,rejoin:true,actionId:crypto.randomUUID()});
+     if(ended)return;
+     if(!reply.room?.joined||reply.room.me?.isReader||!reply.room.id)return fail("입장 권한을 확인하지 못했어요.");
+     joined=true;visitor.roomId=reply.room.id;
+     try{localStorage.setItem("tarot.nickname",nickname)}catch{}
+     const status=document.createElement("div");
+     status.setAttribute("role","status");status.className="reconnecting";status.hidden=true;document.body.append(status);
+     const handle=resilient(visitor,reply,invite,pending.signal,connect,fail,t=>{status.textContent=t;status.hidden=!t});
+     limitViews(handle,reply.room);
+     trackRoom(handle,reply.room,invite.locked);invite=null;dismiss();
+     bindRoom(id,handle);resolve();
+    }catch(err){
+     if(!ended){d.status.textContent=err.message||"연결하지 못했어요.";if(pin)pin.value=""}
+    }finally{
+     busy=false;submit.textContent="입장하기";nick.disabled=false;
+     if(pin){pin.disabled=false;if(!joined&&!ended)pin.focus()}
+    }
+  },true);
+  for(const input of [nick,pin].filter(Boolean))input.addEventListener("keydown",e=>{
+   if(e.key!=="Enter"||e.isComposing||busy)return;e.preventDefault();
+   if(input===nick&&pin&&!pin.value)pin.focus();else submit.click();
+  });
+  nick.focus();
+ });
+}

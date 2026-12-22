@@ -214,7 +214,7 @@ body.online-room .board[data-spread="two-cross"] {--cw:min(232px, 45cqh, 40cqw)}
   box-sizing: border-box;
   border: 1px solid white;
   border-radius: 4px;
-  background: #252525 url("/art/i-book.png") center / 14px 14px no-repeat;
+  background: #252525 url("/RahmTarot/art/i-book.png") center / 14px 14px no-repeat;
   cursor: pointer;
 }
 

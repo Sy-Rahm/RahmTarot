@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { bindNoteEditor,createNoteSync } from "../public/note-sync.js";
-import { memoTarget,deskWidths } from "../public/reading-desk.js";
+import { bindNoteEditor,createNoteSync } from "../src/note-sync.js";
+import { memoTarget,deskWidths } from "../src/reading-desk.js";
 
-import {canReadMemos,notebookEntries,floatingBounds} from "../public/memo-panel.js";
+import {canReadMemos,notebookEntries,floatingBounds} from "../src/memo-panel.js";
 
 const makeTable = () => ({id:"first",spread:"five-flow",fieldId:"board",
   cards:[{number:1,image:"m09.webp",slot:0,name:"은둔자"},{number:2,image:"p03.webp",slot:1,name:"펜타클 3"}],
@@ -114,7 +114,7 @@ test("composition, blur saving and caret whitespace follow the editor in its own
 });
 
 test("all reading desk elements and scripts are present once in the public table",()=>{
-  const html=readFileSync(new URL("../public/table.html",import.meta.url),"utf8").replaceAll("\r\n","\n");
+  const html=readFileSync(new URL("../pages/reader.html",import.meta.url),"utf8").replaceAll("\r\n","\n");
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(new Set(ids).size,ids.length);
   for(const id of ["wide-fan","desk-remaining","wide-chat","desk-menu","wide-draw","cards-private","cards-public","chat-show","chat-attach","back-home","queue-toggle","desk-divider","desk-note","desk-note-empty","memo-toggle","memo-attach","memo-return","memo-enlarge","memo-detach","memo-close","memo-drag","field-visibility","room-chat","note-card","note-slot","note-summary","field-lock","reversal-switch","direction-badge","rotate-90","rotate","reader-settings"])assert.ok(ids.includes(id),id);
@@ -124,13 +124,13 @@ test("all reading desk elements and scripts are present once in the public table
   assert.match(html.match(/<details id="room-management"[\s\S]+?<\/details>/)[0],/id="invite-room"/);
   assert.match(html.match(/<header class="board-head">[\s\S]+?<\/header>/)[0],/id="reversal-switch"/);
   assert.match(html,/id="rotate-90".*90° 회전.*\n.*id="rotate".*180° 회전/);
-  assert.doesNotMatch(readFileSync(new URL("../public/client.js",import.meta.url),"utf8"),/정·역 전환/);
+  assert.doesNotMatch(readFileSync(new URL("../src/client.js",import.meta.url),"utf8"),/정·역 전환/);
   assert.match(html,/reading-desk\.css/);
   assert.match(html,/<button [^>]*id="back-home"[^>]*aria-haspopup="dialog"/);
   assert.doesNotMatch(html,/목록 · 도구|id="move"|id="point-card"|Shift \+ 클릭/);
   assert.match(html,/id="reversal-switch"[^>]+role="switch"[^>]+aria-label="역방향 사용"/);
   for(const f of ["client.js","room-panel.js","room-chat.js","reading-desk.js","memo-panel.js"]){
-    const source=readFileSync(new URL("../public/"+f,import.meta.url),"utf8");
+    const source=readFileSync(new URL("../src/"+f,import.meta.url),"utf8");
     for(const m of source.matchAll(/\$\("([\w-]+)"\)/g)){
       if(["wide-draw","desk-extras"].includes(m[1]))continue;
       assert.ok(ids.includes(m[1]),f+": "+m[1]);

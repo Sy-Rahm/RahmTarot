@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyReading, newReadingBoard, readingView } from "../public/engine/reading.js";
-import { families, findFamilies } from "../public/spread-families.js";
-import { findLayouts } from "../public/catalogue.js";
-import { expandMacro } from "../public/macros.js";
-import { readingText } from "../public/export-reading.js";
-import { notebookEntries } from "../public/memo-panel.js";
+import { applyReading, newReadingBoard, readingView } from "../src/engine/reading.js";
+import { families, findFamilies } from "../src/spread-families.js";
+import { findLayouts } from "../src/catalogue.js";
+import { expandMacro } from "../src/macros.js";
+import { readingText } from "../src/export-reading.js";
+import { notebookEntries } from "../src/memo-panel.js";
 
 const reader={isReader:true,actor:{id:"reader",nickname:"별"},guests:[]};
 const view=b=>readingView("t",1,b);
@@ -18,20 +18,21 @@ function board(spread){
 function draw(b,choice=view(b).deckChoices[0]){
   act(b,"draw-slot",{choice,slot:view(b).nextSlot,spread:b.spread});
 }
-test("room and guide share the four sections and 20 distinct defaults, with every stored mode accessible",()=>{
+test("room and guide share all sections and 20 distinct defaults, with every stored mode accessible",()=>{
   const menu=view(newReadingBoard()).spreads;
-  const main=findFamilies(menu);
+  const main=findFamilies(menu,"basic");
+  assert.equal(findFamilies(menu).length,37);
   assert.deepEqual(main.map(s=>s.name),["한 장 조언","두 장 나란히","세 장 일렬","기본 흐름","다섯 장 십자",
     "선택지 비교","앤서","편자","나인 박스","켈틱 크로스","상호 궁합","무한대","관계의 컵","세 사람의 관계",
     "4원소","여사제의 비밀","생명의 나무","문","12하우스","연간 운세"]);
   assert.deepEqual(families.flatMap(f=>f.choices.map(([id])=>id)).sort(),menu.map(s=>s.id).sort());
-  for(const scope of ["all","special","examples","group","personal"]){
+  for(const scope of ["all","special","examples","major","group","personal"]){
     for(const q of ["","7장","그룹","릴레이션십","3인","2인 궁합","상황 문제","과거","편자","조언"]){
       const ids=rows=>rows.map(s=>s.options.map(o=>o.id));
       assert.deepEqual(ids(findFamilies(menu,scope,q)),ids(findLayouts(scope,q,"")));
     }
   }
-  assert.deepEqual(findLayouts("all","","7").map(s=>s.id),["decision-three","horseshoe","mutual","trio"]);
+  assert.deepEqual(findLayouts("basic","","7").map(s=>s.id),["decision-three","horseshoe","mutual","trio"]);
   assert.deepEqual(findLayouts("special","단체 관계","")[0].options.map(s=>s.people),[3,4,5,6,7,8]);
   assert.deepEqual(findLayouts("examples","","").map(s=>s.id),["four-weeks","then-and-now","week"]);
   assert.deepEqual(findFamilies(menu,"favorites","","",{favorites:["week","relation"]}).map(s=>s.id),["week","relation"]);

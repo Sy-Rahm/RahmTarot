@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNoteSync,bindNoteEditor } from "../public/note-sync.js";
-import { memoTarget } from "../public/reading-desk.js";
+import { createNoteSync,bindNoteEditor } from "../src/note-sync.js";
+import { memoTarget } from "../src/reading-desk.js";
 
 function fixture(t){
   const room={id:"room",active:{roundId:"r1"},me:{isReader:true},table:{id:"t",fieldId:"field",revision:3,

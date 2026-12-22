@@ -16,12 +16,12 @@
   --gold:#e3cb98;position:relative;isolation:isolate;overflow:hidden;border-radius:6px;
   min-height:clamp(260px,26vw,338px);display:flex;align-items:center;color:#fffcf5;
   background:
-    url('/art/orrery.svg') 68% center/cover no-repeat,
+    url('/RahmTarot/art/orrery.svg') 68% center/cover no-repeat,
     radial-gradient(ellipse at 72% 75%,#304963 0%,transparent 65%),
     linear-gradient(120deg,#101b2a,#1b3147 67%,#152432);
 }
 .observatory::before{content:"";position:absolute;inset:11px;border:1px solid #dec48d75;outline:1px solid #dec48d30;outline-offset:3px;pointer-events:none;z-index:-1}
-.observatory::after{content:"";position:absolute;inset:0;background:url('/art/tablecloth.webp') repeat;opacity:.12;mix-blend-mode:soft-light;z-index:-1;pointer-events:none}
+.observatory::after{content:"";position:absolute;inset:0;background:url('/RahmTarot/art/tablecloth.webp') repeat;opacity:.12;mix-blend-mode:soft-light;z-index:-1;pointer-events:none}
 .title-block{position:relative;z-index:2;margin-left:7.4%;width:32%;padding-block:44px}
 .phases{display:block;width:132px;color:var(--gold);margin-left:-2px;margin-bottom:18px}
 .lobby-home h1{font:700 clamp(2.6rem,4.2vw,3.9rem)/1.18 var(--serif);letter-spacing:-.056em}
@@ -84,7 +84,7 @@
 .working svg{animation:turn .5s ease-out}
 @keyframes turn{to{transform:rotate(360deg)}}
 #directory-status:not(:empty){min-height:192px;display:grid;place-content:center;text-align:center;gap:12px;color:var(--muted);border-bottom:1px solid var(--rule)}
-#directory-status.vacant::before{content:"";display:block;margin:auto;width:100px;height:75px;background:url('/art/door.svg') center/contain no-repeat}
+#directory-status.vacant::before{content:"";display:block;margin:auto;width:100px;height:75px;background:url('/RahmTarot/art/door.svg') center/contain no-repeat}
 :root[data-theme="dark"] #directory-status::before {filter:brightness(1.75)}
 #directory {margin:0;padding:0;list-style:none;max-height:min(65vh,520px);overflow-y:auto}
 #directory button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;text-align:left;gap:5px 16px;padding:16px 5px;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--rule);border-radius:0}

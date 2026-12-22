@@ -40,7 +40,7 @@
 .hb-content details[open]{padding-bottom:14px}
 .hb-content details p{margin:0 0 10px}
 .hb-content summary:hover,.hb-content details[open]>summary {color:var(--brass)}
-.hb-plates{margin:24px 0;padding:24px 5% 16px;border-radius:5px;color:#faf6ed;background:#172a3e url(/art/orrery.svg) 65% 52%/cover}
+.hb-plates{margin:24px 0;padding:24px 5% 16px;border-radius:5px;color:#faf6ed;background:#172a3e url(/RahmTarot/art/orrery.svg) 65% 52%/cover}
 .hb-plates>div{display:flex;gap:clamp(8px,1.8vw,24px);justify-content:center}
 .hb-plates a{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:10px;max-width:110px;min-width:0;flex:1;color:inherit;text-decoration:none;font-size:.95rem;text-align:center}
 .hb-plates a:is(:focus-visible,:hover){color:#f7d29e;text-decoration:underline;outline-color:#f7d29e}
@@ -78,7 +78,7 @@
 .hb-example{min-width:0}
 .hb-layout-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 20px;margin-bottom:14px}
 .hb-layout-heading h2{margin:0;font-size:1.5rem}
-.hb-drawing {padding:14px 0;display:grid;place-items:center;border-radius:5px;background:#17293d url("/art/orrery.svg") 74% center/cover;box-shadow:inset 0 0 0 7px #182b40,inset 0 0 0 8px #b89d686b}
+.hb-drawing {padding:14px 0;display:grid;place-items:center;border-radius:5px;background:#17293d url("/RahmTarot/art/orrery.svg") 74% center/cover;box-shadow:inset 0 0 0 7px #182b40,inset 0 0 0 8px #b89d686b}
 .hb-drawing svg{width:100%;display:block;max-height:clamp(208px,35vh,385px)}
 .hb-drawing rect{stroke:#c8ad77;fill:#1e324a;stroke-width:1.35}
 .hb-drawing rect+rect{stroke-width:.65}

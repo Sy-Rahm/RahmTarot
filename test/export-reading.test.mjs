@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readingText, exportReading } from "../public/export-reading.js";
+import { readingText, exportReading } from "../src/export-reading.js";
 
 const room = {active:{question:"앞으로의 흐름",nickname:"별",roundId:"12345678-abcd"},reader:{nickname:"시람"}};
 const board = {

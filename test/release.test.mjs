@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { serializeLayouts } from '../scripts/handbook.mjs';
+import { currentRelease } from '../src/handbook-data.js';
+import { families } from '../src/spread-families.js';
+import { layouts } from '../src/layouts.js';
+import { siteRoot } from '../src/paths.js';
+
+const root = new URL('../dist/', import.meta.url);
+const files = new Set(readdirSync(root, {recursive:true}).filter(f => statSync(new URL(f,root)).isFile()));
+const read = f => readFileSync(new URL(f,root),'utf8');
+
+test('Built files contain only the web release and all local resources resolve', () => {
+  assert.ok(files.has('.nojekyll'));
+  const scripts = new Set();
+  for(const path of files){
+    assert.doesNotMatch(path,/(?:^|\/)(?:p2p|engine|relay|server|node_modules|test|\.env|\.git)(?:\/|$)|\.(?:cmd|zip|exe|bat|msi|ps1|tar|mjs|toml|map)\b/i);
+    if(!/\.(html|css)$/.test(path)) continue;
+    const s=read(path);
+    const links = path.endsWith('.css') ? s.matchAll(/url\(\s*["']?([^"')\s]+)/g) : s.matchAll(/(?:src|href)="([^"]+)"/g);
+    for (const [,url] of links) {
+      if(/^(?:#|https:|data:|blob:)/.test(url)) continue;
+      assert.ok(url.startsWith(siteRoot),path+' '+url);
+      const file = url.split(/[?#]/)[0].slice(siteRoot.length) || 'index.html';
+      assert.ok(files.has(file),path+' → '+file);
+      if(file.endsWith('.js')) scripts.add(file);
+    }
+  }
+  assert.deepEqual(scripts,new Set([...files].filter(f=>f.endsWith('.js'))));
+  assert.equal([...files].filter(f=>/^cards\/.+\.webp$/.test(f)).length,78);
+});
+
+test('Web release notes and layouts agree with the room rules',()=>{
+  assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
+  const copy=Object.values(currentRelease.sections).flat().join(' ');
+  assert.ok(copy.includes(families.length+'종'));
+  assert.ok(copy.includes(layouts.length+'가지'));
+  const majors=layouts.filter(s=>s.majorOnly);
+  assert.deepEqual(majors.map(s=>s.slots.length).sort(),[3,5,8]);
+  for(const s of majors) assert.ok(copy.includes(s.name));
+  for(const name of ['reader','guest']) assert.match(read(name+'.html'),/id="deck-total"/);
+});
+
+test('Old links never replay credentials or direct visitors to downloads',()=>{
+  for (const page of ['install','table']) assert.ok(read(page+'.html').includes('url='+siteRoot+'"'));
+  for (const page of ['join','pilot','remote','connect']){
+    const html=read(page+'.html');
+    assert.match(html,/새 초대 링크/);
+    assert.doesNotMatch(html,/<script|location\.|\.zip|\.cmd/i);
+  }
+});

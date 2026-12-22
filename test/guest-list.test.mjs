@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guestRows } from '../public/guest-list.js';
+import { guestRows } from '../src/guest-list.js';
 
 const reader={id:'r',nickname:'리더',isReader:true};
 const guests=Array.from({length:8},(_,i)=>({id:'g'+i,nickname:'손님'+i}));

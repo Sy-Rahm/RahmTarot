@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyReading, readingView, newReadingBoard } from "../public/engine/reading.js";
+import { applyReading, readingView, newReadingBoard } from "../src/engine/reading.js";
 
 const guests = ["민지", "준", "하늘", "우진", "시우", "재인", "보라", "하린"].map((nickname, i) => ({
   id:"member-"+i, nickname, colorIndex:i
@@ -19,7 +19,7 @@ test("the personal catalogue covers 1–13 cards, with short straight lines and 
   const board = newReadingBoard();
   const presets = view(board).spreads;
   const individuals = presets.filter(spread => !spread.participantCount);
-  assert.equal(individuals.length,38);
+  assert.equal(individuals.length,41);
   assert.deepEqual(individuals.filter(s=>s.quick).sort((a,b)=>a.quick-b.quick).map(s=>s.id),
     ['five-flow','horseshoe','timeline','decision','celtic']);
   assert.ok(!presets.some(s=>s.id==='mixed-feelings'));

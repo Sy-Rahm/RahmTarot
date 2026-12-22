@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {applyReading, newReadingBoard, readingView} from "../public/engine/reading.js";
-import {familyOf, findFamilies, preferredMode, participantDefaults} from "../public/spread-families.js";
-import {readingText} from "../public/export-reading.js";
+import {applyReading, newReadingBoard, readingView} from "../src/engine/reading.js";
+import {familyOf, findFamilies, preferredMode, participantDefaults} from "../src/spread-families.js";
+import {readingText} from "../src/export-reading.js";
 
 const guests=Array.from({length:8},(_,i)=>({id:"guest-"+i,nickname:"손님 "+i,colorIndex:i}));
 const reader={isReader:true,actor:{id:"reader",nickname:"리더"},guests};
@@ -27,7 +27,7 @@ function replace(b,slot) {
 const seats=b=>b.laid.filter(c=>!c.parent).map(c=>[c.number,c.slot,c.id]);
 
 test("every replaced seat survives all ordinary layout changes and return trips",()=>{
-  const modes=menu.filter(s=>s.id!=="marseille-cross");
+  const modes=menu.filter(s=>s.id!=="marseille-cross"&&!s.majorOnly);
   for(const from of modes) {
     const original=newReadingBoard();
     arrange(original,from.id);
@@ -94,7 +94,7 @@ test("expanding two positions keeps matching notes without overwriting separate 
   assert.match(text,/1번 자리 · #1/);assert.doesNotMatch(text,/1번 자리 · 1번 자리/);
 });
 
-test("choosing the active family respects all 52 modes as well as list and count filters",()=>{
+test("choosing the active family respects all 55 modes as well as list and count filters",()=>{
   for(const s of menu){
     const b=newReadingBoard();arrange(b,s.id);
     const family=familyOf(s.id);
