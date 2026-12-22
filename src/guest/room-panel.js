@@ -1,9 +1,8 @@
 import {showQuestionStatus} from "../question-status.js";
 import {spreadLabel} from "../spread-families.js";
 import { setupMemoPanel } from "../memo-panel.js";
-import { exportReading } from "../export-reading.js";
-import { roomApi, guestRequest, actionId } from "../profile.js";
-import { addSaveWarning, markDownload, refreshSaveWarning } from "../download-history.js";
+import { setupReadingExport } from "../reading-export-dialog.js";
+import { refreshSaveWarning } from "../download-history.js";
 import { renderGuestList } from "../guest-list.js";
 const $=id=>document.getElementById(id);
 function el(tag,content){const node=document.createElement(tag);if(content!==undefined)node.textContent=content;return node;}
@@ -13,8 +12,8 @@ let refreshFan=null;
 let fanQueue=null;
 let roomBusy=false;
 let wasQuestioner=false;
-let queueStamp="", lastOwnQuestion, spreadStamp="", exportURLs=[];
-function clearExports(){ exportURLs.forEach(value=>URL.revokeObjectURL(value));exportURLs=[]; }
+let queueStamp="", lastOwnQuestion, spreadStamp="";
+let refreshExport=null;
 function updateText(id,text){
   const target=$(id);
   if(target.textContent!==text)target.textContent=text;
@@ -45,6 +44,7 @@ export function showRoom(room,card,busy){
   if(!room?.joined||room.me?.isReader)return;
   roomBusy=busy;
   refreshSaveWarning(room);
+  refreshExport?.(room);
   fanQueue?.setBusy(busy);
   $("room-panel").hidden=false; const {me,active,queue,table}=room;
   document.body.classList.toggle("waiting-room",!active);
@@ -368,7 +368,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   new ResizeObserver(fitQuestion).observe($("pinned"));
   const close=()=>$("dialog").close();
   notes.setRefresh(()=>memoPanel.update(current(),selectedCard()));
-  $("dialog").addEventListener("close",()=>{if(!$("dialog").open){clearExports();refreshFan=null;}});
+  $("dialog").addEventListener("close",()=>{if(!$("dialog").open){refreshFan=null;}});
   $("question-form").onsubmit=e=>{e.preventDefault();return command("queue",{question:$("queue-question").value});};
   $("withdraw").onclick=()=>command("withdraw");
   async function confirmDeparture(){
@@ -395,45 +395,6 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   };
   $("add-clarifier").onclick=()=>action("clarifier",{number:selectedCard()?.number});
   $("wide-fan").onclick=()=>openFan({current,queue:fanQueue,modal,notify,action});
-  $("export-reading").onclick=async()=>{
-    const room=current(), loading=el("p","저장할 파일을 준비하고 있어요.");
-    loading.setAttribute("role","status");
-    clearExports();
-    modal("리딩 저장",loading);
-    const stillOpen=()=>loading.isConnected&&$("dialog").open&&current()?.active?.roundId===room.active.roundId;
-    try {
-      if(!await notes.flushAll()){
-        if(stillOpen())loading.textContent="저장되지 않은 메모가 있어요. 확인 후 다시 시도해 주세요.";
-        return;
-      }
-      if(!stillOpen())return;
-      const latest=current();
-      if(!latest.table || latest.table.fieldId!==room.table.fieldId){
-        loading.textContent="필드가 바뀌었어요. 확인 후 다시 시도해 주세요.";
-        return;
-      }
-      const files=await exportReading(latest,latest.table,geometry);
-      if(!stillOpen())return;
-      const row=el("div");row.className="modal-actions";
-      for(const f of files){
-        const url=URL.createObjectURL(f.blob);exportURLs.push(url);
-        const a=el("a",f.label);a.href=url;a.download=f.filename;a.className="outline";
-        a.onclick=()=>{
-          const kind=f.filename.endsWith(".png")?"png":"txt";
-          markDownload(latest,kind);
-          if(!latest.readingChat?.members.includes(latest.me.id))return;
-          const payload={actionId:actionId(),type:"download",kind,roundId:latest.active.roundId,
-            fieldId:latest.table.fieldId,revision:latest.table.revision};
-          if(kind==="txt")payload.question=latest.active.question||"";
-          guestRequest(roomApi(latest.id)+"/download",payload).then(({room})=>acceptRoom(room)).catch(error=>{
-            if(error.room)acceptRoom(error.room);
-            if(current()?.active?.roundId===payload.roundId)notify(error.status===409?error.message:"다운로드 상태를 공유하지 못했어요. 파일을 다시 선택해 주세요.");
-          });
-        };
-        row.append(a);
-      }
-      modal("리딩 저장",row);
-    }catch{if(stillOpen())loading.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";}
-  };
+  refreshExport=setupReadingExport({current,modal,notify,geometry,notes,acceptRoom});
   return memoPanel;
 }

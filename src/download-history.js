@@ -1,4 +1,5 @@
 import { downloadContent } from "./download-content.js";
+import { previousText } from "./export-reading.js";
 
 let history=null, warning=null;
 export function clearDownloadHistory(){history=null;warning=null;}
@@ -7,10 +8,15 @@ export function markDownload(room,kind){
   const id=scope(room);
   if(history?.id!==id)history={id};
   if(kind==="png")history.png=downloadContent(room,"png");
+  if(kind==="previous" && room.me.isReader)history.previous=previousText(room);
   if(kind==="txt"){
     history.txt=downloadContent(room,"txt");
     history.field=downloadContent(room,"field");
   }
+}
+export function previousMissing(room){
+  const text=previousText(room);
+  return !!text&&(history?.id!==scope(room)||history.previous!==text);
 }
 export function missingDownloads(room,reset=false){
   if(!room?.me.isReader || !room.active || !room.table)return [];
@@ -23,6 +29,8 @@ export function missingDownloads(room,reset=false){
   const previous=reset?saved.field:saved.txt;
   const hasText=notes||(!reset&&(table.summary||room.active.question));
   if((hasText || (previous && table.cards.length)) && !room.downloads?.[format] && previous!==text)missing.push("TXT");
+  // A shared download never marks the separate reader-only file as saved.
+  if(previousMissing(room))missing.push("메모 TXT (리더만 열람 가능)");
   return missing;
 }
 export function addSaveWarning(room,reset,row,confirm){

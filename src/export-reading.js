@@ -17,7 +17,7 @@ export function readingText(room,board) {
   function line(card,prefix=""){
     const place=Number.isInteger(card.slot)?board.slots[card.slot]:null;
     const indent = prefix ? "    " : "  ";
-    lines.push(prefix+"#"+(card.displayNumber??card.number)+" "+(place?"["+place.name+"] ":"")+(card.faceUp?card.name+" ("+(card.reversed?"역방향":"정방향")+")":"뒷면 카드"));
+    lines.push(prefix+"#"+(card.displayNumber??card.number)+" "+(place?"["+(place.exportName??place.name)+"] ":"")+(card.faceUp?card.name+" ("+(card.reversed?"역방향":"정방향")+")":"뒷면 카드"));
     if(card.turn) lines.push(indent+"[배치 회전] 시계 방향 "+card.turn+"°");
     if (board.participants?.length && card.drawnBy) lines.push(indent+"[뽑은 사람] "+card.drawnBy.nickname);
     if(card.note) paragraphs(card.note, indent);
@@ -34,7 +34,8 @@ export function readingText(room,board) {
     if (!slot.note) return;
     const card = ordered.find(c => c.slot === index && !c.parent);
     const label=(index+1)+"번 자리";
-    lines.push(label+(slot.name===label?"":" "+slot.name)+(card ? " (#"+(card.displayNumber??card.number)+")" : ""));
+    const name=slot.exportName??slot.name;
+    lines.push(label+(name===label?"":" "+name)+(card ? " (#"+(card.displayNumber??card.number)+")" : ""));
     paragraphs(slot.note, "  ");
     lines.push("");
   });
@@ -45,11 +46,28 @@ export function readingText(room,board) {
   }
   return lines.join("\r\n");
 }
-export async function exportReading(room,board,geometry) {
-  const text=readingText(room,board);
-  const stem="타로-"+room.active.roundId.slice(0,8)+"-"+board.revision;
-  const notes={label:room.active.question?"질문과 메모 TXT":"메모 TXT",filename:stem+".txt",blob:new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"})};
-  if(!board.cards.length)return [notes];
+function stem(room,board){
+  return "타로-"+room.active.roundId.slice(0,8)+"-"+board.revision;
+}
+export function previousText(room,board=room.table) {
+  if(!room.me?.isReader||!board?.previousNotes?.length)return "";
+  const lines=["[리더만 열람 가능]"];
+  for(const {kind,label,note} of board.previousNotes){
+    lines.push("",(kind==="card"?"[덱] [카드 메모] ":"[자리 메모] ")+label);
+    for(const line of note.split(/\r\n?|\n/))lines.push("  "+line);
+  }
+  return lines.join("\r\n");
+}
+export function exportNotes(room,board) {
+  const textFile=(label,suffix,text)=>({label,filename:stem(room,board)+suffix+".txt",
+    blob:new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"})});
+  const version=room.active.questionRevision;
+  const files=[textFile(room.active.question?"질문과 메모 TXT":"메모 TXT",version?"-Q"+version:"",readingText(room,board))];
+  const previous=previousText(room,board);
+  if(previous)files.push(textFile("메모 TXT (리더만 열람 가능)","-reader",previous));
+  return files;
+}
+export async function exportImage(room,board,geometry) {
   const g=geometry(), scale=2, width=Math.round(g.box.width*scale), height=Math.round(g.box.height*scale);
   if(!width||!height)throw new Error("필드를 연 뒤 저장해 주세요.");
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
@@ -69,5 +87,13 @@ export async function exportReading(room,board,geometry) {
   });
   const png=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
   if(!png)throw new Error("카드 이미지를 저장할 수 없어요.");
-  return [{label:"카드 배치 PNG",filename:stem+".png",blob:png},notes];
+  return {label:"카드 배치 PNG",filename:stem(room,board)+".png",blob:png};
+}
+export async function exportReading(room,board,geometry,onImageError) {
+  const files=exportNotes(room,board);
+  if(board.cards.length){
+    try{files.unshift(await exportImage(room,board,geometry));}
+    catch(error){onImageError?.(error);}
+  }
+  return files;
 }

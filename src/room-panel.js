@@ -4,12 +4,11 @@ import {syncScope} from "./scope-control.js";
 
 import {familyName, spreadLabel, participantDefaults} from "./spread-families.js";
 import { setupMemoPanel } from "./memo-panel.js";
-import { exportReading } from "./export-reading.js";
+import { setupReadingExport } from "./reading-export-dialog.js";
 import { setupSpreadPicker } from "./spread-picker.js";
 
-import { roomApi, guestRequest, actionId } from "./profile.js";
 import { setupReaderGuide } from "./reader-guide.js";
-import { addSaveWarning, markDownload, refreshSaveWarning } from "./download-history.js";
+import { addSaveWarning, refreshSaveWarning } from "./download-history.js";
 import { renderGuestList } from "./guest-list.js";
 import { rememberSpread } from "./spread-preferences.js";
 const $=id=>document.getElementById(id);
@@ -18,13 +17,14 @@ function button(label,style="outline"){const node=el("button",label);node.classN
 let memoPanel=null, privateField=false;
 let refreshFan=null;
 let refreshSpreadPicker=null;
+let refreshParticipants=null;
 let fanQueue=null;
 let roomBusy=false;
 let wasQuestioner=false;
 let startGuest=null;
 let promptedResult=null;
-let queueStamp="", lastOwnQuestion, exportURLs=[];
-function clearExports(){ exportURLs.forEach(value=>URL.revokeObjectURL(value));exportURLs=[]; }
+let queueStamp="", lastOwnQuestion;
+let refreshExport=null;
 function updateText(id,text){
   const target=$(id);
   if(target.textContent!==text)target.textContent=text;
@@ -64,6 +64,7 @@ export function showRoom(room,card,busy){
   if(!room?.joined)return;
   roomBusy=busy;
   refreshSaveWarning(room);
+  refreshExport?.(room);
   fanQueue?.setBusy(busy);
   $("room-panel").hidden=false; const {me,active,queue,table}=room;
   const pendingSave=active?.pendingSave===true;
@@ -155,6 +156,7 @@ export function showRoom(room,card,busy){
   if(wasQuestioner&&!active&&canQueue&&!$("room-chat")?.contains(document.activeElement))$("queue-question").focus();
   wasQuestioner=Boolean(active&&active.memberId===me.id);
   refreshSpreadPicker?.(room,busy);
+  refreshParticipants?.(room);
   const lock=$("field-lock");
   lock.hidden=!me.isReader||!table||pendingSave;
   lock.disabled=busy||pendingSave;
@@ -515,7 +517,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     row.append(cancel,publish);
     modal("카드와 메모를 방 전체에 공개할까요?",el("p","대기자와 이후 입장하는 게스트에게도 카드 배치와 기존 및 신규 메모가 공개됩니다."),el("p","질문, 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 확인할 수 있습니다."),row);
   }
-  $("dialog").addEventListener("close",()=>{if(!$("dialog").open){clearExports();refreshFan=null;}});
+  $("dialog").addEventListener("close",()=>{if(!$("dialog").open){refreshFan=null;}});
   startGuest=memberId=>{
     const room=current(),active=room.active;
     const start=()=>command("next",{memberId,privateField,shareMemos:!privateField});
@@ -739,7 +741,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   function selectParticipants(spec){
     const room=current();
     if(!room?.me.isReader||!room.table)return;
-    const guests=room.members.filter(member=>!member.isReader);
+    let guests=room.members.filter(member=>!member.isReader);
     if(guests.length<spec.participantCount){
       notify("이 배열에는 게스트 "+spec.participantCount+"명이 필요합니다.");return;
     }
@@ -761,6 +763,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     const feedback=el("p");feedback.setAttribute("role","status");
     const row=el("div");row.className="modal-actions";
     const cancel=button("취소"),apply=button("참여자와 배열 적용","primary");apply.type="submit";
+    let submitting=false;
     row.append(cancel,apply);form.append(feedback,row);
     cancel.onclick=close;
     const refresh=()=>{
@@ -773,17 +776,40 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       for(const select of inputs){
         for(const option of select.options)option.disabled=Boolean(option.value&&option.value!==select.value&&picked.includes(option.value));
       }
-      apply.disabled=picked.some(id=>!id)||new Set(picked).size!==picked.length;
+      apply.disabled=submitting||picked.some(id=>!id)||new Set(picked).size!==picked.length;
     };
     form.addEventListener("change",refresh);refresh();
+    refreshParticipants=live=>{
+      if(!form.isConnected||!$("dialog").open){refreshParticipants=null;return;}
+      if(submitting)return;
+      if(!live.me.isReader||live.active?.roundId!==room.active.roundId||
+          live.table?.fieldId!==room.table.fieldId||live.table.locked||
+          live.active.memberId!==room.active.memberId||live.active.privateField!==room.active.privateField||
+          live.active.memosPublic!==room.active.memosPublic){
+        close();notify("필드나 공개 범위가 바뀌었어요. 다시 확인해 주세요.");return;
+      }
+      const present=live.members.filter(member=>!member.isReader);
+      if(present.length===guests.length&&present.every((g,i)=>g.id===guests[i].id&&g.nickname===guests[i].nickname))return;
+      guests=present;
+      for(const select of inputs){
+        const id=select.value;
+        select.replaceChildren(new Option("게스트 선택",""),...guests.map(g=>new Option(g.nickname,g.id)));
+        select.value=guests.some(g=>g.id===id)?id:"";
+      }
+      feedback.textContent=guests.length<spec.participantCount?"이 배열에는 게스트 "+spec.participantCount+"명이 필요합니다.":"";
+      refresh();
+    };
     form.onsubmit=async event=>{
       event.preventDefault();
       if(apply.disabled)return;
       const live=current();
       if(!live?.me.isReader||live.table?.fieldId!==room.table.fieldId||live.active?.memberId!==room.active.memberId||live.active?.memosPublic!==room.active.memosPublic||live.active?.privateField!==room.active.privateField){close();notify("필드나 공개 범위가 바뀌었어요. 다시 확인해 주세요.");return;}
-      apply.disabled=true;
-      if(await action("arrange",{spread:spec.id,memberIds:inputs.map(select=>select.value)})){applied(spec.id);close();notify("참여자와 배열을 적용했어요.");}
-      else{feedback.textContent=$("notice").textContent;refresh();}
+      submitting=apply.disabled=true;
+      const ok=await action("arrange",{spread:spec.id,memberIds:inputs.map(select=>select.value)});
+      submitting=false;
+      if(!form.isConnected||!$("dialog").open)return;
+      if(ok){applied(spec.id);close();notify("참여자와 배열을 적용했어요.");}
+      else{feedback.textContent=$("notice").textContent;refreshParticipants?.(current());refresh();}
     };
     $("dialog").addEventListener("close",()=>{if(current()?.table)setSpreadSelection(current().table,current().table.spread);},{once:true});
     modal("다인 리딩 참여자",form);
@@ -795,50 +821,6 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   $("arrange").onclick=()=>arrange(current()?.table?.spread||"order",{reposition:true});
   $("add-clarifier").onclick=()=>action("clarifier",{number:selectedCard()?.number});
   $("wide-fan").onclick=()=>openFan({current,queue:fanQueue,modal,notify,action});
-  $("export-reading").onclick=async()=>{
-    const room=current(), loading=el("p","저장할 파일을 준비하고 있어요.");
-    loading.setAttribute("role","status");
-    clearExports();
-    modal("리딩 저장",loading);
-    const stillOpen=()=>loading.isConnected&&$("dialog").open&&current()?.active?.roundId===room.active.roundId;
-    try {
-      if(!await notes.flushAll()){
-        if(stillOpen())loading.textContent="저장되지 않은 메모가 있어요. 확인 후 다시 시도해 주세요.";
-        return;
-      }
-      if(!stillOpen())return;
-      const latest=current();
-      if(!latest.table || latest.table.fieldId!==room.table.fieldId){
-        loading.textContent="필드가 바뀌었어요. 확인 후 다시 시도해 주세요.";
-        return;
-      }
-      const files=await exportReading(latest,latest.table,geometry);
-      if(!stillOpen())return;
-      const row=el("div");row.className="modal-actions";
-      for(const f of files){
-        const url=URL.createObjectURL(f.blob);exportURLs.push(url);
-        const a=el("a",f.label);a.href=url;a.download=f.filename;a.className="outline";
-        a.onclick=()=>{
-          const kind=f.filename.endsWith(".png")?"png":"txt";
-          markDownload(latest,kind);
-          if(!latest.me.isReader && !latest.readingChat?.members.includes(latest.me.id))return;
-          const payload={actionId:actionId(),type:"download",kind,roundId:latest.active.roundId,
-            fieldId:latest.table.fieldId,revision:latest.table.revision};
-          if(kind==="txt")payload.question=latest.active.question||"";
-          guestRequest(roomApi(latest.id)+"/download",payload).then(({room})=>acceptRoom(room)).catch(error=>{
-            if(error.room)acceptRoom(error.room);
-            if(current()?.active?.roundId===payload.roundId)notify(error.status===409?error.message:"다운로드 상태를 공유하지 못했어요. 파일을 다시 선택해 주세요.");
-          });
-        };
-        row.append(a);
-      }
-      if(latest.active.pendingSave){
-        const finish=button("이번 질문 마치기");
-        finish.onclick=()=>$("finish-round").click();
-        row.append(finish);
-      }
-      modal("리딩 저장",row);
-    }catch{if(stillOpen())loading.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";}
-  };
+  refreshExport=setupReadingExport({current,modal,notify,geometry,notes,acceptRoom});
   return memoPanel;
 }

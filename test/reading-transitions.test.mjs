@@ -89,9 +89,12 @@ test("expanding two positions keeps matching notes without overwriting separate 
   assert.deepEqual(view(b).slots.slice(0,2).map(s=>s.note),["수정",""]);
   arrange(b,"relation");assert.equal(view(b).slots[0].note,"");
   arrange(b,"two-side");assert.equal(view(b).slots[0].note,"현재");
+  const named=readingText({active:{question:"질문"},reader:reader.actor},view(b));
   act(b,"position-numbers",{enabled:true,fieldId:b.fieldId,spread:b.spread});
   const text=readingText({active:{question:"질문"},reader:reader.actor},view(b));
-  assert.match(text,/1번 자리 \(#1\)/);assert.doesNotMatch(text,/1번 자리 1번 자리/);
+  assert.equal(view(b).slots[0].name,"1번 자리");
+  assert.equal(text,named);
+  assert.match(text,/1번 자리 현재 상황 \(#1\)/);assert.doesNotMatch(text,/1번 자리 1번 자리/);
 });
 
 test("choosing the active family respects all 55 modes as well as list and count filters",()=>{

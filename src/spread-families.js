@@ -61,7 +61,8 @@ export function spreadLabel(s) {
   if (!s) return "자유 배열";
   const name=familyName(s);
   const count=/^(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열) 장(?:의| |$)/.test(name)?"":s.count+"장 ";
-  const mode=s.majorOnly?"메이저 전용":modeOf(s.id).replace(/\(\d+장\)$/, "") || (s.participantCount?s.participantCount+"인 지정":"");
+  const people=s.participantCount??s.people;
+  const mode=s.majorOnly?"메이저 전용":modeOf(s.id).replace(/\(\d+장\)$/, "") || (people?people+"인 지정":"");
   return count+name+(mode?" / "+mode:"");
 }
 // Resolve only among the modes that survived the user's search/count filter.
@@ -97,7 +98,7 @@ export function findFamilies(items,scope="all",query="",count="",prefs={}) {
       const inLine=s.straight||row.id==="timeline";
       if(scope==="straight"&&!inLine)continue;
       const title=[row.name,mode,s.name,row.section,inLine?"일자형 직선":"",isRelationship(key)?"관계 궁합":"",key==="year"?"1년 연간운세":"",key==="mutual"?"2-3-2":"",key==="decision"?"양자택일":"",key==="decision-three"?"삼자택일":""].join(" ");
-      if(matchesName({...s,name:title},query))matches.push(s);
+      if(matchesName({...s,name:title+" "+spreadLabel(s)},query))matches.push(s);
     }
     if(!matches.length)continue;
     if(pinned)matches.sort((a,b)=>pinned.indexOf(a.id)-pinned.indexOf(b.id));

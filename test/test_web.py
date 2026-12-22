@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from browser_fixture import guest, root, pages, clean
 from guest_recovery import recovery_check
 from reading_recovery import reading_recovery_check
+from live_files import live_files, solo_files
 proc=subprocess.Popen(['node','test/local.mjs'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 def ops(c='status'):
  proc.stdin.write(c+'\n');proc.stdin.flush();return json.loads(proc.stdout.readline())
@@ -164,6 +165,9 @@ try:
    fresh.close()
    recovery_check(b)
    reading_recovery_check(b)
+   solo_files(b)
+   live_files(b)
+   print('이전 메모, 저장창 갱신, 이미지 재시도, 참여자 입퇴장 동기화 통과')
    assert not issues,issues[:6]
    print('매크로, 방 만들기, 도감, 안내, 설치 주소 이동 성공')
   except Exception as e:

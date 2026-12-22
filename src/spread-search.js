@@ -5,12 +5,12 @@ export function matchesName(spec, value) {
   const people = spec.participantCount ?? spec.people ?? 0;
   const count = spec.count ?? spec.slots.length;
   const words = value.normalize("NFKC").trim()
-    .replace(/^(\d{1,2})\s*\u00b7\s*/, "$1. ").replace(/[,\u00b7]/g," ")
+    .replace(/^(\d{1,2})\s*\u00b7\s*/, "$1. ").replace(/[,/\u00b7]/g," ")
     .replace(/^(\d+)\s*장(?=\S)/,"$1장 ").split(/\s+/);
   const searchWords = words.length > 1 ? words.filter(word=>word!=="스프레드") : words;
   const terms = spec.title
     ? [spec.title, spec.question, spec.order, spec.aliases || ""]
-    : [spec.name, spec.terms ?? spec.keywords, people ? people+"인 다인" : "1인 개인",
+    : [spec.name, spec.terms ?? spec.keywords, people ? people+"인 지정 다인" : "1인 개인",
        spec.straight ? "일자형 직선" : "", spec.quick ? "대표" : ""];
   const index = normalize(terms.join(" "));
   return searchWords.every(word=>{

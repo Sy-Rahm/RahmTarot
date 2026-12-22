@@ -160,6 +160,27 @@ function layoutKey(board) {
     ? spread + ":" + board.participants.map(member => member.id).join(",")
     : spread;
 }
+// These notes are outside the current layout. Keep them out of readingView
+// (even for a public reading). Never transmit deck order or live pick tokens.
+export function previousNotes(board) {
+  const notes=[];
+  const hidden=board.hand ? [...board.deck,board.hand] : board.deck;
+  for(const card of hidden.filter(c=>c.note).sort((a,b)=>a.id-b.id)){
+    notes.push({kind:"card",label:catalog[card.id].name,note:card.note});
+  }
+  const layout=layoutKey(board);
+  for(const [key,note] of Object.entries(board.slotNotes||{})){
+    const cut=key.lastIndexOf("."), group=key.slice(0,cut);
+    if(!note||group===layout)continue;
+    const id=group.split(":")[0], index=Number(key.slice(cut+1));
+    const spread=spreadCatalog[id];
+    const slot=board.customSlots?.[group]?.[index]||spread?.slots[index];
+    const name=board.noteNames?.[key]||(slot&&slotLabel(slot.name))||"";
+    const label=[spread?.name||"자유 배열",(index+1)+"번 자리",name===(index+1)+"번 자리"?"":name].filter(Boolean).join(" / ");
+    notes.push({kind:"slot",label,note});
+  }
+  return notes;
+}
 function customSlots(board) {
   return board.customSlots?.[layoutKey(board)] || {};
 }
@@ -488,6 +509,12 @@ export function applyReading(board, data, staleRevision = false, context = null)
     else {
       board.slotNotes ||= {};
       board.slotNotes[slotKey] = data.text.trim();
+      // A later lineup can reuse the same positions with different names.
+      if (board.participants?.length && board.slotNotes[slotKey]) {
+        board.noteNames ||= {};
+        const place=visibleSlots(board,occupied)[data.slot].name;
+        board.noteNames[slotKey]=place+" ("+board.participants.map(p=>p.nickname).join(", ")+")";
+      } else if(board.noteNames)delete board.noteNames[slotKey];
     }
     return board;
   }
@@ -547,7 +574,7 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   }));
   if (view.positionNumbers) {
     const size=spreadCatalog[board.spread]?.slots.length || 0;
-    view.slots=view.slots.map((s,i)=>i<size && !s.custom ? {...s,name:(i+1)+"번 자리"} : s);
+    view.slots=view.slots.map((s,i)=>i<size && !s.custom ? {...s,exportName:s.name,name:(i+1)+"번 자리"} : s);
   }
   // A draw ID must remain unique for edits, highlights and stale requests, even when a slot is reused.
   const displayed=new Map(), childCount=new Map();

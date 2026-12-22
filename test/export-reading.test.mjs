@@ -37,6 +37,15 @@ test("TXT is downloadable without cards, preserves empty-slot notes and has a UT
   assert.match(readingText(room,{...board,slots:[]}),/\[자리 메모\].*저장된 자리 메모가 없습니다/s);
 });
 
+test("an unavailable image cannot take down the independent TXT export",async()=>{
+  const fail=new Error("unavailable image");
+  let reported;
+  const result=await exportReading(room,board,()=>{throw fail;},err=>{reported=err;});
+  assert.equal(reported,fail);
+  assert.equal(result.length,1);
+  assert.equal(await result[0].blob.text(),readingText(room,board));
+});
+
 test("a redacted question is distinct from a reader preparing cards",async()=>{
   const hidden={...room,active:{...room.active,readerOnly:false,question:""}};
   const free={...board,spread:null,cards:[]};

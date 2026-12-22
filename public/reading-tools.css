@@ -65,6 +65,11 @@ body.field-open:not(.wide-chat-open) .chat-macro { display:none; }
 .guide-editor textarea { resize:vertical; }
 .guide-editor [role=status]:empty { display:none; }
 #dialog-content .guide-editor .modal-actions,#dialog-content .confirm-save { flex-wrap:wrap; }
+#dialog-content .reading-export { display:grid; gap:12px; min-width:0 }
+#dialog-content .reading-export .modal-actions { flex-wrap:wrap; align-items:center; gap:8px }
+#dialog-content .reading-export a { display:flex; flex:1 1 auto; padding:9px 12px; align-items:center; text-align:center; overflow-wrap:anywhere }
+#dialog-content .reading-export small { color:var(--muted) }
+#dialog-content .reading-export .modal-actions+.modal-actions { border-top:1px solid var(--rule); padding-top:12px }
 #dialog-content .save-warning {
   flex:1 0 100%; padding:10px 12px; background:var(--subtle); border-radius:6px;
   font-weight:600; color:var(--ink); margin:0 0 8px;

@@ -1,7 +1,7 @@
 import {removeGuestDenied,roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
-import { applyReading, arrangeDenied, newReadingBoard, readingView } from "./reading.js";
+import { applyReading, arrangeDenied, newReadingBoard, readingView, previousNotes } from "./reading.js";
 import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 function maxGuests(room){return room.capacity??guestCapacity;}
@@ -113,6 +113,7 @@ function projectLobby(id, revision, room, key, occupancy) {
       ...(isReader || entry.memberId === member.id ? { question: entry.question } : {}) })),
     active: active ? {
       ...(pendingSave ? {pendingSave:true} : {}),
+      ...(!observer && active.questionRevision ? {questionRevision:active.questionRevision} : {}),
       roundId: active.roundId, memberId: active.memberId, nickname: nick(active.memberId) ?? active.departedNickname ?? null,
       question: observer ? "" : active.question, readerOnly: Boolean(active.readerOnly), privateField:Boolean(active.privateField), memosPublic
     } : null,
@@ -120,6 +121,7 @@ function projectLobby(id, revision, room, key, occupancy) {
     ...(highlight != null && active.board.laid.some(c=>c.number===highlight) ? {highlight} : {}),
     table: active ? {
       ...readingView(active.roundId,active.boardRevision,active.board,canEdit && !active.locked,canSeeNotes,!observer),
+      ...(isReader ? {previousNotes:previousNotes(active.board)} : {}),
       locked:!!active.locked, summary:canSeeNotes ? active.summary||"" : ""
     } : null
   };
@@ -253,6 +255,7 @@ function changeLobby(room, key, op, data, reclaimableId) {
       if (active.question === question) return false;
       if (data.baseQuestion !== active.question) fail(409, "다른 창에서 질문을 수정했어요.");
       active.question = question;
+      active.questionRevision = (active.questionRevision||0)+1;
       break;
     }
     case "finish":

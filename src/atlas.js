@@ -1,5 +1,6 @@
 import {cardArt} from "./paths.js";
 import { atlasCards } from "./atlas-data.js";
+import { numberedCard } from "./card-search.js";
 
 const search = document.getElementById("search");
 const list = document.getElementById("cards");
@@ -62,8 +63,10 @@ const searches = new Map(atlasCards.map(card => [card.id, searchTerms(card)]));
 
 function render() {
   const query = normalize(search.value);
+  const id = numberedCard(query);
   const cards = atlasCards.filter(card => {
     if (suit && card.suit !== suit) return false;
+    if (id !== null) return id === card.id;
     return !query || searches.get(card.id).some(part => part.includes(query));
   });
   list.replaceChildren(...cards.map(cardTile));
