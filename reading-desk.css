@@ -62,13 +62,17 @@
 .online-room .board-foot { min-height:42px; padding:5px 10px; }
 .online-room .board-foot .tool { min-height:32px; padding:4px 8px; }
 .online-room .board-foot .tool-group { flex:none; }
-@media(min-width:931px) {
-  .online-room .selected-name { flex:1; min-width:0; }
+.online-room .card-tools {
+  container:card-tools / inline-size;
+  flex-wrap:wrap; justify-content:center; row-gap:4px;
 }
-@media(max-width:930px) {
-  .online-room .card-tools { container:card-tools / inline-size; row-gap:4px; }
-  .online-room .selected-name { overflow-wrap:anywhere; text-wrap:balance; }
-  .online-room .board-foot .tool-group { justify-content:center; }
+.online-room .selected-name { overflow-wrap:anywhere; text-wrap:balance; }
+.online-room .board-foot .tool-group { justify-content:center; }
+@media(min-width:931px) {
+  .online-room .selected-name { flex:1 1 auto; min-width:0; white-space:normal; }
+  @container card-tools (max-width:805px) {
+    .online-room .selected-name { flex-basis:100%; text-align:center; }
+  }
 }
 @container card-tools (min-width:315px) and (max-width:440px) {
   .tool-group:has(#rotate:not([hidden])) .ico { display:none; }
