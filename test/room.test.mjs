@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {Room,createRoom} from "../src/engine/room.js";
+import {Authority} from "../src/room/authority.mjs";
 const uid=()=>crypto.randomUUID();
 const data=(fields={})=>({actionId:uid(),...fields});
 const create=(password)=>createRoom({name:"테스트",nickname:"리더",password});
@@ -8,6 +9,22 @@ const blocked=status=>error=>error.status===status;
 function pick(room,fields){
   return data({roundId:room.active.roundId,revision:room.table.revision,fieldId:room.table.fieldId,...fields});
 }
+test("automatic pauses expire and never use the reader's manual gate message",async()=>{
+  let now=1000;
+  const auth=new Authority({now:()=>now});
+  const owner=auth.claim(auth.mint());
+  const {token,room}=await auth.create(owner.token,{name:"리딩",nickname:"리더"},"reader");
+  const rec=auth.rooms.get(room.id);
+  const join=()=>auth.run(room.id,"join",null,data({nickname:"손님"}),"guest");
+  rec.autoUntil=now+60_000;
+  await assert.rejects(join(),{status:423,message:"비밀번호 입력 실패가 누적되어 1분간 신규 입장이 제한됩니다."});
+  now=rec.autoUntil;
+  assert.equal(auth.paused(rec),false);
+  await auth.run(room.id,"gate",token,data({paused:true}),"reader");
+  await assert.rejects(join(),{status:423,message:"리더가 신규 입장을 제한했습니다."});
+  await auth.run(room.id,"gate",token,data({paused:false}),"reader");
+  assert.equal((await join()).room.joined,true);
+});
 test("private field and chat do not reach a waiting guest, even in the raw packets",async()=>{
   const r=new Room(await create("0012"));
   const a=uid(),b=uid();

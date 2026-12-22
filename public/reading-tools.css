@@ -71,6 +71,7 @@ body.field-open:not(.wide-chat-open) .chat-macro { display:none; }
 #dialog-content .reading-export small { color:var(--muted) }
 #dialog-content .reading-export .modal-actions+.modal-actions { border-top:1px solid var(--rule); padding-top:12px }
 #dialog-content .save-warning {
+  white-space:pre-line;
   flex:1 0 100%; padding:10px 12px; background:var(--subtle); border-radius:6px;
   font-weight:600; color:var(--ink); margin:0 0 8px;
 }

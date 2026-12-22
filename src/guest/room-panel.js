@@ -1,4 +1,4 @@
-import {showQuestionStatus} from "../question-status.js";
+import {leaveMessage,showQuestionStatus} from "../question-status.js";
 import {spreadLabel} from "../spread-families.js";
 import { setupMemoPanel } from "../memo-panel.js";
 import { setupReadingExport } from "../reading-export-dialog.js";
@@ -45,6 +45,8 @@ export function showRoom(room,card,busy){
   roomBusy=busy;
   refreshSaveWarning(room);
   refreshExport?.(room);
+  // The reader can change the spread while this guest is confirming departure.
+  if($("dialog").open && $("leave-summary"))updateText("leave-summary",leaveMessage(room));
   fanQueue?.setBusy(busy);
   $("room-panel").hidden=false; const {me,active,queue,table}=room;
   document.body.classList.toggle("waiting-room",!active);
@@ -384,8 +386,10 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       await command("leave",data);
       if(row.isConnected&&$("dialog").open)close();
     };
-    const message=active&&!room.table.spread?.startsWith("group-")?"함께 보던 카드와 메모가 닫힙니다.":"다른 게스트가 이 자리에 입장할 수 있어요.";
-    modal("방을 나갈까요?",el("p",message),row);
+    const summary=el("p",leaveMessage(room));
+    summary.id="leave-summary";
+    summary.setAttribute("aria-live","polite");
+    modal("방을 나갈까요?",summary,row);
   }
   $("leave-room").onclick=()=>confirmDeparture();
   $("back-home").onclick=()=>{

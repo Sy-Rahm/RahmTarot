@@ -1,4 +1,4 @@
-import {showQuestionStatus} from "./question-status.js";
+import {leaveMessage,showQuestionStatus} from "./question-status.js";
 import {reissueInvite} from "./gate.js";
 import {syncScope} from "./scope-control.js";
 
@@ -506,7 +506,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(next===privateField && !(active && !next && !active.memosPublic))return;
     const change=()=>command("visibility",{roundId:active?.roundId??null,privateField:next,shareMemos:!next});
     if(!active){
-      if(await change())notify(next?"다음 리딩은 참여자에게만 보여요.":"다음 리딩의 카드와 메모는 방 전체에 보여요.");
+      if(await change())notify(next?"다음 리딩은 참여자만 볼 수 있습니다. 종료 후 [방 전체]로 돌아갑니다.":"다음 리딩의 카드와 메모는 방 전체에 보여요.");
       return;
     }
     if(next)return change();
@@ -515,7 +515,9 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     cancel.onclick=close;
     publish.onclick=async()=>{publish.disabled=true;if(await change())close();else publish.disabled=false;};
     row.append(cancel,publish);
-    modal("카드와 메모를 방 전체에 공개할까요?",el("p","대기자와 이후 입장하는 게스트에게도 카드 배치와 기존 및 신규 메모가 공개됩니다."),el("p","질문, 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 확인할 수 있습니다."),row);
+    modal("카드와 메모를 방 전체에 공개할까요?",
+      el("p","대기자와 새로 입장한 게스트도 카드와 메모를 보고 저장할 수 있습니다. 이후 작성한 메모도 공개됩니다."),
+      el("p","질문, 리딩 채팅, 직접 입력한 자리 이름은 참여자만 볼 수 있습니다."),row);
   }
   $("dialog").addEventListener("close",()=>{if(!$("dialog").open){refreshFan=null;}});
   startGuest=memberId=>{
@@ -550,9 +552,12 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       if(row.isConnected&&$("dialog").open)close();
       if(ok&&remove)notify(member.nickname+" 님이 방에서 나갔어요.");
     };
-    if(remove&&active&&!room.table.spread?.startsWith("group-"))addSaveWarning(room,false,row,yes);
-    const message=active&&!room.table.spread?.startsWith("group-")?"함께 보던 카드와 메모가 닫힙니다.":"다른 게스트가 이 자리에 입장할 수 있어요.";
-    modal(remove?member.nickname+" 님을 내보낼까요?":"방을 나갈까요?",el("p",message+(remove?" 이 게스트의 연결이 종료돼요. 다시 참여하려면 새 초대가 필요해요.":"")),row);
+    const endsReading=remove&&active&&!room.table.spread?.startsWith("group-");
+    if(endsReading)addSaveWarning(room,false,row,yes);
+    const message=!remove ? leaveMessage(room) : endsReading
+      ? "질문자를 내보내면 리딩이 종료됩니다. 카드와 메모는 다시 열 수 없습니다."
+      : "다른 게스트가 이 자리에 입장할 수 있어요. 이 게스트의 연결이 종료돼요. 다시 참여하려면 새 초대가 필요해요.";
+    modal(remove?member.nickname+" 님을 내보낼까요?":"방을 나갈까요?",el("p",message),row);
   }
   $("leave-room").onclick=()=>confirmDeparture(false);
   $("remove-guest").onclick=()=>{

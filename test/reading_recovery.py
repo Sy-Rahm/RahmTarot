@@ -88,8 +88,8 @@ def reading_recovery_check(browser):
     click(reader,"#scope-toggle")
     click(reader,"#cards-public")
     expect(reader.locator("#dialog-content p")).to_have_text([
-        "대기자와 이후 입장하는 게스트에게도 카드 배치와 기존 및 신규 메모가 공개됩니다.",
-        "질문, 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 확인할 수 있습니다."
+        "대기자와 새로 입장한 게스트도 카드와 메모를 보고 저장할 수 있습니다. 이후 작성한 메모도 공개됩니다.",
+        "질문, 리딩 채팅, 직접 입력한 자리 이름은 참여자만 볼 수 있습니다."
     ])
     click(reader,"#dialog button.primary")
     expect(observer.locator("#round-caption")).to_have_text("관전 중")
@@ -136,6 +136,7 @@ def reading_recovery_check(browser):
     expect(reader.locator("#desk-note")).to_contain_text("저장됨",timeout=6000)
     click(reader,"#memo-close")
     click(person,"#back-home")
+    expect(person.locator("#dialog-content p")).to_have_text("방을 나가면 리더만 카드와 메모를 보고 저장할 수 있습니다.")
     click(person,"#dialog button.primary")
     expect(reader.locator("#dialog-title")).to_have_text("질문자가 퇴장했습니다.",timeout=9500)
     expect(reader.locator("#pieces .piece")).to_have_count(1)

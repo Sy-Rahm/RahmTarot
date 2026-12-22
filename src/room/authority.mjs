@@ -1,4 +1,4 @@
-import {admissionPaused,removeGuestDenied} from "../admission-text.js";
+import {admissionAutoPaused,admissionPaused,removeGuestDenied} from "../admission-text.js";
 import {randomBytes,randomUUID,createHash} from "../cryptobridge.js";
 import {Room,createRoom} from "../engine/room.js";
 import {TableError} from "../engine/table.js";
@@ -90,7 +90,14 @@ export class Authority {
     this.sweep();
     return [...this.rooms.values()].map(rec=>safeRow({...rec.room.info(),paused:this.paused(rec)}));
   }
-  paused(rec){return rec.closedGate||rec.autoUntil>this.now();}
+  admissionReason(rec){
+    return rec.closedGate ? admissionPaused : rec.autoUntil>this.now() ? admissionAutoPaused : "";
+  }
+  paused(rec){return !!this.admissionReason(rec);}
+  checkAdmission(rec){
+    const reason=this.admissionReason(rec);
+    if(reason)fail(423,reason);
+  }
   grant(rec,key,net){
     const token=issue(),now=this.now();
     const actor={key,net,last:now,until:now+life};
@@ -161,7 +168,7 @@ export class Authority {
     if(!this.rooms.has(room.id))gone();
     if(now-rec.created>=life||now-rec.last>=idle){this.destroy(rec);gone();}
     if(op==="join"){
-      if(this.paused(rec))fail(423,admissionPaused);
+      this.checkAdmission(rec);
       if(rec.blocked.get(net)>now)fail(403,"잠시 입장이 제한된 네트워크예요.");
       this.quota.take("join/"+net+"/"+room.id,18,60_000);
       if(room.state.room.lock){
@@ -175,7 +182,10 @@ export class Authority {
         if(e.status===403&&room.state.room.lock){
           this.quota.take("pin/"+net+"/"+room.id,6,60_000);
           rec.fails=rec.fails.filter(t=>now-t<60000);rec.fails.push(now);
-          if(rec.fails.length>=10){delete rec.localInvite;rec.autoUntil=now+60000;rec.fails=[];}
+          if(rec.fails.length>=10){
+            delete rec.localInvite;rec.autoUntil=now+60000;rec.fails=[];
+            fail(e.status,admissionAutoPaused);
+          }
         }
         throw e;
       }

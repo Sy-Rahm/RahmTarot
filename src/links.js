@@ -1,4 +1,4 @@
-import {admissionDenied, admissionPaused, issuingInvite} from "./admission-text.js";
+import {admissionDenied, issuingInvite} from "./admission-text.js";
 import {openTunnel} from "./tunnel.js";
 import {fingerprint,idOK,issue,fail} from "./room/authority.mjs";
 import {servePeer} from "./room/rpc.js";
@@ -121,7 +121,7 @@ export function connections(auth,bridge,signal,dial=openTunnel){
      if(op==="join"){
       purge(c);
       if(m.resumeOnly)return denied();
-      if(auth.paused(c.record))fail(423,admissionPaused);
+      auth.checkAdmission(c.record);
       if(!fresh(c,route))return denied();
       if(data.rejoin===true){renew=true;data={...data};delete data.rejoin}
      }
