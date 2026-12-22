@@ -24,6 +24,8 @@ try:
    box=r.locator('#peer-dialog textarea');box.wait_for(timeout=8500);url=box.input_value()
    assert r.evaluate("wss.length===1 && wss[0].url.endsWith('/room')")
    assert url.startswith(home+'guest.html#W1.')
+   expect(r.locator('#peer-dialog')).to_contain_text('초대 링크 유효 시간은 ')
+   expect(r.locator('#peer-dialog')).to_contain_text('까지입니다.')
    r.get_by_role("button",name="링크 복사",exact=True).click()
    expect(r.locator('#peer-dialog')).to_contain_text('복사했어요')
    assert r.evaluate('navigator.clipboard.readText()')==url
@@ -58,7 +60,7 @@ try:
    assert ops()['guests']==8
    print('동시 8명 성공')
    assert ops('drain')['mode']=='drain'
-   last=guest(mc,url,9);expect(last.locator(".peer-status")).to_contain_text("방을 열어",timeout=5800)
+   last=guest(mc,url,9);expect(last.locator(".peer-status")).to_have_text("방이 열려 있는지 확인 후 다시 시도해 주세요.",timeout=5800)
    assert ops()['guests']==8
    g.locator('#queue-question').fill('목표 확인')
    g.locator('#queue-submit').click()
@@ -67,13 +69,14 @@ try:
    r.bring_to_front()
    if not r.locator('#room-management').evaluate('e=>e.open'):r.locator('#room-menu-toggle').click()
    r.locator('#remote-invite').click();r.get_by_role('button',name='초대 취소',exact=True).click()
+   expect(r.locator('#joined-notice')).to_have_text('초대를 취소했습니다. 기존 게스트의 접속은 유지됩니다.')
    assert ops()['guests']==8
    r.locator('#next-person').click()
    r.locator('#find-spread').click()
    r.locator('[data-scope=major]').click()
    r.locator('.sp-row[data-spread=major-circle]').click()
    r.locator('.sp-apply').click()
-   expect(g.locator('#current-spread')).to_contain_text('여덟 장의 원 · 메이저 전용')
+   expect(g.locator('#current-spread')).to_contain_text('여덟 장의 원 / 메이저 전용')
    for pe in [r,g]:expect(pe.locator('#desk-remaining')).to_have_text("22")
    g.locator('#wide-fan').click()
    expect(g.locator('.fan-card')).to_have_count(22)

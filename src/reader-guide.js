@@ -18,7 +18,7 @@ export function suggestedGuide(room){
   const saved=(preset && savedGuide(room.me.nickname,preset.id)) || savedGuide(room.me.nickname,"");
   if(saved)return saved;
   if(!preset)return "덱을 펼치고 마음이 가는 카드를 한 장씩 뽑아 주세요.";
-  return preset.name+" · "+preset.count+"장\n"+table.slots.slice(0,preset.count).map(s=>s.name).join(" → ")+
+  return preset.name+" ("+preset.count+"장)\n"+table.slots.slice(0,preset.count).map(s=>s.name).join(" → ")+
     "\n덱을 펼치고 마음이 가는 카드를 순서대로 뽑아 주세요.";
 }
 export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,request=guestRequest}){
@@ -42,7 +42,7 @@ export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,r
     const nickname=room.me.nickname,table=room.table;
     const scope=el("select"),area=el("textarea"),row=el("div"),feedback=el("p");
     const intro=el("p",config ? "이 브라우저에서 ‘"+nickname+"’ 이름으로 저장됩니다. 배열별 안내문을 공통 안내문보다 먼저 불러옵니다." :
-      "받는 사람 · "+room.members.filter(m=>!m.isReader && room.readingChat.members.includes(m.id)).map(m=>m.nickname).join(", "));
+      "[받는 사람] "+room.members.filter(m=>!m.isReader && room.readingChat.members.includes(m.id)).map(m=>m.nickname).join(", "));
     const cancel=el("button","취소"),save=el("button","안내문 저장"),send=el("button","리딩 채팅에 보내기");
     const form=el("div");
     form.className="guide-editor";
@@ -53,7 +53,7 @@ export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,r
     scope.setAttribute("aria-label","안내문 적용 범위");
     scope.append(new Option("공통 안내문",""));
     for(const spec of table?.spreads||[]){
-      if(!spec.archived && (config || spec.id===table.spread))scope.append(new Option((spec.participantCount?spec.participantCount+"인 · ":"")+spec.count+"장 · "+spec.name,spec.id));
+      if(!spec.archived && (config || spec.id===table.spread))scope.append(new Option((spec.participantCount?spec.participantCount+"인 ":"")+spec.count+"장 "+spec.name,spec.id));
     }
     area.rows=6;area.maxLength=500;area.placeholder="리딩 순서나 카드 뽑는 방법을 입력하세요. (최대 500자)";
     area.setAttribute("aria-label","안내문 내용");
@@ -104,7 +104,7 @@ export function setupReaderGuide({current,selectedCard,modal,notify,acceptRoom,r
     row.append(cancel,save);
     if(!config)row.append(send);
     form.append(intro,scope,area,feedback,row);
-    modal(config?"리더 설정 · 안내문":"안내문",form);
+    modal(config?"리더 안내문 설정":"안내문",form);
     update();area.focus();
   }
 }

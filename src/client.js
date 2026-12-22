@@ -311,33 +311,47 @@ function positionNode(node,card,geo) {
   node.style.left = geo.xAt(card.x) + "px";
   node.style.top = (geo.padY + card.y*geo.h) + "px";
 }
-function captionRoom(slot, neighbours, geo) {
+// Centre a caption when possible. Near an edge, use the free space on the
+// opposite side without crossing the midpoint between neighbouring captions.
+function fitCaption(label, slot, neighbours, geo, group) {
   const x = geo.xAt(slot.x);
   const bottom = geo.padY + slot.y * geo.h + geo.cardHeight / 2;
   const top = bottom + 5, end = top + 20;
-  let width = 2 * Math.min(x, geo.box.width - x) - 4;
+  let left = x - 2, right = geo.box.width - x - 2;
   for (const other of neighbours) {
     if (other === slot) continue;
     const otherBottom = geo.padY + other.y * geo.h + geo.cardHeight / 2;
-    const distance = Math.abs(x - geo.xAt(other.x));
-    if (Math.abs(bottom - otherBottom) < 21) width = Math.min(width, distance - 4);
+    const dx = geo.xAt(other.x) - x;
+    let limit = Infinity;
+    if (Math.abs(bottom - otherBottom) < 21) limit = Math.abs(dx) / 2 - 2;
     if (top < otherBottom + 1 && end > otherBottom - geo.cardHeight - 1) {
-      width = Math.min(width, 2 * distance - geo.cardWidth - 6);
+      limit = Math.min(limit, Math.abs(dx) - geo.cardWidth / 2 - 3);
     }
+    limit = Math.max(geo.cardWidth / 2, limit);
+    if (dx <= 0) left = Math.min(left, limit);
+    if (dx >= 0) right = Math.min(right, limit);
   }
-  return Math.max(geo.cardWidth, Math.floor(width));
+  if (group) {
+    // Ellipsize nicknames symmetrically, keeping each name attached to its card.
+    label.style.maxWidth = Math.floor(2 * Math.min(left, right)) + "px";
+    return;
+  }
+  const width = Math.floor(left + right);
+  label.style.maxWidth = width + "px";
+  label.style.transform = "translateX(clamp(" + (-left) + "px, -50%, calc(" + right + "px - 100%)))";
+  if (width < 82) label.classList.add("tight-caption");
 }
 function cardName(card) { return card.faceUp ? card.name : "뒷면 카드"; }
 function noteSummary(card) {
   const slotNote = table.slots?.[card.slot]?.note;
-  if (card.note && slotNote) return "카드·자리 메모 있음";
+  if (card.note && slotNote) return "카드 메모와 자리 메모 있음";
   return card.note ? "카드 메모 있음" : slotNote ? "자리 메모 있음" : "";
 }
 function slotLabel(slot, index) {
   const position = (index + 1) + "번 자리";
-  return slot.name === position ? position : (index + 1) + " · " + slot.name;
+  return slot.name === position ? position : (index + 1) + "번 " + slot.name;
 }
-function cardLabel(card) { return (card.displayNumber ?? card.number) + "번 " + cardName(card) + (card.faceUp ? (card.reversed ? " · 역방향" : " · 정방향") : ""); }
+function cardLabel(card) { return (card.displayNumber ?? card.number) + "번 " + cardName(card) + (card.faceUp ? (card.reversed ? " (역방향)" : " (정방향)") : ""); }
 function cardPosition(card) {
   if (card.parent != null) {
     const parent = table.cards.find(other => other.number === card.parent);
@@ -364,7 +378,7 @@ function drawColor(card) {
 function positionedCardLabel(card) {
   const name = [cardPosition(card),cardLabel(card),card.turn && ("배치 "+card.turn+"°")].filter(Boolean);
   if(card.drawnBy?.nickname)name.push("뽑은 사람 "+card.drawnBy.nickname);
-  return name.join(" · ");
+  return name.join(", ");
 }
 function selectedCard() { return table?.cards.find(card => card.number === selected); }
 function localDrop() {
@@ -399,7 +413,7 @@ function markDestination(card, index) {
     dropFrame = frame;
   }
   if (!frame) return;
-  const hint = table.slots[index].name + (otherCardAt(card,index) ? " · 자리 교환" : " · 놓기");
+  const hint = table.slots[index].name + (otherCardAt(card,index) ? " 자리 교환" : "에 놓기");
   if (frame.dataset.dropHint !== hint) frame.dataset.dropHint = hint;
   frame.classList.add("drop-target");
 }
@@ -445,7 +459,7 @@ function renderCards() {
     art.hidden = !image;
     if (image && art.getAttribute("src") !== cardArt(image)) art.src = cardArt(image);
     if (!image) art.removeAttribute('src');
-    summary.lastElementChild.textContent = name ? '종합 · ' + name : '종합';
+    summary.lastElementChild.textContent = name ? '종합 카드 ' + name : '종합';
     summary.title = formula || '메이저 카드 네 장의 번호를 더해 종합 카드를 구해요.';
     summary.style.width = geo.cardWidth+'px'; summary.style.height = geo.cardHeight+'px';
     positionNode(summary, table.synthesis, geo);
@@ -477,9 +491,9 @@ function renderCards() {
         caption=String(i+1);
       }
       const label = element("span",caption,"slot-caption");
-      if (!crossing && i < presetSlots.length) {
-        label.style.maxWidth = captionRoom(s, presetSlots, geo) + "px";
-        if (preset.participantCount && !table.positionNumbers) {
+      if (!crossing && !table.positionNumbers && i < presetSlots.length) {
+        fitCaption(label, s, presetSlots, geo, preset.participantCount);
+        if (preset.participantCount) {
           // Shorten only the name when possible. Keep the full label for selection, focus and export.
           label.classList.add("group-caption");
           const person = table.participants?.filter(p => caption.startsWith(p.nickname))
@@ -540,9 +554,9 @@ function renderCards() {
     node.classList.toggle("named-drawer",Boolean(drawColor(card)));
     const notes = noteSummary(card);
     node.classList.toggle("has-card-note",Boolean(card.note));
-    const label = positionedCardLabel(card) + (room?.highlight===card.number ? " · 리더 선택" : "") + (notes ? " · " + notes : "");
+    const label = positionedCardLabel(card) + (room?.highlight===card.number ? " (리더 선택)" : "") + (notes ? ", " + notes : "");
     node.lastElementChild.hidden = !card.faceUp;
-    node.setAttribute("aria-label",label+(card.keywords?" · "+card.keywords:"")+(card.faceUp?" · Enter로 크게 보기":""));
+    node.setAttribute("aria-label",label+(card.keywords?", "+card.keywords:"")+(card.faceUp?", Enter로 크게 보기":""));
     if (room?.me.isReader) node.title=label+(card.keywords?"\n"+card.keywords:"");
     else node.removeAttribute("title");
     node.setAttribute("aria-pressed",String(selected === card.number));
@@ -565,18 +579,18 @@ function renderCards() {
     const chip = element("button",undefined,"laid-chip");
     chip.dataset.number = card.number;
     const notes = noteSummary(card);
-    chip.setAttribute("aria-label",positionedCardLabel(card) + (notes ? " · " + notes : "") + " 선택");
+    chip.setAttribute("aria-label",positionedCardLabel(card) + (notes ? ", " + notes : "") + " 선택");
     chip.setAttribute("aria-pressed",String(selected === card.number));
     const img = new Image(); img.alt = ""; img.src = card.faceUp ? cardArt(card.image) : "/RahmTarot/art/card-back.webp";
     const angle=cardAngle(table,card);
     if (angle || card.reversed) img.style.transform = "rotate("+(angle+(card.reversed?180:0))+"deg)"+(angle%180?" scale(.58)":"");
     const copy=element("span",undefined,"chip-copy");
     copy.append(element("span",cardName(card)));
-    const details=[cardPosition(card),card.faceUp ? (card.reversed?"역방향":"정방향") : "",card.turn && card.turn+"°"].filter(Boolean).join(" · ");
+    const details=[cardPosition(card),card.faceUp ? (card.reversed?"역방향":"정방향") : "",card.turn && card.turn+"°"].filter(Boolean).join(", ");
     if(details)copy.append(element("small",details));
     chip.append(img,element("span",String(card.displayNumber ?? card.number).padStart(2,"0"),"chip-no"),copy);
     if(card.drawnBy?.nickname){
-      const by=element("small",card.drawnBy.nickname,"chip-drawer");by.title="뽑은 사람 · "+card.drawnBy.nickname;
+      const by=element("small",card.drawnBy.nickname,"chip-drawer");by.title="뽑은 사람 "+card.drawnBy.nickname;
       if(drawColor(card))by.style.setProperty("--drawer-color",drawColor(card));
       chip.append(by);
     }
@@ -648,15 +662,15 @@ if (!GUEST_BUILD) {
   returnButton.setAttribute("aria-label", returnButton.title || "덱에 넣기");
   for (const id of ["rotate-90","rotate"]) $(id).disabled = !ready;
   $("selected-name").textContent = sel ? positionedCardLabel(sel) : "";
-  $("hint").textContent = table.locked ? "필드 잠금 중 · 카드 선택과 확대는 계속 사용할 수 있어요." : slotPlacement ? "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요." : viewer
+  $("hint").textContent = table.locked ? "필드가 잠겨 있어도 카드 선택과 확대는 가능합니다." : slotPlacement ? "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요." : viewer
     ? (table.holding ? "참여자가 덱에서 한 장을 뽑았어요." : "참여자가 펼친 필드를 함께 보고 있어요.")
     : holding ? "손에 남아 있는 카드를 다음 자리에 놓거나 Esc로 덱에 돌려보내세요."
 
         : table.spread==="priestess" && slot===8 ? "앞의 여덟 장을 읽은 뒤 9번을 뽑으세요. 메이저일 때만 해석해요."
-        : nextSlot?.custom ? "다음 카드가 놓일 곳 · "+nextSlot.name
-        : nextSlot?.extra ? "스프레드 배치 완료 · 다음 자리 "+nextSlot.name
+        : nextSlot?.custom ? "다음 자리 "+nextSlot.name
+        : nextSlot?.extra ? "스프레드 배치 완료 (다음 자리 "+nextSlot.name+")"
         : nextSlot?.name===(slot+1)+"번 자리" ? "덱을 펼쳐 카드를 골라 주세요."
-        : nextSlot ? "다음 카드가 놓일 곳 · "+slotLabel(nextSlot,slot)
+        : nextSlot ? "다음 자리 "+slotLabel(nextSlot,slot)
         : table.cards.length ? "공개된 카드의 오른쪽 위 아이콘을 누르거나 카드를 더블클릭해 크게 보세요." : "덱에서 첫 카드를 뽑아 보세요.";
   const wideDraw = $("wide-draw");
   wideDraw.hidden = viewer || table.locked;
@@ -986,7 +1000,7 @@ if (!GUEST_BUILD) {
     if(notes?.hasPending() && !await notes.flushAll())return notify("저장되지 않은 메모를 확인해 주세요.");
     if(!table || table.locked || table.fieldId!==field)return;
     const {id,fieldId,revision}=table;
-    const text=element("p","카드를 모두 돌려놓고 78장으로 다시 시작해요. 스프레드, 자유 자리, 참여자 지정, 카드·자리 메모가 지워져요. 게스트와 현재 질문, 종합 메모는 그대로 남아요.");
+    const text=element("p","카드를 모두 돌려놓고 78장으로 다시 시작해요. 스프레드, 자유 자리, 참여자 지정, 카드 메모와 자리 메모가 지워져요. 게스트와 현재 질문, 종합 메모는 그대로 남아요.");
   
   
     const buttons=element("div",undefined,"modal-actions"), keep=element("button","취소","outline"), reset=element("button","필드 초기화","primary");
@@ -1031,15 +1045,15 @@ function inspectCard(card, synthesis=false) {
     if (img.getAttribute("src") !== cardArt(current.image)) img.src=cardArt(current.image);
     img.alt=current.name;
     const position=synthesis ? "종합" : cardPosition(current);
-    const title=position ? position+" · "+current.name : current.name;
+    const title=position ? current.name+" ("+position+")" : current.name;
     if ($("dialog-title").textContent!==title) $("dialog-title").textContent=title;
     img.classList.toggle("reversed",Boolean(current.reversed));
-    caption.textContent=synthesis ? current.formula : current.family+" · "+(current.reversed?"역방향":"정방향");
+    caption.textContent=synthesis ? current.formula : current.family+" ("+(current.reversed?"역방향":"정방향")+")";
 
     if (synthesis) { info.hidden=true; return; }
     keywords.hidden=!current.keywords;
-    const keywordText=current.keywords?"키워드 · "+current.keywords:"";
-    if(current.drawnBy)caption.textContent+=" · "+current.drawnBy.nickname+" 뽑음";
+    const keywordText=current.keywords?"[키워드] "+current.keywords:"";
+    if(current.drawnBy)caption.textContent+=", "+current.drawnBy.nickname+" 뽑음";
     if (keywords.textContent!==keywordText) keywords.textContent=keywordText;
     const activeSlot=current.parent == null ? current.slot : table.cards.find(c=>c.number===current.parent)?.slot;
     const occupied=table.cards.filter(c=>c.faceUp && c.parent == null && Number.isInteger(c.slot)).sort((a,b)=>a.slot-b.slot);
@@ -1051,7 +1065,7 @@ function inspectCard(card, synthesis=false) {
   }
   function setDestination(button,target,label) {
     button.disabled=!target;
-    button.setAttribute("aria-label",target ? label+" · "+cardPosition(target) : label);
+    button.setAttribute("aria-label",target ? label+", "+cardPosition(target) : label);
     button.onclick=target ? ()=>{
       detailCard.number=target.number;
       detailCard.image=target.image;

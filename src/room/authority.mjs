@@ -1,3 +1,4 @@
+import {admissionPaused} from "../admission-text.js";
 import {randomBytes,randomUUID,createHash} from "../cryptobridge.js";
 import {Room,createRoom} from "../engine/room.js";
 import {TableError} from "../engine/table.js";
@@ -160,7 +161,7 @@ export class Authority {
     if(!this.rooms.has(room.id))gone();
     if(now-rec.created>=life||now-rec.last>=idle){this.destroy(rec);gone();}
     if(op==="join"){
-      if(this.paused(rec))fail(423,"리더가 새 입장을 잠시 닫았어요.");
+      if(this.paused(rec))fail(423,admissionPaused);
       if(rec.blocked.get(net)>now)fail(403,"잠시 입장이 제한된 네트워크예요.");
       this.quota.take("join/"+net+"/"+room.id,18,60_000);
       if(room.state.room.lock){

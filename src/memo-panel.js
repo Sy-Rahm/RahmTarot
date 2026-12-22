@@ -37,9 +37,9 @@ export function memoGroups(table) {
     if (card?.note) notes.push({ key: 'card-' + card.number, label: '카드 메모', text: card.note });
     if (slot?.note) notes.push({ key: 'slot', label: '자리 메모', text: slot.note });
     for (const child of children.get(card?.number) || []) {
-      if (child.note) notes.push({ key: 'card-' + child.number, label: '보조 카드 · ' + child.name, text: child.note });
+      if (child.note) notes.push({ key: 'card-' + child.number, label: '보조 카드 ' + child.name, text: child.note });
     }
-    if (notes.length) groups.push({ key, title: [card ? (card.displayNumber??card.number)+'. '+card.name : null, slot?.name].filter(Boolean).join(' · '), notes });
+    if (notes.length) groups.push({ key, title: [card ? (card.displayNumber??card.number)+'. '+card.name : null, slot?.name].filter(Boolean).join(' / '), notes });
   }
   table.slots.forEach((slot, index) => add('slot-' + index, slot, bySlot.get(index)));
   for (const card of unassigned) add('card-' + card.number, null, card);
@@ -69,9 +69,9 @@ export function notebookEntries(table,kind){
   function addCard(card,slot){
     const name=card.faceUp===false?"뒷면 카드":card.name;
     const position=slot?.name===(card.slot+1)+"번 자리" ? "" : slot?.name||"";
-    const label=[card.parent!=null?"보조 카드":position,name,card.faceUp && card.reversed?"역방향":""].filter(Boolean).join(" · ");
+    const label=[card.parent!=null?"보조 카드":position,name,card.faceUp && card.reversed?"역방향":""].filter(Boolean).join(" / ");
     const title=(card.displayNumber??card.number)+". "+label;
-    rows.push({title,short:card.parent!=null?"보조 · "+name:[position,name].filter(Boolean).join(" · "),
+    rows.push({title,short:card.parent!=null?"보조 "+name:[position,name].filter(Boolean).join(" / "),
       card,slot:card.slot,target:memoTarget(table,card,"card")});
     for(const child of children.get(card.number)||[])addCard(child,slot);
   }
@@ -177,7 +177,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     for(const item of copies){
       if(!drafts.has(item)){
         const row=node("section","recovery-row");
-        const label=node("strong","","이전 초안 · "+item.label);
+        const label=node("strong","","[이전 초안] "+item.label);
         const area=node("textarea","recovery-text");
         area.readOnly=true;area.value=item.text;area.rows=3;
         area.setAttribute("aria-label",label.textContent);
@@ -260,15 +260,15 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     const changed=stamp!==contentScope;
     if(changed){contentScope=stamp;clearRows()}
     const preset=table.spreads?.find(s=>s.id===table.spread);
-    const subtitle=(preset?.name||"자유 배열")+" · "+table.cards.length+"장";
+    const subtitle=(preset?.name||"자유 배열")+" ("+table.cards.length+"장)";
     setText(caption,subtitle);
     if(external&&live(external)){
-      const title="리딩 메모 · "+subtitle+" · 람타로";
+      const title="리딩 메모 | "+subtitle+" | 람타로";
       if(external.doc.title!==title)external.doc.title=title;
     }
     for(const [type,btn] of Object.entries(tabs))btn.setAttribute("aria-pressed",String(type===kind));
     root.classList.toggle("summary",kind==="summary");
-    setText(hint,me.isReader?"자동 저장 · 항목당 최대 1,800자":"리더가 작성한 메모 · 읽기 전용");
+    setText(hint,me.isReader?"자동 저장 (항목당 최대 1,800자)":"리더가 작성한 메모 (읽기 전용)");
     const rows=notebookEntries(table,kind);
     empty.hidden=!!rows.length;
     setText(empty,kind==="slot"?"스프레드 또는 자유 자리를 선택하세요.":"카드를 뽑으면 이곳에 메모가 표시돼요.");
@@ -371,7 +371,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
       const doc=win.document;
       doc.documentElement.lang="ko";
       doc.body.className="memo-window";
-      doc.title="리딩 메모 · 람타로";
+      doc.title="리딩 메모 | 람타로";
       const ref={win,doc};
       for(const path of ["/RahmTarot/style.css","/RahmTarot/theme.css","/RahmTarot/memo-panel.css"]){
         const sheet=doc.createElement("link");

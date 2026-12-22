@@ -13,7 +13,7 @@ function fresh(){
 }
 function show(c,i){
  $('large').src=images[c.image];$('large').alt=c.name;$('large').className=c.reversed?'rev':'';
- $('zoom').textContent=c.name+' · '+(c.reversed?'역방향':'정방향');
+ $('zoom').textContent=c.name+', '+(c.reversed?'역방향':'정방향');
  $('detail').textContent=current.slots[i][0]+'　'+readings[current.id].positions[i];
  $('words').textContent=c.keywords;dialog.showModal();
 }
@@ -39,17 +39,17 @@ function render(){
   const el=document.createElement('button');
   el.className='spot'+(c?' full':i===view.nextSlot?' next':'');
   el.style.left=13+74*x+'%';el.style.top=14+66*y+'%';
-  el.setAttribute('aria-label',(i+1)+'번 '+label+' · '+(c?c.name+' 크게 보기':'한 장 뽑기'));
+  el.setAttribute('aria-label',(i+1)+'번 '+label+', '+(c?c.name+' 크게 보기':'한 장 뽑기'));
   if(c){
    const img=new Image();img.alt=c.name;img.src=images[c.image];img.className=c.reversed?'rev':'';el.append(img);
    el.onclick=()=>show(c,i);
   }else{el.textContent=i+1;el.disabled=i!==view.nextSlot;el.onclick=()=>draw()}
   const title=document.createElement('span');title.textContent=label;el.append(title);field.append(el);
   const item=document.createElement('div');item.className='entry';
-  item.innerHTML='<b>'+(i+1)+'</b><div><strong>'+label+(c?'<em>'+c.name+(c.reversed?' · 역방향':'')+'</em>':'')+'</strong><small>'+info.positions[i]+'</small></div>';
+  item.innerHTML='<b>'+(i+1)+'</b><div><strong>'+label+(c?'<em>'+c.name+(c.reversed?' (역방향)':'')+'</em>':'')+'</strong><small>'+info.positions[i]+'</small></div>';
   $('list').append(item);
  }
- $('count').textContent=view.cards.length+' / '+n+'장　·　남은 덱 '+view.remaining+'장';
+ $('count').textContent=view.cards.length+' / '+n+'장, 남은 덱 '+view.remaining+'장';
  $('single').disabled=$('fill').disabled=view.nextSlot>=n;
 }
 for(const s of models){

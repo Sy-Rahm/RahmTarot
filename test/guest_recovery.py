@@ -34,7 +34,7 @@ def recovery_check(browser):
 
     draw(1)
     full = guest(context(browser),link,1)
-    expect(full.locator('.peer-status')).to_contain_text('가득',timeout=8000)
+    expect(full.locator('.peer-status')).to_have_text('게스트 정원이 찼습니다.',timeout=8000)
     full.close()
     user.reload()
     draw(2)
@@ -64,7 +64,7 @@ def recovery_check(browser):
     expired=page(context(browser),home)
     minutes(expired,31)
     expired.goto(link)
-    expect(expired.locator('#peer-dialog')).to_contain_text('만료')
+    expect(expired.locator('#peer-dialog')).to_contain_text('초대 링크가 만료되었습니다. 리더에게 새 링크를 요청해 주세요.')
     expired.close()
 
     user.close()

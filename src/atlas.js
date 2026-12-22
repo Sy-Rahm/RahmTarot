@@ -35,7 +35,7 @@ function cardTile(card) {
 }
 
 function normalize(text) {
-  return text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  return text.normalize("NFKC").toLowerCase().replace(/[\s,\u00b7]+/g, "");
 }
 
 const majorNames = [

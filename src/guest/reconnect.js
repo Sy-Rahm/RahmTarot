@@ -2,8 +2,8 @@ import {Visitor} from "../room/rpc.js";
 import {seatGrace} from "../seat.js";
 
 // Only a tab holding the latest ticket may resume. Never replay a user action.
-const transient=()=>Object.assign(Error("다시 연결 중이에요. 잠시 후 다시 시도하세요."),{status:503});
-const expired=()=>Object.assign(Error("연결이 종료됐어요. 리더에게 새 초대 링크를 요청하세요."),{status:403});
+const transient=()=>Object.assign(Error("재접속 후 다시 시도해 주세요."),{status:503});
+const expired=()=>Object.assign(Error("재접속에 실패했습니다.\n리더에게 새 초대 링크를 요청해 주세요."),{status:403});
 function pause(ms,signal){
  return new Promise(resolve=>{
   const wake=()=>{
@@ -43,7 +43,7 @@ export async function recover(seat,signal,dial,notify,delay=pause){
  const waits=[300,500,1000,2000,4000,8000,12000,16000,20000,20000];
  for(const [n,ms] of waits.entries()){
   if(signal.aborted||Date.now()>=seat.expires)break;
-  notify("다시 연결 중… ("+(n+1)+"/"+waits.length+")");
+  notify("재접속 중 ("+(n+1)+"/"+waits.length+")");
   if(ms)await delay(ms,signal);
   try{return await recoverOnce(seat,signal,dial)}
   catch(e){

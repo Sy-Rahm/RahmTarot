@@ -114,7 +114,7 @@ function render(){
  byId("directory-status").textContent=rooms.size?"":"이 브라우저에서 열어 둔 방이 없어요.";
  for(const [id,r] of rooms){
   const li=document.createElement('li'),b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('span'),act=document.createElement('span');
-  title.textContent=r.name;detail.textContent=(r.reader?"리더":"게스트")+" · "+r.count+" / "+r.capacity+"명";act.className="room-action";act.textContent="탭 찾기";b.type='button';
+  title.textContent=r.name;detail.textContent=(r.reader?"리더":"게스트")+" ("+r.count+"/"+r.capacity+"명)";act.className="room-action";act.textContent="탭 찾기";b.type='button';
   b.onclick=()=>{channel.postMessage({focus:id});byId('directory-status').textContent="방이 열린 탭 제목에 ● 표시를 붙였어요."};
   b.append(title,detail,act);li.append(b);list.append(li);
  }

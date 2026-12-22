@@ -14,7 +14,7 @@ export function syncScope(reader,hasTable,privateField,legacyPublic,busy){
  }
  const value=privateField?"참여자만":legacyPublic?"카드만":"방 전체";
  $("scope-value").textContent=value;
- button.setAttribute("aria-label","카드·메모 공개 범위 변경, 현재 "+value);
+ button.setAttribute("aria-label","카드와 메모 공개 범위 변경, 현재 "+value);
  button.disabled=busy;
  if(button.dataset.bound)return;
  button.dataset.bound="true";

@@ -78,8 +78,8 @@ export function createNoteSync({current,write,notify=()=>{}}) {
     if(!d){
       if(text.trim()===(entry.note||""))return;
       const table=current().table;
-      const label=params.target==="slot"?(params.slot+1)+"번 · "+entry.name:
-        params.target==="card"?entry.name+" · 카드 메모":"종합 메모";
+      const label=params.target==="slot"?(params.slot+1)+"번 "+entry.name:
+        params.target==="card"?entry.name+" 카드 메모":"종합 메모";
       d={scope:id,key,params,base:entry.note||"",since:Date.now(),lineup:lineup(table),label};
       drafts.set(key,d);
     }
@@ -203,8 +203,8 @@ export function bindNoteEditor(notes,{area,reload,retry,status,indicator}) {
     retry.hidden=!editor || !failed;
     indicator.hidden=!editor || !next || failed || conflict;
     if(indicator.textContent!==label)indicator.textContent=label;
-    const warning=unavailable || (conflict?"다른 창에서 변경됨 · 다시 불러오면 작성 중인 내용이 사라집니다.":
-      failed?"저장 실패 · 연결을 확인한 뒤 다시 시도해 주세요.":"");
+    const warning=unavailable || (conflict?"다른 창에서 수정한 메모를 불러오면 작성 중인 내용이 사라집니다.":
+      failed?"저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.":"");
     status.hidden=!warning;
     if(status.textContent!==warning)status.textContent=warning;
   };

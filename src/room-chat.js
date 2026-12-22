@@ -19,7 +19,7 @@ function messageNode(message) {
   const row = element("li", "chat-message");
   const meta = element("div", "chat-message-meta");
   const name = element("span", message.isReader ? "chat-name chat-reader" : "chat-name",
-    message.isReader ? "리더 · " + message.nickname : message.nickname);
+    message.isReader ? "[리더] " + message.nickname : message.nickname);
   const time = element("time", "chat-time", clock.format(new Date(message.sentAt)));
   time.dateTime = message.sentAt;
   meta.append(name, time);
@@ -64,7 +64,7 @@ function mount(root, room, acceptRoom) {
   const send = element("button", "primary", "보내기");
   send.type = "submit";
   send.title="보내기 (Enter)";send.setAttribute("aria-label","보내기");
-  input.title="Enter로 보내기 · Shift + Enter로 줄바꿈";
+  input.title="Enter로 보내기, Shift + Enter로 줄바꿈";
   const pop=element("button","chat-detach","새 창");
   pop.type="button";pop.title="채팅을 새 창으로 열기";pop.setAttribute("aria-label",pop.title);
   pop.onclick=()=>chatWindow?.open();
@@ -213,7 +213,7 @@ function mount(root, room, acceptRoom) {
     log.hidden = !empty.hidden;
     if (channels[tab].following) log.scrollTop = log.scrollHeight;
     const latest = messages[tab].at(-1);
-    empty.textContent = latest ? latest.nickname + " · " + latest.text : "아직 메시지가 없어요.";
+    empty.textContent = latest ? "[" + latest.nickname + "] " + latest.text : "아직 메시지가 없어요.";
     empty.className = "chat-empty" + (latest ? " chat-latest" : "");
     paintTyping();
   }
@@ -238,8 +238,8 @@ function mount(root, room, acceptRoom) {
     if (!event.repeat && !send.disabled) form.requestSubmit();
   });
   function showFailure() {
-    const waiting = outbox.length > 1 ? " · " + (outbox.length - 1) + "건 대기" : "";
-    problem.textContent = channels[failed.channel].name + " 전송 실패" + waiting + " · " + failed.text;
+    const waiting = outbox.length > 1 ? " (" + (outbox.length - 1) + "건 대기)" : "";
+    problem.textContent = channels[failed.channel].name + " 전송 실패" + waiting + "  " + failed.text;
     problem.title = problem.textContent;
     error.hidden = false;
   }

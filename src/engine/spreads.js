@@ -7,7 +7,7 @@ const arc = ["과거", "현재", "숨은 영향", "조언", "주변 환경", "�
 // Stored boards without a layout revision still use their original centres.
 const originalCatalog = {
   one: { name: "한 장 조언", slots: [slot("조언", .5, .5)] },
-  timeline: { name: "과거 · 현재 · 미래", slots: points([["과거", .18, .5], ["현재", .5, .5], ["미래", .82, .5]]) },
+  timeline: { name: "과거, 현재, 미래", slots: points([["과거", .18, .5], ["현재", .5, .5], ["미래", .82, .5]]) },
   relation: { name: "세 장 관계", slots: points([["나", .18, .5], ["상대", .82, .5], ["두 사람의 관계", .5, .5]]) },
   cross: { name: "다섯 장 십자", slots: points([["현재", .5, .5], ["도움", .16, .5], ["걸림돌", .84, .5], ["조언", .5, .03], ["전망", .5, .97]]) },
   horseshoe: { name: "편자 (말발굽)", slots: arc.map((name,i) => slot(name, .05+.90*i/6, .13+.71*Math.sin(i*Math.PI/6))) },
@@ -45,7 +45,7 @@ const revisions = {
   "then-and-now":horizontal("then-and-now"),
   week:horizontal("week"),
   elements:{name:"4원소",slots:originalCatalog.elements.slots.map((s,i)=>({
-    ...s,name:["불","물","공기","흙"][i]+" · "+s.name
+    ...s,name:["불","물","공기","흙"][i]+"("+s.name+")"
   }))},
   "twelve-houses":{name:houses.name,slots:houses.slots.map(({name},i)=>{
     const {x,y}=houses.slots[(21-i)%12];
@@ -107,7 +107,7 @@ majorPreset("major-circle","여덟 장의 원",[
   ["여섯 번째 장면",.92,.255],["마지막 장면",.585,.01]
 ]);
 preset("two-side","두 장 나란히",[["현재 상황",.26,.5],["막히는 점",.74,.5]]);
-preset("three-advice","상황 · 문제 · 조언",[["현재 상황",.18,.5],["막히는 점",.50,.5],["조언",.82,.5]]);
+preset("three-advice","상황, 문제, 조언",[["현재 상황",.18,.5],["막히는 점",.50,.5],["조언",.82,.5]]);
 preset("cross-pair","두 사람의 십자",[["나",.18,.5],["상대",.82,.5],["두 사람의 관계",.5,.5],["잘 맞는 점",.5,.03],["부딪히는 점",.5,.97]]);
 preset("decision-three","세 갈래 선택",[
   ["현재",.08,.5],["A의 과정",.51,.06],["B의 과정",.51,.5],["C의 과정",.51,.94],
@@ -151,8 +151,8 @@ export function slotLabel(name, participants) {
     const nickname = participants?.[Number(index)]?.nickname || String.fromCharCode(65 + Number(index));
     if (!particle) return nickname;
     const offset = nickname.charCodeAt(nickname.length - 1) - 0xAC00;
-    if (particle === "이(가)") return nickname + (offset >= 0 && offset <= 11171 && offset % 28 ? "이" : "가");
-    if (offset < 0 || offset > 11171) return nickname + " ·";
-    return nickname + (offset % 28 ? "과" : "와");
+    const hasFinal = offset >= 0 && offset <= 11171 && offset % 28 !== 0;
+    if (particle === "이(가)") return nickname + (hasFinal ? "이" : "가");
+    return nickname + (hasFinal ? "과" : "와");
   });
 }

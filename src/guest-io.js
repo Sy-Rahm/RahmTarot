@@ -1,6 +1,7 @@
+import {admissionDenied, admissionLimited, roomFull} from "./admission-text.js";
 import {decodeUpdates} from "./relay/updates.js";
 import {channel,identity,valid} from "./relay/protocol.js";
-const trouble=()=>Error("리더가 방을 열어 뒀는지 확인한 뒤 다시 시도해 주세요.");
+const trouble=()=>Error("방이 열려 있는지 확인 후 다시 시도해 주세요.");
 export const connect=tunnel;
 export async function tunnel(invite,signal,resuming=false){
  if(signal.aborted||!globalThis.isSecureContext||(!resuming&&Date.now()>=invite.until)||!valid(invite.relay.id))throw trouble();
@@ -44,9 +45,9 @@ export async function tunnel(invite,signal,resuming=false){
  ws.onclose=event=>from.finally(()=>{
   if(!active){
    const reason={
-    4004:"입장할 수 없는 방이에요. 새 초대 링크를 요청해 주세요.",
-    4005:"게스트 정원이 가득 찼어요.",
-    4008:"지금은 새 초대를 받지 않아요. 잠시 후 다시 시도해 주세요."
+    4004:admissionDenied,
+    4005:roomFull(),
+    4008:admissionLimited
    }[event.code];
    if(reason)reject(Object.assign(Error(reason),{relayCode:event.code}));
   }

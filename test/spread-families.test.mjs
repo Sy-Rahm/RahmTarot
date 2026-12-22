@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { applyReading, newReadingBoard, readingView } from "../src/engine/reading.js";
-import { families, findFamilies } from "../src/spread-families.js";
+import { families, findFamilies, spreadLabel } from "../src/spread-families.js";
 import { findLayouts } from "../src/catalogue.js";
 import { expandMacro } from "../src/macros.js";
 import { readingText } from "../src/export-reading.js";
@@ -18,6 +18,18 @@ function board(spread){
 function draw(b,choice=view(b).deckChoices[0]){
   act(b,"draw-slot",{choice,slot:view(b).nextSlot,spread:b.spread});
 }
+test("legacy punctuation searches still find the renamed layouts and counts appear once",()=>{
+  const menu=view(newReadingBoard()).spreads;
+  for (const [id, query] of [["timeline","과거 \u00b7 현재 \u00b7 미래"],["three-advice","상황, 문제, 조언"],["twelve-houses","1 \u00b7 나"]]) {
+    const contains=rows=>rows.some(row=>row.options.some(s=>s.id===id));
+    assert.ok(contains(findFamilies(menu,"all",query)));
+    assert.ok(contains(findLayouts("all",query,"")));
+  }
+  for(const s of menu) {
+    const label=spreadLabel(s);
+    assert.equal(label.match(/\d+장/g)?.length,1,label);
+  }
+});
 test("room and guide share all sections and 20 distinct defaults, with every stored mode accessible",()=>{
   const menu=view(newReadingBoard()).spreads;
   const main=findFamilies(menu,"basic");
@@ -57,7 +69,7 @@ test("the ninth priestess card is drawn normally after eight cards and interpret
     assert.equal(view(b).deckChoices.length,70);
     assert.equal(view(b).slots[1].turn,90);
     draw(b,b.deck.find(c=>(c.id<22)===major).choice);
-    assert.equal(view(b).slots[8].name,major?"비밀 · 해석":"마이너 · 해석 생략");
+    assert.equal(view(b).slots[8].name,major?"비밀 해석":"마이너(해석 생략)");
   }
 });
 test("a repeated return into the same vacancy uses the slot in notes, macros and TXT without recycling action IDs",()=>{
@@ -81,10 +93,10 @@ test("a repeated return into the same vacancy uses the slot in notes, macros and
       assert.equal(expandMacro("{n}번",room,c),"2번");
       assert.match(notebookEntries(table,"card")[1].title,/^2\. /);
       const text=readingText(room,table);
-      assert.ok(text.indexOf("#1 ·")<text.indexOf("#2 ·") && text.indexOf("#2 ·")<text.indexOf("#3 ·"));
+      assert.deepEqual([...text.matchAll(/^#(\d+) /gm)].slice(0,3).map(m=>m[1]),["1","2","3"]);
       const name=table.slots[1].name;
-      assert.ok(text.includes(name==="2번 자리"?"2번 자리 · #2":"2번 자리 · "+name+" · #2"));
-      assert.ok(!text.includes("2번 자리 · 2번 자리"));
+      assert.ok(text.includes(name==="2번 자리"?"2번 자리 (#2)":"2번 자리 "+name+" (#2)"));
+      assert.ok(!text.includes("2번 자리 2번 자리"));
       assert.throws(()=>act(b,"return-card",target),e=>e.status===409);
     }
   }

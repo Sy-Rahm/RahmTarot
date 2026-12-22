@@ -62,7 +62,7 @@ export function createChatWindow(notify){
       if(!win||win===window||win.closed)throw new Error("blocked");
       const doc=win.document,child={win,doc},reset=snapshot();
       doc.documentElement.lang="ko";doc.body.className="online-room chat-window";
-      doc.title="채팅 · 람타로";
+      doc.title="채팅 | 람타로";
       const head=doc.createElement("header"),title=doc.createElement("strong"),back=doc.createElement("button");
       head.className="chat-window-header";title.textContent="방 채팅";
       back.type="button";back.textContent="다시 붙이기";back.className="outline";

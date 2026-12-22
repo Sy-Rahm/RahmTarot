@@ -538,7 +538,7 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   view.slots=visibleSlots(board,used);
   if (board.spread==="priestess") {
     const last=board.laid.find(c=>assigned.get(c.number)===8);
-    if(last) view.slots[8].name=major(last)?"비밀 · 해석":"마이너 · 해석 생략";
+    if(last) view.slots[8].name=major(last)?"비밀 해석":"마이너(해석 생략)";
   }
   if (!includeNotes || !includeCustomNames) view.slots = view.slots.map(slot => ({...slot,
     ...(!includeNotes ? {note:""} : {}),

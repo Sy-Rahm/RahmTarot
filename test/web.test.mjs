@@ -57,7 +57,8 @@ test('Three distinct hosts, room cap, seat count and operator controls',{timeout
 test('Browser link expiration and optional PIN',()=>{
  const link='W1.'+random()+'.'+random()+random()+'x.'+random()+'.';
  assert.equal(parseLink(link+(Date.now()+1799000)+'.1').locked,true);
- assert.throws(()=>parseLink(link+(Date.now()-1)+'.0'));
+ assert.throws(()=>parseLink(link+(Date.now()-1)+'.0'), /초대 링크가 만료되었습니다/);
+ assert.throws(()=>parseLink('invalid'), /유효하지 않은 초대 링크입니다/);
  assert.throws(()=>parseLink(link+(Date.now()+3600000)+'.0'));
 });
 test('Public bundle integrity, no registration or administration secrets or native launch',()=>{

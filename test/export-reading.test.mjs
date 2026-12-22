@@ -19,10 +19,10 @@ test("TXT groups card interpretations with clarifiers and prints each position o
   const text = readingText(room,board);
   const [metadata,cards,slots,...more] = text.split(/\[(?:카드|자리) 메모\]/);
   assert.deepEqual(more,[]);
-  assert.match(metadata,/앞으로의 흐름.*리더 · 시람.*참여 게스트 · 별, 달.*세 장 관계/s);
-  assert.match(cards,/#1 · 상대 · 컵 킹.*첫 해석\r\n  두 번째 줄.*보조 #3.*보조 풀이.*#2 · 나 · 별 \(역방향\).*뽑은 사람 · 달.*두 번째 해석.*뒷면 카드.*자유 카드 풀이/s);
+  assert.match(metadata,/앞으로의 흐름.*\[리더\] 시람.*\[참여 게스트\] 별, 달.*세 장 관계/s);
+  assert.match(cards,/#1 \[상대\] 컵 킹.*첫 해석\r\n  두 번째 줄.*보조 #3.*보조 풀이.*#2 \[나\] 별 \(역방향\).*\[뽑은 사람\] 달.*두 번째 해석.*뒷면 카드.*자유 카드 풀이/s);
   assert.doesNotMatch(cards,/내 입장|종합 정리|상대 입장|가려진 이름/);
-  assert.match(slots,/1번 자리 · 나 · #2.*내 입장.*2번 자리 · 두 사람의 관계.*종합 정리\r\n  관계의 흐름.*3번 자리 · 상대 · #1.*상대 입장/s);
+  assert.match(slots,/1번 자리 나 \(#2\).*내 입장.*2번 자리 두 사람의 관계.*종합 정리\r\n  관계의 흐름.*3번 자리 상대 \(#1\).*상대 입장/s);
   assert.doesNotMatch(slots,/해석|풀이/);
   assert.equal(text.match(/종합 정리/g).length,1);
   assert.doesNotMatch(text,/\r\r|(?<!\r)\n/);

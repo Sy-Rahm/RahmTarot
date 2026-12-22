@@ -1,3 +1,4 @@
+import {admissionDenied, admissionPaused} from "./admission-text.js";
 import {openTunnel} from "./tunnel.js";
 import {fingerprint,idOK,issue,fail} from "./room/authority.mjs";
 import {servePeer} from "./room/rpc.js";
@@ -5,7 +6,7 @@ import {seatGrace} from "./seat.js";
 
 const lifetime=30*60_000;
 const validKey=s=>typeof s==="string"&&/^[A-Za-z0-9_-]{43}$/.test(s);
-const denied=()=>fail(404,"입장할 수 없는 방이에요.");
+const denied=()=>fail(404,admissionDenied);
 
 // An invitation accepts new members for 30 minutes. The right to resume an
 // existing seat belongs to a single-use ticket, not a nickname or invitation.
@@ -120,7 +121,7 @@ export function connections(auth,bridge,signal,dial=openTunnel){
      if(op==="join"){
       purge(c);
       if(m.resumeOnly)return denied();
-      if(auth.paused(c.record))fail(423,"리더가 새 입장을 잠시 닫았어요.");
+      if(auth.paused(c.record))fail(423,admissionPaused);
       if(!fresh(c,route))return denied();
       if(data.rejoin===true){renew=true;data={...data};delete data.rejoin}
      }
@@ -154,7 +155,7 @@ export function connections(auth,bridge,signal,dial=openTunnel){
     if(c.published===route)c.published=null;
     if(c.latest===route){
      c.latest=null;
-     signal("중계 연결이 끊겼어요. 게스트 초대에서 새 링크를 만들어 주세요.");
+     signal("중계 연결이 끊겼습니다. [게스트 초대]에서 링크를 재발급해 주세요.");
     }
    },resumeKey);
    if(tunnel.closed||c.dead||!lookup(c.token,c.id)||(publish&&auth.paused(c.record))){tunnel.close();denied()}

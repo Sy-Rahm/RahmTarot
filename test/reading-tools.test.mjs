@@ -131,11 +131,11 @@ test("reader presets support custom numbering, spread lists and the main positio
   storage(t);
   const room=sample(), card=room.table.cards[0];
   room.active.nickname="달빛";
-  const custom=[{title:"리딩",text:"{질문자}님, n번 카드 {카드명} · {자리}"}];
+  const custom=[{title:"리딩",text:"{질문자}님, n번 카드 {카드명} \u00b7 {자리}"}];
   assert.equal(saveMacros("시람",custom),true);
   assert.deepEqual(loadMacros("시람".normalize("NFD")),custom);
   assert.match(loadMacros("손님")[0].text,/\{n\}/);
-  assert.equal(expandMacro(custom[0].text,room,card),"달빛님, 1번 카드 달 · 조언");
+  assert.equal(expandMacro(custom[0].text,room,card),"달빛님, 1번 카드 달 \u00b7 조언");
   assert.equal(expandMacro("{n}번 {자리}",room,{number:4,parent:1}),"4번 조언");
   room.table.slots.push({name:"추가 카드"});
   assert.equal(expandMacro("{배열} {장수}장 {자리순서}",room,null),"한 장 조언 1장 조언");
@@ -218,7 +218,7 @@ test("only filled notes are grouped by position, including optional slot and sup
   table.cards[0].note="천천히";
   table.slots[0].note="전체 흐름";table.summary="마무리";
   const rows=memoGroups(table);
-  assert.deepEqual(rows.map(r=>r.title),["1. 달 · 조언","3. 태양 · 관계","조언2","종합 메모"]);
+  assert.deepEqual(rows.map(r=>r.title),["1. 달 / 조언","3. 태양 / 관계","조언2","종합 메모"]);
   assert.deepEqual(rows[0].notes.map(n=>n.text),["천천히","전체 흐름","덧붙임"]);
   assert.deepEqual(rows[1].notes.map(n=>n.label),["카드 메모"]);
 });
@@ -245,7 +245,7 @@ test("download warning refreshes while the reader's confirmation is still visibl
   const confirm={className:"danger",textContent:"종료"};
   clearDownloadHistory();
   addSaveWarning(room,false,row,confirm);
-  assert.match(row.items[0].textContent,/PNG · TXT/);
+  assert.match(row.items[0].textContent,/PNG \/ TXT/);
   refreshSaveWarning({...room,downloads:{png:true}});
   assert.match(row.items[0].textContent,/TXT/);assert.doesNotMatch(row.items[0].textContent,/PNG/);
   refreshSaveWarning({...room,downloads:{png:true,txt:true,field:true}});
@@ -256,7 +256,7 @@ test("only two removable examples are offered and saved user lists stay intact",
   storage(t);
   const rows=loadMacros("새 리더");
   assert.equal(rows.length,2);
-  assert.ok(rows.every(row=>row.title.startsWith("예시")));
+  assert.ok(rows.every(row=>row.title.startsWith("[예시] ")));
   const custom=Array.from({length:11},(_,i)=>({title:"내 안내 "+i,text:"원문 "+i}));
   assert.equal(saveMacros("기존",custom),true);
   assert.deepEqual(loadMacros("기존"),custom);

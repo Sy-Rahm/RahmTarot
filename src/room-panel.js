@@ -1,6 +1,6 @@
 import {syncScope} from "./scope-control.js";
 
-import {familyName, modeOf, participantDefaults} from "./spread-families.js";
+import {familyName, spreadLabel, participantDefaults} from "./spread-families.js";
 import { setupMemoPanel } from "./memo-panel.js";
 import { exportReading } from "./export-reading.js";
 import { setupSpreadPicker } from "./spread-picker.js";
@@ -42,14 +42,11 @@ function fitQuestion(){
 function filledSlots(table){
   return new Set(table.cards.filter(card=>!card.parent&&Number.isInteger(card.slot)).map(card=>card.slot));
 }
-function spreadLabel(spec) {
-  return [spec.count + "장",familyName(spec),spec.majorOnly?"메이저 전용":modeOf(spec.id).replace(/ · \d+장$/,"")].filter(Boolean).join(" · ");
-}
 function setSpreadSelection(table, requested) {
   const selected=table.spreads.find(s=>s.id===requested);
   const caption=selected?spreadLabel(selected):"자유 배열";
   updateText("spread-active",caption);
-  $("find-spread").title="스프레드 선택 · "+caption;
+  $("find-spread").title="스프레드 선택 ("+caption+")";
   $("position-numbers").hidden=!selected;
   $("position-numbers").setAttribute("aria-pressed",String(!!table.positionNumbers));
   $("position-numbers").title=table.positionNumbers?"자리 이름 다시 표시":"자리 이름 대신 번호만 표시";
@@ -88,13 +85,13 @@ export function showRoom(room,card,busy){
   const privacy=$("field-visibility");
   privacy.hidden=!me.isReader;
   syncScope(me.isReader,!!table,privateField,legacyPublic,busy);
-  $("visibility-label").querySelector("small").textContent=legacyPublic?"메모 제외":"카드·메모";
+  $("visibility-label").querySelector("small").textContent=legacyPublic?"메모 제외":"카드와 메모";
   updateText("cards-public",legacyPublic?"메모까지 공개":"방 전체");
   $("cards-private").disabled=$("cards-public").disabled=busy||!me.isReader;
   $("cards-private").setAttribute("aria-pressed",String(privateField));
   $("cards-public").setAttribute("aria-pressed",String(!privateField&&!legacyPublic));
   $("visibility-badge").hidden=me.isReader||!active;
-  updateText("visibility-badge",privateField?"필드 · 참여자만":legacyPublic?"카드만 · 방 전체":"카드·메모 · 방 전체");
+  updateText("visibility-badge",privateField?"필드 공개 (참여자만)":legacyPublic?"방 전체에 카드만 공개":"방 전체에 카드와 메모 공개");
   const own=queue.find(entry=>entry.memberId===me.id);
   const pending=me.isReader?queue[0]:own;
   const guests=room.members.filter(member=>!member.isReader);
@@ -103,7 +100,7 @@ export function showRoom(room,card,busy){
   if(!me.isReader)roles.push(me.nickname+" (나)");
   updateText("title",room.name);
   $("invite-room").hidden = !me.isReader;
-  updateText("lead",roles.join(" · "));
+  updateText("lead",roles.join(", "));
   const oldQuestion=$("pinned").textContent;
   if(room.privateReading){
     updateText("round-caption","대기실");
@@ -112,13 +109,13 @@ export function showRoom(room,card,busy){
   }else if(active&&!active.readerOnly){
     updateText("round-caption",active.nickname+"의 질문");
     updateText("pinned",active.question || (active.memosPublic?"카드와 메모 공개 중":"카드만 공개 중"));
-    const status=table?.locked?"필드 잠금 중 · 카드 선택 및 확대 가능":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
+    const status=table?.locked?"필드 잠금 중 (카드 선택 및 확대 가능)":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
       own?"내 질문은 등록됐어요. 현재 리딩이 끝나면 리더가 부를 수 있어요.":"리딩을 보고 있어요.";
     updateText("role-line",status);
   }else if(pending){
-    updateText("round-caption",active?.readerOnly?"리더 준비 중 · 질문 접수":"질문 접수");
+    updateText("round-caption",active?.readerOnly?"질문 접수 (리더 준비 중)":"질문 접수");
     updateText("pinned",pending.question);
-    updateText("role-line",me.isReader?pending.nickname+"의 질문 · 리딩 시작 대기":
+    updateText("role-line",me.isReader?pending.nickname+"의 질문 (리딩 시작 대기)":
       "질문이 등록됐어요. 리더가 리딩을 시작할 때까지 수정할 수 있어요.");
   }else if(active?.readerOnly){
     const group = table?.participants || [];
@@ -400,7 +397,7 @@ function openFan({current,queue,modal,notify,action}){
     shuffle.disabled=roomBusy||pending>0||live.remaining<2;
     const placedInPreset = fillingPreset ? live.cards.filter(card =>
       !card.parent && Number.isInteger(card.slot) && card.slot < preset).length : 0;
-    const prefix=pending?"선택한 "+pending+"장 배치 중 · ":fillingPreset?placedInPreset+"/"+preset+"자리 배치 · ":"";
+    const prefix=pending?"[선택한 "+pending+"장 배치 중] ":fillingPreset? "["+placedInPreset+"/"+preset+"자리 배치] ":"";
     const prompt=drawPhase(live,target)!==phase||pending===live.remaining?"선택한 카드가 차례로 놓입니다.":"다음 "+labelOf(live,target)+"에 놓을 카드를 고르세요.";
     const status=[queue.error(live),prefix+prompt].filter(Boolean).join(" ");
     if(hint.textContent!==status)hint.textContent=status;
@@ -532,7 +529,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     cancel.onclick=close;
     publish.onclick=async()=>{publish.disabled=true;if(await change())close();else publish.disabled=false;};
     row.append(cancel,publish);
-    modal("카드와 메모를 방 전체에 공개할까요?",el("p","지금까지 쓴 카드·자리·종합 메모와 앞으로 쓰는 메모가 카드 배치와 함께 대기자와 새로 들어오는 사람에게도 보여요."),el("p","질문과 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 볼 수 있어요."),row);
+    modal("카드와 메모를 방 전체에 공개할까요?",el("p","지금까지 쓴 카드 메모, 자리 메모, 종합 메모와 앞으로 쓰는 메모가 카드 배치와 함께 대기자와 새로 들어오는 사람에게도 보여요."),el("p","질문과 리딩 채팅, 직접 입력한 자리 이름은 리딩 참여자만 볼 수 있어요."),row);
   }
   $("dialog").addEventListener("close",()=>{if(!$("dialog").open){clearExports();refreshFan=null;}});
   startGuest=memberId=>{
@@ -758,12 +755,12 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       notify("이 배열에는 게스트 "+spec.participantCount+"명이 필요합니다.");return;
     }
     const form=el("form");form.className="participant-form";
-    const summary=el("p",spec.name+" · "+spec.count+"장");
+    const summary=el("p",spec.name+" ("+spec.count+"장)");
     const inputs=[];
     const previous=room.table.participants||[];
     const defaults=participantDefaults(previous,guests,spec.participantCount);
     const viewers=el("p");viewers.className="participant-audience";viewers.setAttribute("aria-live","polite");
-    form.append(summary,el("p","새 참여자는 기존 질문과 카드·종합 메모를 볼 수 있어요. 같은 자리의 카드가 새 사람에게 표시되니 자리를 확인해 주세요. 대화 상대가 바뀌면 리딩 채팅은 새로 시작돼요."));
+    form.append(summary,el("p","새 참여자는 기존 질문, 카드 메모, 종합 메모를 볼 수 있어요. 같은 자리의 카드가 새 사람에게 표시되니 자리를 확인해 주세요. 대화 상대가 바뀌면 리딩 채팅은 새로 시작돼요."));
     for(let i=0;i<spec.participantCount;i++){
       const label=el("label","참여자 "+String.fromCharCode(65+i)),select=el("select");
       select.required=true;select.append(new Option("게스트 선택",""));
@@ -781,7 +778,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       const picked=inputs.map(select=>select.value);
       const asker=room.active.memberId;
       const names=guests.filter(g=>g.id===asker||picked.includes(g.id)).map(g=>g.nickname+(g.id===asker?"(질문자)":""));
-      viewers.textContent="질문·리딩 채팅  ·  리더"+(names.length?", "+names.join(", "):"")+
+      viewers.textContent="[질문과 리딩 채팅] 리더"+(names.length?", "+names.join(", "):"")+
         (asker&&!picked.includes(asker)&&guests.some(g=>g.id===asker)?"\n질문자는 선택에서 빼도 계속 참여해요.":"")+
         (room.active.memosPublic?"\n카드와 메모는 방 전체에 공개돼요.":"");
       for(const select of inputs){

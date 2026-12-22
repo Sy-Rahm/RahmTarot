@@ -31,6 +31,12 @@ test('Built files contain only the web release and all local resources resolve',
   assert.equal([...files].filter(f=>/^cards\/.+\.webp$/.test(f)).length,78);
 });
 
+test('Site copy ships without middle-dot separators',()=>{
+  for(const file of files) if(/\.(html|css|js)$/.test(file)){
+    assert.doesNotMatch(read(file),/[\u00b7\u318d\u30fb\u2027]|&(?:middot|#0*183|#x0*b7);/i,file);
+  }
+});
+
 test('Web release notes and layouts agree with the room rules',()=>{
   assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
   const fixes=Object.values(currentRelease.sections).flat().join(' ');

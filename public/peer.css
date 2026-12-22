@@ -9,6 +9,7 @@ dialog.peer-dialog {
 .peer-head h2{font:700 1.35rem var(--sans);margin:0}
 .peer-dialog p{margin:12px 0 16px;color:var(--muted);font-size:.98rem}
 .peer-dialog p:empty{display:none}
+.peer-dialog .peer-status,.peer-dialog .peer-warn{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 .peer-dialog .peer-actions{margin-top:18px;justify-content:flex-end;flex-wrap:wrap}
 .peer-dialog label,.peer-dialog summary{display:block;font-weight:600}
 .peer-dialog summary{display:list-item;font-size:.93rem;cursor:pointer}

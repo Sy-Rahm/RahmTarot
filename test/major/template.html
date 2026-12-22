@@ -1,6 +1,6 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>람타로 · 메이저 전용 스프레드</title>
+<title>람타로 메이저 전용 스프레드</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:white;color:#191919;line-height:1.55;font:16px/1.55 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.03em;word-break:keep-all}
 main{max-width:1170px;padding:0 30px;margin:auto}header,nav,.row,.actions,.switch,.entry,footer{display:flex;align-items:center;gap:10px}
@@ -28,13 +28,13 @@ dialog p{font-size:15px;margin:6px 0}dialog button{margin-top:9px;width:100%}
 @media(max-width:610px){header{padding:12px 0}header b{font-size:18px}h1{font-size:20px;margin:13px 0}nav button{flex-direction:column;gap:2px;font-size:14px;padding:7px 1px}nav svg{height:30px;width:52px}nav button small{margin:0;font-size:12px}.grid{margin:14px 0}.field{height:min(90vw,410px);min-height:270px}.actions{display:grid;grid-template-columns:1fr 1fr 1fr;padding-top:9px}.actions span{grid-column:1/-1;font-size:14px}h2{font-size:20px}main{padding-inline:12px}.field[data-n="8"] .spot span{font-size:11px;top:calc(100% + 2px)}.spot{border-radius:4px}.row small{font-size:13px}#q{margin:9px 0}footer{font-size:12px}}
 </style></head>
 <body><main>
-<header><img src="@@LOGO@@" alt="" width="35" height="35"><b>람타로</b><span>혼자 보기 · 개발본</span></header>
+<header><img src="@@LOGO@@" alt="" width="35" height="35"><b>람타로</b><span>혼자 보기 (개발본)</span></header>
 <h1>메이저 전용 스프레드</h1>
 <nav aria-label="스프레드 선택"></nav>
 <div class="grid">
 <section aria-label="리딩 필드"><div class="field"></div>
 <div class="actions"><span id="count" role="status"></span><button id="reset">다시 섞기</button><button id="fill">모두 뽑기</button><button id="single" class="primary">한 장 뽑기</button></div></section>
 <aside><div class="row"><h2 id="name"></h2><small>메이저 22장</small></div><p id="q"></p><p id="meaning"></p><div id="list"></div></aside></div>
-<footer><span>뽑은 카드를 누르면 크게 볼 수 있어요. 새로고침하면 처음부터 시작해요.</span><span>카드 원화　Pamela Colman Smith, 1909 · Taro’s Tarot</span></footer>
+<footer><span>뽑은 카드를 누르면 크게 볼 수 있어요. 새로고침하면 처음부터 시작해요.</span><span>카드 원화　Pamela Colman Smith, 1909 (Taro’s Tarot)</span></footer>
 </main><dialog aria-labelledby="zoom"><img id="large" alt=""><h2 id="zoom"></h2><p id="detail"></p><p id="words"></p><button id="close">닫기</button></dialog>
 <script>@@SCRIPT@@</script></body></html>

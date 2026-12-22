@@ -5,20 +5,20 @@ function makeImage(src){
   return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
 }
 export function readingText(room,board) {
-  const lines=[room.active.question || "리더 사전 배치","","리더 · "+room.reader.nickname];
-  if (room.active.nickname) lines.push("질문 등록 · "+room.active.nickname);
-  if (board.participants?.length) lines.push("참여 게스트 · "+board.participants.map(person=>person.nickname).join(", "));
-  lines.push("스프레드 · "+(board.spreads.find(s=>s.id===board.spread)?.name || "자유 배치"),"");
-  if (board.synthesis?.name) lines.push('종합 · '+board.synthesis.name+' ('+board.synthesis.formula+')', '');
+  const lines=[room.active.question || "리더 사전 배치","","[리더] "+room.reader.nickname];
+  if (room.active.nickname) lines.push("[질문 등록] "+room.active.nickname);
+  if (board.participants?.length) lines.push("[참여 게스트] "+board.participants.map(person=>person.nickname).join(", "));
+  lines.push("[스프레드] "+(board.spreads.find(s=>s.id===board.spread)?.name || "자유 배치"),"");
+  if (board.synthesis?.name) lines.push('[종합] '+board.synthesis.name+' ('+board.synthesis.formula+')', '');
   const ordered=[...board.cards].sort((a,b)=>String(a.displayNumber??a.number).localeCompare(String(b.displayNumber??b.number),"en",{numeric:true}));
   const paragraphs = (note, indent) => note.split(/\r\n?|\n/).forEach(s => lines.push(indent + s));
   lines.push("[카드 메모]", "");
   function line(card,prefix=""){
     const place=Number.isInteger(card.slot)?board.slots[card.slot]:null;
     const indent = prefix ? "    " : "  ";
-    lines.push(prefix+"#"+(card.displayNumber??card.number)+" · "+(place?place.name+" · ":"")+(card.faceUp?card.name+" ("+(card.reversed?"역방향":"정방향")+")":"뒷면 카드"));
-    if(card.turn) lines.push(indent+"배치 회전 · 시계 방향 "+card.turn+"°");
-    if (board.participants?.length && card.drawnBy) lines.push(indent+"뽑은 사람 · "+card.drawnBy.nickname);
+    lines.push(prefix+"#"+(card.displayNumber??card.number)+" "+(place?"["+place.name+"] ":"")+(card.faceUp?card.name+" ("+(card.reversed?"역방향":"정방향")+")":"뒷면 카드"));
+    if(card.turn) lines.push(indent+"[배치 회전] 시계 방향 "+card.turn+"°");
+    if (board.participants?.length && card.drawnBy) lines.push(indent+"[뽑은 사람] "+card.drawnBy.nickname);
     if(card.note) paragraphs(card.note, indent);
   }
   const numbers = new Set(ordered.map(c => c.number));
@@ -33,7 +33,7 @@ export function readingText(room,board) {
     if (!slot.note) return;
     const card = ordered.find(c => c.slot === index && !c.parent);
     const label=(index+1)+"번 자리";
-    lines.push(label+(slot.name===label?"":" · "+slot.name)+(card ? " · #"+(card.displayNumber??card.number) : ""));
+    lines.push(label+(slot.name===label?"":" "+slot.name)+(card ? " (#"+(card.displayNumber??card.number)+")" : ""));
     paragraphs(slot.note, "  ");
     lines.push("");
   });

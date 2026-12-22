@@ -1,4 +1,4 @@
-import {findFamilies, familyName, modeOf, preferredMode} from './spread-families.js';
+import {findFamilies, spreadLabel as label, modeOf, preferredMode} from './spread-families.js';
 import {preferences, toggleFavorite} from './spread-preferences.js';
 import {layouts} from './layouts.js';
 import {readings} from './spread-readings.js';
@@ -23,8 +23,7 @@ const el=(tag,cls,text)=>{
 const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
 const guestCount=room=>room.members.filter(m=>!m.isReader).length;
 const eligible=(s,room)=>!s.participantCount||s.participantCount<=guestCount(room);
-const label=s=>s?[s.count+'장',familyName(s),s.majorOnly?'메이저 전용':modeOf(s.id).replace(/ · \d+장$/,"")].filter(Boolean).join(' · '):"자유 배열";
-const sizes=row=>(row.counts.length>2?row.counts[0]+'~'+row.counts.at(-1):row.counts.join('·'))+'장';
+const sizes=row=>(row.counts.length>2?row.counts[0]+'~'+row.counts.at(-1):row.counts.join(', '))+'장';
 const area=spec=>geometry(data.get(spec.id));
 
 // Both sizes follow the field's coordinates and actual order. Never use a player's name for a thumbnail.
@@ -91,7 +90,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
    const b=el('button','sp-shortcut');b.dataset.quick=s.id;
    b.innerHTML=starIcon;
    const text=label(s);b.append(el('span','',text));
-   b.title=text+(!eligible(s,room)?' · 게스트 '+s.participantCount+'명 필요':'');
+   b.title=text+(!eligible(s,room)?' (게스트 '+s.participantCount+'명 필요)':'');
    b.setAttribute('aria-label',b.title);
    b.disabled=busy||!eligible(s,room);pressed(b,s.id===table.spread);
    b.onclick=()=>choose(s.id);pinned.append(b);
@@ -231,7 +230,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
    free.hidden=!table.spread;free.disabled=busy;
    for(const b of node.querySelectorAll('[data-scope]'))pressed(b,b.dataset.scope===scope);
    for(const b of node.querySelectorAll('button[data-size]'))pressed(b,b.dataset.size===count);
-   total.textContent=(pinned?rows.length+'개':rows.length+'종')+(count?' · '+count+'장':'');
+   total.textContent=(pinned?rows.length+'개':rows.length+'종')+(count?' ('+count+'장)':'');
    const frag=document.createDocumentFragment();
    if(!rows.length){
     listView();

@@ -1,3 +1,4 @@
+import {inviteExpired} from "../admission-text.js";
 import {limitViews} from "../relay/views.js";
 import {trackRoom} from "./rooms.js";
 import {bindRoom,siteRoot} from "./transport.js";
@@ -78,7 +79,7 @@ export async function joinTable(id){
     const nickname=nick.value.trim(),password=pin?.value;
     if(!nickname||nickname.length>22){nick.focus();throw Error("닉네임을 입력해 주세요.")}
     if(pin&&!/^\d{4}$/.test(password)){pin.focus();throw Error("비밀번호 네 자리를 입력해 주세요.")}
-    if(Date.now()>=invite.until)return fail("초대 링크가 만료됐어요. 리더에게 새 링크를 요청하세요.");
+    if(Date.now()>=invite.until)return fail(inviteExpired);
     if(pin)pin.value="";
     busy=true;submit.textContent="연결 중…";nick.disabled=true;if(pin)pin.disabled=true;
     try{

@@ -87,5 +87,5 @@ test("all 78 cards including the ninth of the High Priestess remain available ou
  for(let i=0;i<8;i++)pick(b);
  assert.equal(view(b).deckChoices.length,70);
  pick(b,b.deck.find(c=>c.id>=22).choice);
- assert.equal(view(b).slots[8].name,"마이너 · 해석 생략");
+ assert.equal(view(b).slots[8].name,"마이너(해석 생략)");
 });

@@ -11,21 +11,21 @@ function section(label,scope,entries) {
 }
 section("기본과 흐름","basic",[
   ["한 장 조언","one"],
-  ["두 장 나란히",["two-side","상황 · 문제"],["keep-release","남길 것 · 놓을 것"]],
-  ["세 장 일렬",["timeline","과거 · 현재 · 미래"],["three-advice","상황 · 문제 · 조언"],["situation-action-result","상황 · 행동 · 결과"],
-    ["relation","나 · 상대 · 관계"],["group-2-basic","2인 지정 · 궁합"],["group-2-timeline","2인 지정 · 시간 흐름"]],
+  ["두 장 나란히",["two-side","상황, 문제"],["keep-release","남길 것과 놓을 것"]],
+  ["세 장 일렬",["timeline","과거, 현재, 미래"],["three-advice","상황, 문제, 조언"],["situation-action-result","상황, 행동, 결과"],
+    ["relation","나, 상대, 관계"],["group-2-basic","궁합(2인 지정)"],["group-2-timeline","시간 흐름(2인 지정)"]],
   ["기본 흐름","five-flow"],
-  ["다섯 장 십자",["cross","현재 중심"],["cross-pair","나와 상대"],["group-2-detail","2인 지정 · 상세 궁합"]]
+  ["다섯 장 십자",["cross","현재 중심"],["cross-pair","나와 상대"],["group-2-detail","상세 궁합(2인 지정)"]]
 ]);
 section("비교와 종합","basic",[
-  ["선택지 비교",["decision","두 갈래 · 5장"],["decision-three","세 갈래 · 7장"]],
+  ["선택지 비교",["decision","두 갈래(5장)"],["decision-three","세 갈래(7장)"]],
   ["앤서","answer"],["편자","horseshoe"],["나인 박스","nine-box"],["켈틱 크로스","celtic"]
 ]);
 section("관계","basic",[
   ["상호 궁합",["mutual","나와 상대"],["group-2-mutual","2인 지정"]],
   ["무한대",["infinity","나와 상대"],["group-2-infinity","2인 지정"]],
   ["관계의 컵",["relationship-cup","나와 상대"],["group-2-cup","2인 지정"]],
-  ["세 사람의 관계",["trio","A · B · C"],["group-3-chemistry","3인 지정"]]
+  ["세 사람의 관계",["trio","A, B, C"],["group-3-chemistry","3인 지정"]]
 ]);
 section("상징과 주기","basic",[
   ["4원소","elements"],["여사제의 비밀","priestess"],["생명의 나무","tree"],
@@ -39,11 +39,11 @@ section("전문 배열","special",[
   ["펜타그램","pentagram"],["피라미드","pyramid"],["매직 세븐","magic-seven"],
   ["릴레이션십","relationship-pairs"],["달의 여덟 위상","moon-phases"],["사계절 리딩","four-seasons"],
   ["그룹 호흡","group-4-team"],
-  ["단체 관계",...Array.from({length:6},(_,i)=>["group-"+(i+3)+"-basic",(i+3)+"인 지정 · "+(i+4)+"장"])]
+  ["단체 관계",...Array.from({length:6},(_,i)=>["group-"+(i+3)+"-basic",(i+3)+"인 지정("+(i+4)+"장)"])]
 ]);
 section("활용 예시","examples",[["앞으로 4주","four-weeks"],["그때와 지금","then-and-now"],["주간 7일","week"]]);
 export const families=rows;
-export const spreadTotal="배열 "+rows.length+"종 · 읽는 방식 "+rows.reduce((n,r)=>n+r.choices.length,0)+"가지";
+export const spreadTotal="배열 "+rows.length+"종, 읽는 방식 "+rows.reduce((n,r)=>n+r.choices.length,0)+"가지";
 const relationships=new Set(["relation","cross-pair","group-2-basic","group-2-timeline","group-2-detail","relationship-pairs","major-bond"]);
 export function isRelationship(id){
   return familyOf(id)?.section==="관계" || relationships.has(id);
@@ -56,6 +56,12 @@ export function optionsFor(items,id) {
   return (familyOf(id)?.choices||[]).map(([key])=>byId.get(key)).filter(s=>s && !s.archived);
 }
 export function familyName(s) { return familyOf(s.id)?.name || s.name; }
+// The card count is already shown before the family name in the active selection.
+export function spreadLabel(s) {
+  if (!s) return "자유 배열";
+  const mode = s.majorOnly ? "메이저 전용" : modeOf(s.id).replace(/\(\d+장\)$/, "");
+  return s.count + "장 " + familyName(s) + (mode ? " / " + mode : "");
+}
 // Resolve only among the modes that survived the user's search/count filter.
 export function preferredMode(row,table) {
   const active=row.options.find(s=>s.id===table.spread);

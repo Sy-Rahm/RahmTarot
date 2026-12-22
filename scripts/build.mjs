@@ -59,4 +59,4 @@ for (const name of ['join','connect','remote','pilot']) {
   await output(name + '.html', notice('이전 버전의 초대 링크예요.', '리더에게 새 초대 링크를 받아 주세요. 새 링크를 열면 바로 입장할 수 있어요.'));
 }
 await output('404.html', notice('페이지를 찾을 수 없어요.', '방을 만들려면 메인 로비로 이동하세요. 이전 버전의 초대 링크는 리더에게 다시 받아 주세요.'));
-console.log('람타로 ' + version + ' · dist/');
+console.log('람타로 ' + version + ' dist/');

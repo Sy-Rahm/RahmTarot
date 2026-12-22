@@ -124,10 +124,10 @@ test("all reading desk elements and scripts are present once in the public table
   assert.match(html.match(/<details id="room-management"[\s\S]+?<\/details>/)[0],/id="invite-room"/);
   assert.match(html.match(/<header class="board-head">[\s\S]+?<\/header>/)[0],/id="reversal-switch"/);
   assert.match(html,/id="rotate-90".*90° 회전.*\n.*id="rotate".*180° 회전/);
-  assert.doesNotMatch(readFileSync(new URL("../src/client.js",import.meta.url),"utf8"),/정·역 전환/);
+  assert.doesNotMatch(readFileSync(new URL("../src/client.js",import.meta.url),"utf8"),/정\u00b7역 전환/);
   assert.match(html,/reading-desk\.css/);
   assert.match(html,/<button [^>]*id="back-home"[^>]*aria-haspopup="dialog"/);
-  assert.doesNotMatch(html,/목록 · 도구|id="move"|id="point-card"|Shift \+ 클릭/);
+  assert.doesNotMatch(html,/목록 \u00b7 도구|id="move"|id="point-card"|Shift \+ 클릭/);
   assert.match(html,/id="reversal-switch"[^>]+role="switch"[^>]+aria-label="역방향 사용"/);
   for(const f of ["client.js","room-panel.js","room-chat.js","reading-desk.js","memo-panel.js"]){
     const source=readFileSync(new URL("../src/"+f,import.meta.url),"utf8");

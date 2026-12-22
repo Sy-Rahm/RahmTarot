@@ -20,15 +20,15 @@ function showInvite(c){
  if(!c?.link)return;
  const d=panel('게스트 초대',exitDialog);
  const exp=new Date(c.until).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
- d.note(exp+'까지 입장할 수 있어요. 게스트에게 이 링크를 보내세요.');
+ d.note('초대 링크 유효 시간은 '+exp+'까지입니다.');
  const box=d.field("초대 링크","area",512);box.readOnly=true;box.value=c.link;box.onclick=()=>box.select();
- d.action('초대 취소',()=>{hub.cancel(c.id);exitDialog();notice("초대를 취소했어요. 이미 입장한 게스트는 그대로 남아요.")});
+ d.action('초대 취소',()=>{hub.cancel(c.id);exitDialog();notice("초대를 취소했습니다. 기존 게스트의 접속은 유지됩니다.")});
  const copy=d.action('링크 복사',async()=>{
-  if(c!==hub.current(c.id)){exitDialog();notice('초대가 만료됐어요. 새 링크를 만들어 주세요.');return}
+  if(c!==hub.current(c.id)){exitDialog();notice('초대 링크가 만료되었습니다. 링크를 재발급해 주세요.');return}
   try{await navigator.clipboard.writeText(box.value);copy.textContent='복사했어요'}
   catch{box.focus();box.select();d.status.textContent='선택된 링크를 복사하세요.'}
  },true);
- if(c.tunnel.info.stage==='warn')d.note('오늘 중계 사용량이 70%를 넘었어요.',true);
+ if(c.tunnel.info.stage==='warn')d.note('일일 중계 사용량 70% 이상',true);
 }
 async function invite(){
  if(busy||!alive)return;

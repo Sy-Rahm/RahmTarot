@@ -29,7 +29,7 @@ test('guide and room can find every displayed slot and both horseshoes',()=>{
     const ids=search(label);
     assert(ids.includes(s.id),s.name+'/'+label);
     const found=findLayouts('all',label,'').flatMap(s=>s.options.map(o=>o.id));
-    for(const id of ids)assert.ok(found.includes(id),label+' · '+id);
+    for(const id of ids)assert.ok(found.includes(id),label+' / '+id);
   }
   for(const q of ['편자','말굽','호스슈 스프레드','말발굽','horseshoe']){
     assert.deepEqual(search(q),['horseshoe','horseshoe-five']);
@@ -58,7 +58,7 @@ test('arched horseshoes, paired relationship, houses and year read in the intend
   assert(h[0].x<.1 && h[3].y>.9 && h[6].x>.9 && h[9].y<.1);
   assert(y[0].y<.1 && y[3].x>.9 && y[12].x===.5 && y[12].y===.5);
   assert.deepEqual(show(boardFor('relationship-pairs')).slots.map(s=>s.name),
-    ['지금의 관계','나 · 겉모습','상대 · 겉모습','나 · 속마음','상대 · 속마음','나 · 바라는 점','상대 · 바라는 점']);
+    ['지금의 관계','나의 겉모습','상대의 겉모습','나의 속마음','상대의 속마음','내가 바라는 점','상대가 바라는 점']);
 });
 
 test('1.0 saved slot centres, original numbering and notes remain until explicit rearrangement',()=>{
@@ -73,7 +73,7 @@ test('1.0 saved slot centres, original numbering and notes remain until explicit
     const next=show(b).slots[i];assert.equal(next.note,'memo');assert.notDeepEqual([next.x,next.y],[prev.x,prev.y]);
   }
   const old=boardFor('relationship-seven');delete old.layoutRevision;
-  assert.equal(show(old).slots[2].name,'나 · 속마음');
+  assert.equal(show(old).slots[2].name,'나의 속마음');
   assert(show(old).spreads.find(s=>s.id===old.spread).archived);
 });
 
@@ -158,5 +158,5 @@ test('PNG uses crossing position, draw layer and reversal independently',async t
   const [,notes]=await exportReading({active:{question:'test',roundId:'test'},reader:reader.actor},b,
     ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,padY:0,h:500}));
   assert.deepEqual(ops,[Math.PI*1.5,cardArt(a.image),Math.PI,Math.PI,cardArt(c.image)]);
-  assert.match(await notes.blob.text(),/배치 회전 · 시계 방향 270°/);
+  assert.match(await notes.blob.text(),/\[배치 회전\] 시계 방향 270°/);
 });

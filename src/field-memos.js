@@ -56,7 +56,7 @@ export function setupFieldMemos({field, current, edit, blocked}) {
     }
     if (!preview.hidden) {
       const cardName = card && (card.faceUp ? card.name : "뒷면 카드");
-      write(title, [slot?.name, card?.parent != null ? "보조 카드" : "", cardName].filter(Boolean).join(" · "));
+      write(title, [slot?.name, card?.parent != null ? "보조 카드" : "", cardName].filter(Boolean).join(" / "));
       write(keywords, card?.faceUp ? card.keywords || "" : "");
       keywords.hidden = !keywords.textContent;
       write(cardText, card?.note || "");

@@ -32,7 +32,7 @@ export function mountGuide(root, path, embedded=false) {
   });
   else if(key==="glossary") showTerms(content);
   else if(key==="patches"){
-    const release=({version,date,title,sections})=>'<h2>람타로 '+version+' · '+title+'</h2><p>'+date+'</p>'+
+    const release=({version,date,title,sections})=>'<h2>람타로 '+version+' '+title+'</h2><p>'+date+'</p>'+
       Object.entries(sections).map(([label,items])=>'<h3>'+label+'</h3><ul>'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul>').join('');
     content.innerHTML=release(currentRelease)+release(previousRelease)+
       '<p><a href="#spreads">스프레드 도감 보기</a></p>';
@@ -60,7 +60,7 @@ export function mountGuide(root, path, embedded=false) {
     root.scrollTop=0;
     if (root.closest("dialog[open]")) root.querySelector("h1").focus({preventScroll:true});
   } else {
-    document.title=titles[key]+" · 람타로 정식 버전 "+currentRelease.version;
+    document.title=titles[key]+" | 람타로 정식 버전 "+currentRelease.version;
     for(const node of document.querySelectorAll("[data-section]")){
       if(node.dataset.section===(spread?"spreads":"guide")) node.setAttribute("aria-current","page");
       else node.removeAttribute("aria-current");

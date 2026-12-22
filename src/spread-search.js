@@ -1,10 +1,11 @@
 // Both views search the same participant placeholders (A–H), never room nicknames.
-const normalize = value => value.normalize("NFKC").toLowerCase().replace(/[\s·()_-]/g,"");
+const normalize = value => value.normalize("NFKC").toLowerCase().replace(/[\s,\u00b7()_-]/g,"");
 
 export function matchesName(spec, value) {
   const people = spec.participantCount ?? spec.people ?? 0;
   const count = spec.count ?? spec.slots.length;
-  const words = value.normalize("NFKC").trim().replace(/\s*·\s*/g,"·")
+  const words = value.normalize("NFKC").trim()
+    .replace(/^(\d{1,2})\s*\u00b7\s*/, "$1. ").replace(/[,\u00b7]/g," ")
     .replace(/^(\d+)\s*장(?=\S)/,"$1장 ").split(/\s+/);
   const searchWords = words.length > 1 ? words.filter(word=>word!=="스프레드") : words;
   const terms = spec.title

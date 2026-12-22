@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <title>메인 로비 · 람타로 정식 버전 {{version}}</title>
+  <title>메인 로비 | 람타로 정식 버전 {{version}}</title>
   <script src="/RahmTarot/theme.js"></script>
   <link rel="icon" href="/RahmTarot/art/mark.png">
   <link rel="stylesheet" href="/RahmTarot/style.css">
@@ -67,16 +67,16 @@
       <section class="lobby-index" id="instructions" aria-labelledby="guide-title">
         <h2 id="guide-title">사용 설명서</h2>
         <div class="lobby-topics">
-          <a href="/RahmTarot/guide.html#reader"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 9 9 10M5 13 9 14"/></svg><strong>리더 사용법</strong><span>방 만들기 · 리딩 진행</span></a>
-          <a href="/RahmTarot/guide.html#guest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 5V15M8 10H16M5 22Q12 20 19 22M12 18V21"/></svg><strong>게스트 사용법</strong><span>질문 등록 · 카드 뽑기</span></a>
+          <a href="/RahmTarot/guide.html#reader"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21M5 9 9 10M5 13 9 14"/></svg><strong>리더 사용법</strong><span>방 만들기와 리딩 진행</span></a>
+          <a href="/RahmTarot/guide.html#guest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0ZM12 5V15M8 10H16M5 22Q12 20 19 22M12 18V21"/></svg><strong>게스트 사용법</strong><span>질문 등록과 카드 뽑기</span></a>
           <a href="/RahmTarot/guide.html#glossary"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h15v16H5a3 3 0 0 1 0-6h15M5 4a3 3 0 0 0-3 3v10m5-9h8m-8 3h5"/></svg><strong>용어집</strong><span>타로 용어 38개</span></a>
         </div>
       </section>
     </div>
   </main>
   <footer class="site-foot wrap">
-    <a class="version-link" href="/RahmTarot/guide.html#patches">람타로 정식 버전 {{version}} · 패치노트</a>
-    <span>카드 원화 · <a href="/RahmTarot/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
+    <a class="version-link" href="/RahmTarot/guide.html#patches">람타로 정식 버전 {{version}} 패치노트</a>
+    <span>카드 원화 <a href="/RahmTarot/guide.html#art" lang="en">Pamela Colman Smith, 1909</a></span>
   </footer>
   <dialog id="entry-dialog" aria-labelledby="dialog-title">
     <form id="entry-form" class="entry-form">
@@ -86,7 +86,7 @@
       <label id="capacity-row" class="cap-row"><span>게스트 정원 <small>(리더 제외)</small></span><select id="room-capacity" name="capacity" aria-label="게스트 정원"><option value="1">1명</option><option value="2">2명</option><option value="3">3명</option><option value="4">4명</option><option value="5">5명</option><option value="6">6명</option><option value="7">7명</option><option value="8" selected>8명</option></select></label>
       <label id="lock-row"><input id="set-lock" type="checkbox">비밀방 설정</label>
       <label id="password-row" hidden><span id="password-label">방 비밀번호 (숫자 4자리)</span><input id="room-password" name="password" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"></label>
-      <p class="web-hint">이 탭을 닫거나 새로고침하면 방이 종료돼요.</p><p id="entry-error" class="error-line" role="alert"></p>
+      <p class="web-hint">이 탭을 닫거나 새로고침하면 방이 종료됩니다.</p><p id="entry-error" class="error-line" role="alert"></p>
       <button id="submit-entry" type="submit" class="primary">방 만들기</button>
     </form>
   </dialog>

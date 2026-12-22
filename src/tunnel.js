@@ -1,3 +1,4 @@
+import {admissionLimited} from "./admission-text.js";
 import {encodeUpdates} from './relay/updates.js';
 import {identity,secret,valid,channel} from './relay/protocol.js';
 const failed=()=>Error("중계 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -90,8 +91,8 @@ export async function openTunnel(key,seats,onEvent,onExit,resumeKey){
  };
  socket.onerror=()=>{};
  socket.onclose=e=>{
-  if(!active&&e.code===4005)ready.reject(Error("지금은 초대할 수 있는 방이 모두 찼어요. 잠시 후 다시 시도해 주세요."));
-  if(!active&&e.code===4008)ready.reject(Error("지금은 새 초대를 받지 않아요. 잠시 후 다시 시도해 주세요."));
+  if(!active&&e.code===4005)ready.reject(Error("중계 연결 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."));
+  if(!active&&e.code===4008)ready.reject(Error(admissionLimited));
   close();
  };
  return ready.promise;

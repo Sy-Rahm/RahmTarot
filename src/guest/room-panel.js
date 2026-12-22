@@ -35,7 +35,7 @@ function filledSlots(table){
   return new Set(table.cards.filter(card=>!card.parent&&Number.isInteger(card.slot)).map(card=>card.slot));
 }
 function spreadLabel(spec) {
-  return (spec.participantCount ? spec.participantCount+"인 · " : "") + spec.count + "장 · " + familyName(spec) + (spec.majorOnly?" · 메이저 전용":"");
+  return (spec.participantCount ? spec.participantCount+"인 " : "") + spec.count + "장 " + familyName(spec) + (spec.majorOnly?" / 메이저 전용":"");
 }
 export function nextOpenSlot(table){
   if(!table?.slots?.length)return -1;
@@ -62,14 +62,14 @@ export function showRoom(room,card,busy){
   $("direction-badge").hidden=!table;
   updateText("direction-badge",enabled?"역방향 켬":"정방향만");
   $("visibility-badge").hidden=!active;
-  updateText("visibility-badge",privateField?"필드 · 참여자만":legacyPublic?"카드만 · 방 전체":"카드·메모 · 방 전체");
+  updateText("visibility-badge",privateField?"필드 공개 (참여자만)":legacyPublic?"방 전체에 카드만 공개":"방 전체에 카드와 메모 공개");
   const own=queue.find(entry=>entry.memberId===me.id);
   const pending=own;
   const roles=["리더 "+room.reader.nickname];
   renderGuestList(room);
   roles.push(me.nickname+" (나)");
   updateText("title",room.name);
-  updateText("lead",roles.join(" · "));
+  updateText("lead",roles.join(", "));
   const oldQuestion=$("pinned").textContent;
   if(room.privateReading){
     updateText("round-caption","대기실");
@@ -78,11 +78,11 @@ export function showRoom(room,card,busy){
   }else if(active&&!active.readerOnly){
     updateText("round-caption",active.nickname+"의 질문");
     updateText("pinned",active.question || (active.memosPublic?"카드와 메모 공개 중":"카드만 공개 중"));
-    const status=table?.locked?"필드 잠금 중 · 카드 선택 및 확대 가능":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
+    const status=table?.locked?"필드 잠금 중 (카드 선택 및 확대 가능)":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
       own?"내 질문은 등록됐어요. 현재 리딩이 끝나면 리더가 부를 수 있어요.":"리딩을 보고 있어요.";
     updateText("role-line",status);
   }else if(pending){
-    updateText("round-caption",active?.readerOnly?"리더 준비 중 · 질문 접수":"질문 접수");
+    updateText("round-caption",active?.readerOnly?"질문 접수 (리더 준비 중)":"질문 접수");
     updateText("pinned",pending.question);
     updateText("role-line","질문이 등록됐어요. 리더가 리딩을 시작할 때까지 수정할 수 있어요.");
   }else if(active?.readerOnly){
@@ -329,7 +329,7 @@ function openFan({current,queue,modal,notify,action}){
     shuffle.disabled=roomBusy||pending>0||live.remaining<2;
     const placedInPreset = fillingPreset ? live.cards.filter(card =>
       !card.parent && Number.isInteger(card.slot) && card.slot < preset).length : 0;
-    const prefix=pending?"선택한 "+pending+"장 배치 중 · ":fillingPreset?placedInPreset+"/"+preset+"자리 배치 · ":"";
+    const prefix=pending?"[선택한 "+pending+"장 배치 중] ":fillingPreset? "["+placedInPreset+"/"+preset+"자리 배치] ":"";
     const prompt=drawPhase(live,target)!==phase||pending===live.remaining?"선택한 카드가 차례로 놓입니다.":"다음 "+labelOf(live,target)+"에 놓을 카드를 고르세요.";
     const status=[queue.error(live),prefix+prompt].filter(Boolean).join(" ");
     if(hint.textContent!==status)hint.textContent=status;

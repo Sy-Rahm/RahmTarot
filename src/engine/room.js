@@ -1,3 +1,4 @@
+import {roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
 import { applyReading, newReadingBoard, readingView } from "./reading.js";
@@ -138,7 +139,7 @@ function changeLobby(room, key, op, data, reclaimableId) {
     if (member) return false;
     const preferred = cleanText(data.nickname, 22, "닉네임");
     if (room.members.length > maxGuests(room)) {
-      if (!reclaimableId) fail(409, "게스트 정원 "+maxGuests(room)+"명이 모두 입장했어요.");
+      if (!reclaimableId) fail(409, roomFull(maxGuests(room)));
       room.members = room.members.filter(m => m.id !== reclaimableId);
     }
     let nickname = preferred;

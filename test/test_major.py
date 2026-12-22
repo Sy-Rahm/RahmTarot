@@ -88,6 +88,6 @@ with sync_playwright() as pw:
  p.get_by_role('button',name='돌려놓고 적용',exact=True).click()
  expect(p.locator('#spread-active')).to_contain_text('전환점')
  ensure(p,n-1)
- print('모바일, 도감, 마이너 반환 취소·확인 통과')
+ print('모바일, 도감, 마이너 반환 취소 및 확인 통과')
  assert not issues,issues[:3]
  b.close()

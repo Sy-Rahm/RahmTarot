@@ -1,6 +1,6 @@
 // Messages contain an action and payload only. Each line belongs to one invite.
 const error=(message,status=400)=>Object.assign(Error(message),{status});
-const disconnected=()=>error("연결이 끝났어요. 새 초대를 요청하세요.",404);
+const disconnected=()=>error("연결이 종료되었습니다.\n리더에게 새 초대 링크를 요청해 주세요.",404);
 const actions=new Set(["join","view","typing","chat","queue","withdraw","board","download","leave"]);
 const validSeq=s=>typeof s==="string"&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
 export function servePeer(line,call,ended=()=>{}){

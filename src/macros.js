@@ -3,8 +3,8 @@
 const key = nickname => JSON.stringify(["rahmtarot.macros.v1", nickname.normalize("NFC")]);
 // A saved empty array stays empty.
 const examples = [
-  ["예시 · 카드 리딩 시작", "{n}번 카드 리딩 시작해 볼게요."],
-  ["예시 · 질문 확인", "궁금하거나 더 이야기하고 싶은 부분이 있으신가요?"]
+  ["[예시] 카드 리딩 시작", "{n}번 카드 리딩 시작해 볼게요."],
+  ["[예시] 질문 확인", "궁금하거나 더 이야기하고 싶은 부분이 있으신가요?"]
 ];
 export function loadMacros(nickname) {
   try {
@@ -154,10 +154,10 @@ function editMacros({nickname,modal,legacy,dialog,changeName}){
   const bar=el("div");bar.className="macro-select";bar.append(select,remove);
   actions.append(add,button("닫기",()=>dialog.close()),save);
   const profile=el("div");profile.className="macro-profile";
-  profile.append(el("span",nickname+" · 이 브라우저에 저장"));
+  profile.append(el("span",nickname+" (이 브라우저에 저장)"));
   if(changeName)profile.append(button("닉네임 변경",changeName,"quiet"));
   box.append(profile,bar,title,body,el("p","{n}은 선택한 카드 번호로 바뀝니다. {카드명} {자리} {질문자} {배열} {장수} {자리순서}도 쓸 수 있어요."),status,actions);
-  if(legacy)box.append(button("기존 공통·배열별 안내문 관리",legacy,"quiet"));
+  if(legacy)box.append(button("기존 공통 안내문과 배열별 안내문 관리",legacy,"quiet"));
   options(0);modal("안내 매크로 편집",box);
 }
 export function showMacros({current,selectedCard,trigger,manage,notify}){
@@ -177,7 +177,7 @@ export function showMacros({current,selectedCard,trigger,manage,notify}){
   function outside(e){if(!menu.contains(e.target)&&!trigger.contains(e.target))close();}
   function escape(e){if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();trigger.focus();}}
   const card=selectedCard();
-  head.append(el("strong",card?(card.displayNumber??card.number)+"번 · "+card.name:"매크로"),button("편집",()=>{close();manage(owner);}));
+  head.append(el("strong",card?(card.displayNumber??card.number)+"번 "+card.name:"매크로"),button("편집",()=>{close();manage(owner);}));
   const items=loadMacros(room.me.nickname);
   if(!items.length)list.append(el("p","편집에서 매크로를 등록하세요."));
   for(const m of items){
