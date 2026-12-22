@@ -3,9 +3,9 @@
 <head>
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src wss://rahmtarot-relay-pilot.homucz.workers.dev">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff"><title>리딩 테이블 · 람타로 정식 버전 2.0.1</title>
+<meta name="theme-color" content="#ffffff"><title>리딩 테이블 | 람타로 정식 버전 2.0.1</title>
 <script src="/RahmTarot/theme.js"></script>
-<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-8cbc47557db7.js" integrity="sha384-2I2IHdsGy68AgQV3v92vdwpI7HeEsqgohkqtxRta6jFucrbIsAt+Bmlpnps8BzfL"></script>
+<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-6734b2ffa977.js" integrity="sha384-Vra3UFEncOeuDzEgPthOf8lRjzzCS/M+QDmzFCROZjfKyylkuZ0NqShQtbGy2xDr"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
 <link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
 <link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
@@ -57,7 +57,7 @@
         <div class="question-status"><span id="role-line"></span><button id="question-toggle" type="button" aria-controls="pinned" aria-expanded="false" hidden>질문 전체 보기</button></div>
       </div>
       <div id="ready-actions" class="question-actions">
-        <div id="field-visibility" role="group" aria-label="필드 공개 범위" hidden><button type="button" id="scope-toggle" aria-haspopup="dialog" aria-controls="scope-options"><span id="visibility-label"><small>카드·메모</small><b id="scope-value">방 전체</b></span></button><dialog id="scope-options" aria-labelledby="scope-title"><h2 id="scope-title">카드·메모 공개 범위</h2><p>참여자만 선택하면 대기자에게 필드가 보이지 않아요. 질문과 리딩 채팅은 계속 참여자만 볼 수 있어요.</p><button id="cards-private" type="button" aria-pressed="false">참여자만</button><button id="cards-public" type="button" aria-pressed="true">방 전체</button><button id="cancel-scope" type="button">닫기</button></dialog></div>
+        <div id="field-visibility" role="group" aria-label="필드 공개 범위" hidden><button type="button" id="scope-toggle" aria-haspopup="dialog" aria-controls="scope-options"><span id="visibility-label"><small>카드와 메모</small><b id="scope-value">방 전체</b></span></button><dialog id="scope-options" aria-labelledby="scope-title"><h2 id="scope-title">카드와 메모 공개 범위</h2><p>참여자만 선택하면 대기자에게 필드가 보이지 않아요. 질문과 리딩 채팅은 계속 참여자만 볼 수 있어요.</p><button id="cards-private" type="button" aria-pressed="false">참여자만</button><button id="cards-public" type="button" aria-pressed="true">방 전체</button><button id="cancel-scope" type="button">닫기</button></dialog></div>
         <span id="visibility-badge" hidden></span>
         <button id="next-person" class="primary" hidden>리딩 시작</button>
         <button id="edit-question" type="button" class="outline" hidden>질문 수정</button>
@@ -85,7 +85,7 @@
       <button type="button" id="group-members" class="outline" hidden>참여자 변경</button><button class="outline" id="arrange" hidden title="현재 배열에서 뽑은 순서로 다시 정렬">다시 정렬</button><button type="button" class="outline" id="add-slot" aria-pressed="false" hidden>자유 자리 추가</button>
     </div>
     <div id="guest-spread" class="tool-row" hidden><span class="spread-label">현재 배열</span><span id="current-spread" aria-live="polite"></span></div>
-    <div class="tool-row"><button class="outline" id="export-reading">PNG · TXT 저장</button></div>
+    <div class="tool-row"><button class="outline" id="export-reading">PNG / TXT 저장</button></div>
   </section>
   <div class="desk">
     <section class="board" id="board" aria-labelledby="field-heading">
@@ -124,7 +124,7 @@
         <div id="card-tools" class="card-tools" hidden>
           <span id="selected-name" class="selected-name"></span>
           <div class="tool-group">
-            <button id="rotate-90" class="tool" type="button" title="시계 방향으로 90°씩 회전 · 정방향과 역방향은 유지"><i class="ico i-rotate" aria-hidden="true"></i><span>90° 회전</span></button>
+            <button id="rotate-90" class="tool" type="button" title="시계 방향으로 90°씩 회전 (정방향과 역방향은 유지)"><i class="ico i-rotate" aria-hidden="true"></i><span>90° 회전</span></button>
             <button id="rotate" class="tool" type="button" title="카드를 180° 돌려 정방향과 역방향을 전환"><span>180° 회전</span></button>
           <button id="inspect" class="tool"><i class="ico i-expand" aria-hidden="true"></i><span>크게 보기</span></button>
             <button id="add-clarifier" class="tool room-only"><i class="ico i-plus" aria-hidden="true"></i><span>보조 카드 뽑기</span></button>
@@ -160,7 +160,7 @@
         </div>
       </section>
     </section>
-    <div id="desk-divider" class="room-only" role="separator" tabindex="0" aria-orientation="vertical" aria-label="채팅창 너비 조절" title="드래그 또는 방향키로 채팅창 너비 조절 · 두 번 눌러 초기화"></div>
+    <div id="desk-divider" class="room-only" role="separator" tabindex="0" aria-orientation="vertical" aria-label="채팅창 너비 조절" title="드래그 또는 방향키로 채팅창 너비 조절 (두 번 눌러 초기화)"></div>
     <div class="deck-side">
     <aside class="deck-pane" aria-labelledby="deck-title">
       <div class="deck-title-row"><h2 id="deck-title">유니버셜 웨이트</h2></div>
@@ -182,7 +182,7 @@
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
 </main>
-<footer class="wrap foot"><a href="/RahmTarot/guide.html#patches" target="_blank" rel="noopener">람타로 정식 버전 2.0.1 · 패치노트</a><span>카드 원화 <span aria-hidden="true">·</span> <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<footer class="wrap foot"><a href="/RahmTarot/guide.html#patches" target="_blank" rel="noopener">람타로 정식 버전 2.0.1 패치노트</a><span>카드 원화 <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
 <div id="field-memo-pop" hidden>
   <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
     <button type="button" id="write-card-note">카드 메모</button>
