@@ -108,5 +108,5 @@ export async function dispatch(path,data){
   }
   if(op!=='view')hub.sweep();
   return v;
- }catch(e){if(e.status===404)closeRoom();throw e}
+ }catch(e){if(e.status===404&&!auth.rooms.has(m[1]))closeRoom();throw e}
 }

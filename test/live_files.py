@@ -202,3 +202,44 @@ def live_files(browser):
     expect(a.locator("#role-line")).to_be_visible()
     for tab in (d,c,b,a,r):
         tab.context.close()
+
+
+def concurrent_memos(browser):
+    reader=page(context(browser),home)
+    create(reader,False,False)
+    person=guest(context(browser),invite(reader),1,False)
+    person.locator("#queue-question").fill("동시 조작 확인")
+    click(person,"#queue-submit")
+    expect(reader.locator("#pinned")).to_have_text("동시 조작 확인",timeout=9000)
+    click(reader,"#next-person")
+    person.locator("#wide-draw").wait_for(timeout=9000)
+    for initial,latest in [("", "새 카드 풀이"), ("처음 작성", "반환 직전 수정")]:
+        click(person,"#wide-draw")
+        expect(reader.locator("#pieces .piece")).to_have_count(1,timeout=9000)
+        if not person.locator("#return-card").is_visible():
+            click(person,"#pieces .piece")
+        person.locator("#return-card").wait_for()
+        if initial:
+            note(reader,"card",initial)
+        click(reader,"#memo-toggle")
+        click(reader,"#note-card")
+        reader.locator("#desk-note textarea:visible").first.fill(latest)
+        click(person,"#return-card")
+        expect(reader.locator("#desk-note-empty")).to_be_visible(timeout=9000)
+        click(reader,"#memo-close")
+        click(reader,"#finish-round")
+        expect(reader.locator(".save-warning")).to_contain_text("이전 메모 TXT")
+        reader.get_by_role("button",name="저장하러 가기").click()
+        assert latest not in file(reader)[1]
+        backup=file(reader,"previous")[1]
+        assert latest in backup and "처음 작성" not in backup
+        reader.keyboard.press("Escape")
+        expect(person.locator("#pieces .piece")).to_have_count(0,timeout=9000)
+        expect(person.locator("#wide-draw")).to_be_visible()
+    note(reader,"summary","종합 메모 갱신")
+    click(person,"#wide-draw")
+    expect(reader.locator("#pieces .piece")).to_have_count(1,timeout=9000)
+    expect(person.locator("#pieces .piece")).to_have_count(1,timeout=9000)
+    person.context.close()
+    reader.context.close()
+    print("메모 입력 중 게스트 카드 반환, 이전 메모 TXT, 방 유지 및 한 장 뽑기 통과")

@@ -48,7 +48,8 @@ export function createNoteSync({current,write,notify=()=>{}}) {
     const {table}=current();
     if(d.params.target==="summary")return {entry:{note:table.summary||""},params:d.params};
     if(d.params.target==="card"){
-      const card=table.cards.find(c=>"card/"+c.image===d.key);
+      const card=table.cards.find(c=>"card/"+c.image===d.key) ??
+        table.returnedCards?.find(c=>"card/"+c.image===d.key);
       return card && {entry:card,params:{target:"card",number:card.number}};
     }
     const {slot,spread}=d.params;
@@ -135,7 +136,7 @@ export function createNoteSync({current,write,notify=()=>{}}) {
     refresh();
     return d.flight;
   }
-  // Retain returned cards' drafts for a redraw, but don't block an unrelated export.
+  // Include pending deck notes in the flush before export or closing the room.
   const pending=()=>Array.from(drafts.values()).filter(d=>d.flight || resolve(d));
   async function flushAll(){
     observe();

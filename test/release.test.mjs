@@ -54,13 +54,17 @@ test('The handbook describes the current controls, reader-only notes and departu
 
 test('Web release notes and layouts agree with the room rules',()=>{
   assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
-  assert.deepEqual(releases.map(r=>r.version),['2.0.2','2.0.1','2.0.0']);
+  assert.deepEqual(releases.map(r=>r.version),['2.0.3','2.0.2','2.0.1','2.0.0']);
   const fixes=Object.values(currentRelease.sections).flat().join(' ');
-  assert.match(fixes,/필드 잠금/);
-  assert.match(fixes,/모바일.*메모창/);
+  assert.match(fixes,/방이 종료/);
+  assert.match(fixes,/이전 메모 TXT/);
+  assert.match(fixes,/한 장 뽑기/);
   const previous=Object.values(previousRelease.sections).flat().join(' ');
-  assert.match(previous,/재접속/);
-  assert.match(previous,/태블릿/);
+  assert.match(previous,/필드 잠금/);
+  assert.match(previous,/모바일.*메모창/);
+  const reconnect=Object.values(releases.find(r=>r.version==='2.0.1').sections).flat().join(' ');
+  assert.match(reconnect,/재접속/);
+  assert.match(reconnect,/태블릿/);
   const copy=Object.values(releases.find(r=>r.version==='2.0.0').sections).flat().join(' ');
   assert.ok(copy.includes(families.length+'종'));
   assert.ok(copy.includes(layouts.length+'가지'));

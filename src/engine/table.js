@@ -53,6 +53,7 @@ function place(state, point) {
   if (!state.hand) throw new TableError(409, "덱에서 먼저 한 장을 뽑아주세요.");
   if (state.allowReversed === false) state.hand.reversed = false;
   const number = state.next++;
+  delete state.hand.returnedFrom;
   state.laid.push({ ...state.hand, ...point, number, faceUp: true });
   state.hand = null;
 }
@@ -63,7 +64,7 @@ function returnLaidCard(state, data) {
   if (!card || (state.fieldId && (data.fieldId !== state.fieldId || data.drawChoice !== card.choice))) {
     throw new TableError(409, "선택한 카드가 바뀌었어요. 현재 필드를 확인해 주세요.");
   }
-  const back = { id:card.id, reversed:state.allowReversed !== false && card.reversed };
+  const back = { id:card.id, reversed:state.allowReversed !== false && card.reversed, returnedFrom:card.number };
   if (card.note !== undefined) back.note = card.note;
   if (state.fieldId) back.choice = crypto.randomUUID();
   const deckIndex = randomBelow(state.deck.length + 1);
@@ -99,7 +100,7 @@ export function applyAction(state, data) {
     case "rotate":
     case "move": {
       const i = state.laid.findIndex(card => card.number === data.number);
-      if (i < 0) throw new TableError(404, "필드에서 카드를 찾을 수 없어요.");
+      if (i < 0) throw new TableError(409, "필드에서 카드를 찾을 수 없어요.");
       const card = state.laid[i];
       if (data.type === "rotate-90") card.turn = ((card.turn || 0) + 90) % 360;
       if (data.type === "rotate") {

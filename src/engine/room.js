@@ -1,7 +1,7 @@
 import {removeGuestDenied,roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
-import { applyReading, arrangeDenied, newReadingBoard, readingView, previousNotes } from "./reading.js";
+import { applyReading, arrangeDenied, newReadingBoard, readingView, readerMemoState } from "./reading.js";
 import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 function maxGuests(room){return room.capacity??guestCapacity;}
@@ -122,7 +122,7 @@ function projectLobby(id, revision, room, key, occupancy) {
     ...(highlight != null && active.board.laid.some(c=>c.number===highlight) ? {highlight} : {}),
     table: active ? {
       ...readingView(active.roundId,active.boardRevision,active.board,canEdit && !active.locked,canSeeNotes,!observer),
-      ...(isReader ? {previousNotes:previousNotes(active.board)} : {}),
+      ...(isReader ? readerMemoState(active.board) : {}),
       locked:!!active.locked, summary:canSeeNotes ? active.summary||"" : ""
     } : null
   };
@@ -333,7 +333,11 @@ function changeLobby(room, key, op, data, reclaimableId) {
         (data.target === "card" || (data.target === "slot" && Object.hasOwn(data,"spread")));
       // The operation verifies the exact card or note against the current board before applying it.
       const staleRevision = Number.isInteger(data.revision) && data.revision >= 0 && data.revision < active.boardRevision;
-      const canRebase = (exactCard || exactReturn || guardedNote) && staleRevision;
+      // A quick draw has no chosen card token. Only cross revisions made up of
+      // note edits, never a shuffle, another draw, a new field or a lock change.
+      const quickDraw = data.type==="draw-slot" && !Object.hasOwn(data,"choice") &&
+        !Object.hasOwn(data,"index") && data.revision>=active.noteBaseRevision;
+      const canRebase = (exactCard || exactReturn || guardedNote || quickDraw) && staleRevision;
       if (data.revision !== active.boardRevision && !canRebase) fail(409, "필드가 바뀌었어요. 확인하고 다시 시도해 주세요.");
       active.board = applyReading(active.board, data, staleRevision, {
         actor:publicMember(member,isReader), guests:room.members.slice(1).map(m=>publicMember(m,false)), isReader
@@ -353,7 +357,12 @@ function transition(id, revision, room, key, op, data) {
   const snapshot = () => projectLobby(id,revision,room,room.members[0].key);
   const before = room.active?.downloads && ["board","edit-question","next","leave","remove-guest"].includes(op)
   ? snapshot() : null;
+  const priorRevision=room.active?.boardRevision;
   if (!changeLobby(room, key, op, data, null)) return false;
+  if(room.active && room.active.boardRevision!==priorRevision){
+    if(op==="board" && data.type==="note")room.active.noteBaseRevision??=priorRevision;
+    else delete room.active.noteBaseRevision;
+  }
   if (before && room.active?.downloads) {
     const after=snapshot();
     for (const format of Object.keys(room.active.downloads)) {

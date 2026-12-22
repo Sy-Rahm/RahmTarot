@@ -8,6 +8,8 @@ import { spreadLabel,findFamilies } from "../src/spread-families.js";
 import { findLayouts } from "../src/catalogue.js";
 import { numberedCard } from "../src/card-search.js";
 import { atlasCards } from "../src/atlas-data.js";
+import { createNoteSync } from "../src/note-sync.js";
+import { memoTarget } from "../src/reading-desk.js";
 
 async function setup(){
   const r=new Room(await createRoom({name:"리딩",nickname:"리더"}));
@@ -75,6 +77,73 @@ test("only the reader can back up retired slots and returned cards, outside shar
   const clean=await board({type:"reset"});
   assert.equal(previousText(clean),"");
   assert.deepEqual(clean.table.previousNotes,[]);
+});
+
+test("a card draft follows a guest return before or after the reader receives the update",async()=>{
+  for(const alreadyUpdated of [true,false]){
+    const {r,reader,board,guest,watcher,me,run}=await setup();
+    await board({type:"draw-slot",slot:0});
+    const card=reader().table.cards[0];
+    if(alreadyUpdated)await board({type:"note",target:"card",number:card.number,baseText:"",text:"처음"});
+    let current=reader();
+    const notes=createNoteSync({current:()=>current,write:async data=>{
+      current=await run(r.reader,"board",data);
+      notes.observe();
+    }});
+    notes.input(memoTarget(current.table,current.table.cards[0],"card"),"마지막 글자까지",true);
+    const {roundId}=current.active,{fieldId,revision}=current.table;
+    await run(guest,"board",{roundId,fieldId,revision,type:"return-card",number:card.number,drawChoice:card.drawChoice,children:[]});
+    if(alreadyUpdated){current=reader();notes.observe();}
+    assert.ok(notes.hasPending());
+    assert.ok(await notes.flushAll());
+    assert.equal(notes.hasPending(),false);
+    assert.equal(current.table.cards.length,0);
+    assert.equal(current.table.previousNotes.length,1);
+    assert.match(previousText(current),/마지막 글자까지/);
+    assert.doesNotMatch(previousText(current),/처음/);
+    assert.doesNotMatch(readingText(current,current.table),/마지막 글자까지/);
+    assert.ok(previousMissing(current));
+    for(const view of [me(guest),me(watcher)])
+      assert.doesNotMatch(JSON.stringify(view),/returnedCards|previousNotes|마지막 글자까지/);
+    const edit={type:"note",target:"card",number:card.number,baseText:"",text:"덮어쓰기"};
+    await assert.rejects(board(edit),{status:409});
+    await assert.rejects(run(guest,"board",{roundId,fieldId,revision:current.table.revision,...edit}),{status:403});
+    const back=r.state.room.active.board.deck.find(c=>c.returnedFrom===card.number);
+    const again=await board({type:"draw-slot",slot:0,choice:back.choice,spread:null});
+    assert.equal(again.table.cards[0].note,"마지막 글자까지");
+    assert.equal(again.table.previousNotes.length,0);
+    assert.equal(again.table.returnedCards.length,0);
+    await assert.rejects(board({...edit,baseText:"마지막 글자까지"}),{status:409});
+    assert.equal(reader().table.cards[0].note,"마지막 글자까지");
+    assert.ok(me(guest).joined);
+  }
+});
+
+test("one quick draw survives consecutive memo changes but not a different board",async()=>{
+  const {reader,board,guest,me,run}=await setup();
+  const quick=()=>{
+    const {active,table}=me(guest);
+    return ()=>run(guest,"board",{roundId:active.roundId,revision:table.revision,type:"draw-slot",slot:table.nextSlot});
+  };
+  const first=quick();
+  await board({type:"note",target:"summary",baseText:"",text:"종합"});
+  await board({type:"note",target:"slot",slot:0,spread:null,baseText:"",text:"자리"});
+  assert.equal((await first()).table.cards.length,1);
+  const second=quick();
+  await board({type:"note",target:"card",number:1,baseText:"",text:"카드"});
+  assert.equal((await second()).table.cards.length,2);
+  assert.equal(reader().table.summary,"종합");
+  assert.equal(reader().table.slots[0].note,"자리");
+  assert.equal(reader().table.cards[0].note,"카드");
+  const old=quick();
+  await board({type:"shuffle"});
+  await board({type:"note",target:"summary",baseText:"종합",text:"수정"});
+  await assert.rejects(old(),{status:409});
+  assert.equal(reader().table.cards.length,2);
+  const sameSlot=quick();
+  await board({type:"reset"});
+  await assert.rejects(sameSlot(),{status:409});
+  assert.equal(reader().table.cards.length,0);
 });
 
 test("previous group slot labels keep their original lineup and never become visible to the new lineup",async()=>{

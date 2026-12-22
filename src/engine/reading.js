@@ -74,7 +74,7 @@ function synthesis(board, assigned) {
 const clampBoard = x => Math.max(0,Math.min(1,x));
 function findCard(board, number) {
   const card = board.laid.find(c => c.number === number);
-  if (!card) throw new TableError(404, "선택한 카드가 필드에 없어요.");
+  if (!card) throw new TableError(409, "선택한 카드가 필드에 없어요.");
   return card;
 }
 function byDraw(board) { return [...board.laid].sort((a,b)=>a.number-b.number); }
@@ -162,11 +162,16 @@ function layoutKey(board) {
 }
 // These notes are outside the current layout. Keep them out of readingView
 // (even for a public reading). Never transmit deck order or live pick tokens.
-export function previousNotes(board) {
-  const notes=[];
-  const hidden=board.hand ? [...board.deck,board.hand] : board.deck;
-  for(const card of hidden.filter(c=>c.note).sort((a,b)=>a.id-b.id)){
-    notes.push({kind:"card",label:catalog[card.id].name,note:card.note});
+function offFieldCards(board) {
+  return board.hand ? [...board.deck,board.hand] : board.deck;
+}
+export function readerMemoState(board) {
+  const notes=[], returnedCards=[];
+  // A guest can put the card back while the reader is still typing its first note.
+  for(const card of offFieldCards(board).filter(c=>c.returnedFrom || c.note).sort((a,b)=>a.id-b.id)){
+    const {image,name}=catalog[card.id];
+    if(card.returnedFrom) returnedCards.push({image,number:card.returnedFrom,note:card.note || ""});
+    if(card.note) notes.push({kind:"card",label:name,note:card.note});
   }
   const layout=layoutKey(board);
   for(const [key,note] of Object.entries(board.slotNotes||{})){
@@ -179,7 +184,7 @@ export function previousNotes(board) {
     const label=[spread?.name||"자유 배열",(index+1)+"번 자리",name===(index+1)+"번 자리"?"":name].filter(Boolean).join(" / ");
     notes.push({kind:"slot",label,note});
   }
-  return notes;
+  return {previousNotes:notes,returnedCards};
 }
 function customSlots(board) {
   return board.customSlots?.[layoutKey(board)] || {};
@@ -496,7 +501,17 @@ export function applyReading(board, data, staleRevision = false, context = null)
         (data.target === "slot" && Object.hasOwn(data, "spread") && data.spread !== (board.spread || null))) {
       throw new TableError(409,"메모를 쓰던 필드나 배열이 바뀌었어요. 현재 자리를 확인해 주세요.");
     }
-    const card = data.target === "card" ? findCard(board, data.number) : null;
+    // Only a guarded reader write may follow the original draw into the deck.
+    // Slot numbers and new draw IDs must never redirect a delayed save.
+    let card=null;
+    if(data.target==="card"){
+      card=board.laid.find(c=>c.number===data.number);
+      if(!card && context?.isReader && data.fieldId===board.fieldId &&
+         Number.isSafeInteger(data.number) && typeof data.baseText==="string"){
+        card=offFieldCards(board).find(c=>c.returnedFrom===data.number);
+      }
+      if(!card)throw new TableError(409,"선택한 카드가 필드에 없어요.");
+    }
     if (!card && (data.target !== "slot" || !Number.isInteger(data.slot) || !visibleSlots(board,occupied)[data.slot])) {
       throw new TableError(400,"메모를 남길 자리를 선택해 주세요.");
     }

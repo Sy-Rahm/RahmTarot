@@ -46,6 +46,19 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.0.3",
+  "date": "2026-12-22",
+  "title": "카드 반환 및 메모 저장 오류 수정",
+  "sections": {
+    "수정 사항": [
+      "리더가 메모를 작성하는 중에 게스트가 해당 카드를 덱에 넣으면 방이 종료되는 현상 수정",
+      "카드 반환 직전까지 입력한 내용이 이전 메모 TXT에서 누락되는 현상 수정",
+      "메모 저장 직후 게스트가 한 장 뽑기를 두 번 눌러야 하는 현상 수정"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.0.2",
   "date": "2026-12-22",
   "title": "화면 및 안내 문구 수정",
@@ -60,7 +73,7 @@ export const currentRelease = {
   }
 };
 
-export const previousRelease = {
+const reconnectRelease = {
   "version": "2.0.1",
   "date": "2026-12-22",
   "title": "오류 수정",
@@ -99,4 +112,4 @@ const webRelease = {
   }
 };
 
-export const releases = [currentRelease, previousRelease, webRelease];
+export const releases = [currentRelease, previousRelease, reconnectRelease, webRelease];
