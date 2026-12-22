@@ -47,10 +47,19 @@ export function createBridge(auth){
     if(actor&&actor.key!==rec.room.reader)auth.expireMember(rec,hash,actor);
     if(!item.busy)channels.delete(channel);
   }
+  function offline(channel){
+    const item=channels.get(channel);
+    if(!item)return;
+    const rec=auth.rooms.get(item.id),actor=rec?.sessions.get(fingerprint(item.token));
+    if(actor && actor.key!==rec.room.reader){
+      rec.room.online.delete(actor.key);
+      rec.room.typing.delete(actor.key);
+    }
+  }
   function detach(token,{id,channel}){
     const c=channels.get(channel);
     if(!c||typeof token!=="string"||c.id!==id||c.reader!==fingerprint(token))fail(403,"연결을 확인해 주세요.");
     revoke(channel);
   }
-  return {run,prune,revoke,detach,clear:()=>channels.clear()};
+  return {run,prune,revoke,offline,detach,clear:()=>channels.clear()};
 }

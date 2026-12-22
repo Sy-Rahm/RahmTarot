@@ -2,8 +2,8 @@ import {decodeUpdates} from "./relay/updates.js";
 import {channel,identity,valid} from "./relay/protocol.js";
 const trouble=()=>Error("리더가 방을 열어 뒀는지 확인한 뒤 다시 시도해 주세요.");
 export const connect=tunnel;
-export async function tunnel(invite,signal){
- if(signal.aborted||!globalThis.isSecureContext||Date.now()>=invite.until||!valid(invite.relay.id))throw trouble();
+export async function tunnel(invite,signal,resuming=false){
+ if(signal.aborted||!globalThis.isSecureContext||(!resuming&&Date.now()>=invite.until)||!valid(invite.relay.id))throw trouble();
  const restore=decodeUpdates();
  const ws=new WebSocket(RELAY_BASE+"/guest");
  let codec,active=false,closed=false,from=Promise.resolve(),to=Promise.resolve(),n=0,incoming=0,resolve,reject;
@@ -41,7 +41,17 @@ export async function tunnel(invite,signal){
  }
  ws.onmessage=e=>{if(++incoming>10)return close();from=from.then(()=>receive(e.data)).catch(close).finally(()=>incoming--)};
  ws.onopen=()=>ws.send(JSON.stringify({id:invite.relay.id}));
- ws.onclose=ws.onerror=close;
+ ws.onclose=event=>from.finally(()=>{
+  if(!active){
+   const reason={
+    4004:"입장할 수 없는 방이에요. 새 초대 링크를 요청해 주세요.",
+    4005:"게스트 정원이 가득 찼어요.",
+    4008:"지금은 새 초대를 받지 않아요. 잠시 후 다시 시도해 주세요."
+   }[event.code];
+   if(reason)reject(Object.assign(Error(reason),{relayCode:event.code}));
+  }
+  close();
+ });
  signal.addEventListener('abort',close,{once:true});
  return ready;
 }

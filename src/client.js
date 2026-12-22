@@ -458,7 +458,7 @@ function renderCards() {
     layer.style.setProperty("--slot-width", geo.cardWidth+"px");
     layer.style.setProperty("--slot-height", geo.cardHeight+"px");
     const compact = (geo.box.width < 520 || geo.cardWidth < 52) && table.slots?.length > 6;
-    const presetSlots = detailed ? table.slots.slice(0, presetSize) : [];
+    const presetSlots = detailed || preset?.participantCount ? table.slots.slice(0, presetSize) : [];
     for(const [i,s] of (table.slots||[]).entries()){
       const mark=element("div",undefined,"slot-mark");mark.dataset.slot=String(i);
       let caption = s.name;
@@ -477,7 +477,16 @@ function renderCards() {
         caption=String(i+1);
       }
       const label = element("span",caption,"slot-caption");
-      if (!crossing && detailed && i < presetSize) label.style.maxWidth = captionRoom(s, presetSlots, geo) + "px";
+      if (!crossing && i < presetSlots.length) {
+        label.style.maxWidth = captionRoom(s, presetSlots, geo) + "px";
+        if (preset.participantCount && !table.positionNumbers) {
+          // Shorten only the name when possible. Keep the full label for selection, focus and export.
+          label.classList.add("group-caption");
+          const person = table.participants?.filter(p => caption.startsWith(p.nickname))
+            .sort((a,b) => b.nickname.length - a.nickname.length)[0];
+          if (person) label.replaceChildren(element("bdi",person.nickname),caption.slice(person.nickname.length));
+        }
+      }
       label.title = s.name;
       label.dataset.slot=String(i);label.tabIndex=0;
       label.setAttribute("aria-label",slotLabel(s,i));

@@ -4,23 +4,62 @@ import {bindRoom,siteRoot} from "./transport.js";
 import {panel,dismiss} from "../dialog.js";
 import {Visitor} from "../room/rpc.js";
 import {parseLink} from "../guest-link.js";
-import {resilient} from "./reconnect.js";
+import {resilient,recover} from "./reconnect.js";
 import {connect} from "../guest-io.js";
 export const getRoomId = () => crypto.randomUUID();
 let fragment=location.hash.slice(1);
 if(location.hash)history.replaceState(null,"",location.pathname);
-let pending,joined=false,ended=false;
+let pending,session,restoring,joined=false,ended=false;
+const restoreKey="rt.guest.recovery";
+function takeSeat(){
+ try{
+  const value=sessionStorage.getItem(restoreKey);
+  sessionStorage.removeItem(restoreKey);
+  if(!value||fragment||!history.state?.guestTab)return;
+  const saved=JSON.parse(value);
+  if(saved.tab===history.state.guestTab&&saved.expires>Date.now()&&saved.proof&&saved.route?.relay?.id)return saved;
+ }catch{} // A browser without session storage can still use a normal invite.
+}
+function remember(){
+ // Leave nothing in storage while the tab is in use. No PIN, question,
+ // nickname, cards or chat history is part of the short-lived checkpoint.
+ const seat=session?.checkpoint()||restoring;
+ if(!seat||!history.state?.guestTab)return;
+ try{sessionStorage.setItem(restoreKey,JSON.stringify({...seat,tab:history.state.guestTab}))}catch{}
+}
 function disconnect(){ended=true;pending?.abort();fragment=""}
 function exit(){disconnect();location.replace(siteRoot)}
 function fail(reason){
- disconnect();
+ restoring=null;disconnect();
  const d=panel("게스트 입장",exit,"닫기");
  d.note(reason,true);d.action("로비로",exit,true);
 }
-window.addEventListener("pagehide",disconnect);
+window.addEventListener("pagehide",()=>{remember();disconnect()});
 window.addEventListener("pageshow",e=>{if(e.persisted)exit()});
 export async function joinTable(id){
  return new Promise(resolve=>{
+  const saved=takeSeat();
+  const status=document.createElement("div");
+  status.setAttribute("role","status");status.className="reconnecting";status.hidden=true;document.body.append(status);
+  const notify=text=>{status.textContent=text;status.hidden=!text};
+  function attach(visitor,reply,route){
+   if(ended){visitor.line.close();return}
+   if(!reply.room?.joined||reply.room.me?.isReader||!reply.room.id)return fail("입장 권한을 확인하지 못했어요.");
+   restoring=null;joined=true;visitor.roomId=reply.room.id;
+   history.replaceState({guestTab:crypto.randomUUID()},"",location.pathname);
+   session=resilient(visitor,reply,route,pending.signal,connect,fail,notify);
+   limitViews(session,reply.room);
+   trackRoom(session,reply.room,route.locked);
+   dismiss();bindRoom(id,session);notify("");resolve();
+  }
+  if(saved){
+   restoring=saved;
+   pending=new AbortController();
+   recover(saved,pending.signal,connect,notify)
+    .then(({visitor,reply})=>attach(visitor,reply,saved.route))
+    .catch(e=>{if(!ended){notify("");fail(e.message)}});
+   return;
+  }
   if(!fragment){fail("리더가 보낸 초대 링크로 들어와 주세요.");return}
   let invite;
   try{invite=parseLink(fragment)}catch(e){fail(e.message);return}
@@ -51,15 +90,9 @@ export async function joinTable(id){
      }
      const reply=await visitor.request("join",{nickname,password,rejoin:true,actionId:crypto.randomUUID()});
      if(ended)return;
-     if(!reply.room?.joined||reply.room.me?.isReader||!reply.room.id)return fail("입장 권한을 확인하지 못했어요.");
-     joined=true;visitor.roomId=reply.room.id;
      try{localStorage.setItem("tarot.nickname",nickname)}catch{}
-     const status=document.createElement("div");
-     status.setAttribute("role","status");status.className="reconnecting";status.hidden=true;document.body.append(status);
-     const handle=resilient(visitor,reply,invite,pending.signal,connect,fail,t=>{status.textContent=t;status.hidden=!t});
-     limitViews(handle,reply.room);
-     trackRoom(handle,reply.room,invite.locked);invite=null;dismiss();
-     bindRoom(id,handle);resolve();
+     attach(visitor,reply,invite);
+     invite=null;
     }catch(err){
      if(!ended){d.status.textContent=err.message||"연결하지 못했어요.";if(pin)pin.value=""}
     }finally{

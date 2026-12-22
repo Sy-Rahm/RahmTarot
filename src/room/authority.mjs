@@ -120,7 +120,8 @@ export class Authority {
     rec.sessions.delete(hash);rec.room.online.delete(user.key);
     rec.room.typing.delete(user.key);
     if(user.key===rec.room.reader){this.destroy(rec);return;}
-    // Keep the seat offline so a queue, notes or an active field are never silently reassigned.
+    // A temporary disconnect keeps the session. Only its final expiry frees the seat.
+    rec.room.releaseSeat(user.key);
   }
   destroy(rec){
     this.rooms.delete(rec.room.id);rec.sessions.clear();rec.room.online.clear();rec.room.typing.clear();

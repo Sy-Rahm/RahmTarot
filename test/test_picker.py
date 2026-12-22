@@ -101,7 +101,7 @@ with sync_playwright() as pw:
  guide.locator('.hb-content select').first.select_option('7')
  expect(guide.locator(".hb-count")).to_contain_text("9종")
  guide.goto(home+'guide.html#patches')
- expect(guide.locator('.hb-content')).to_contain_text('2.0.0')
+ expect(guide.locator('.hb-content')).to_contain_text('2.0.1')
  expect(guide.locator('.hb-content')).to_contain_text('메이저 전용 3종')
  expect(guide.locator('.hb-content')).to_contain_text('55가지')
  assert not issues,issues[:3]

@@ -47,6 +47,7 @@ export class Visitor {
       this.pending.clear();ended();
     };
     line.receive=m=>{
+      if(!m?.seq&&m?.nextRoute){this.onRoute?.(m.nextRoute);return;}
       const task=this.pending.get(m?.seq);
       if(!task)return;
       if(m.error)task.reject(error(m.error.message,m.error.status));

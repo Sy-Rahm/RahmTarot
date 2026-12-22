@@ -1,7 +1,7 @@
 import {encodeUpdates} from './relay/updates.js';
 import {identity,secret,valid,channel} from './relay/protocol.js';
 const failed=()=>Error("중계 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
-export async function openTunnel(key,seats,onEvent,onExit){
+export async function openTunnel(key,seats,onEvent,onExit,resumeKey){
 
  const own=await identity(),peers=new Map();
  const socket=new WebSocket(RELAY_BASE+"/room");
@@ -32,7 +32,13 @@ export async function openTunnel(key,seats,onEvent,onExit){
    for(const [id,p] of peers)if(!p.auth)drop(id);
    return;
   }
-  if(op==="end")return drop(peer);
+  if(op==="end"){
+   // Finish the ordered reply (especially the leave acknowledgement) before
+   // removing this peer from the relay.
+   const pending=peers.get(peer);
+   if(pending?.buffer)return pending.out.then(()=>drop(peer));
+   return drop(peer);
+  }
   const p=peers.get(peer);if(!p?.auth)return;
   if(++p.buffer>10)return drop(peer);
   p.out=p.out.then(async()=>{
@@ -46,9 +52,10 @@ export async function openTunnel(key,seats,onEvent,onExit){
    if(locked||body.length>1600||body[87]!=='.')throw failed();
    const codec=await channel(own,body.slice(0,87),p.challenge,'reader');
    const hello=await codec.open(body.slice(88));
-   if(hello?.key!==key||locked||peers.get(peer)!==p)throw failed();
+   const resumeOnly=!!resumeKey&&hello?.key===resumeKey;
+   if((!resumeOnly&&hello?.key!==key)||locked||peers.get(peer)!==p)throw failed();
    p.auth=true;p.codec=codec;clearTimeout(p.timer);
-   onEvent({event:"open",peer,host:p.net,key});
+   onEvent({event:"open",peer,host:p.net,resumeOnly});
    if(peers.has(peer))send({op:'send',peer,data:{ready:true}});
    return;
   }

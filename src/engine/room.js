@@ -388,6 +388,31 @@ export class Room {
     this.pending=task.catch(()=>{});
     return task;
   }
+  // Only the reader's connection manager can retire an expired reservation.
+  // A new guest never inherits the former member's seat, questions or reading.
+  releaseSeat(key) {
+    const task=this.pending.then(()=>{
+      if(this.state.closed || key===this.reader || this.online.has(key))return;
+      const {room:before,id,revision}=this.state;
+      const member=memberWithKey(before,key);
+      if(!member)return;
+      const room=structuredClone(before);
+      if(room.active?.memberId===member.id)room.active.departedNickname=member.nickname;
+      room.members=room.members.filter(m=>m.id!==member.id);
+      room.queue=room.queue.filter(q=>q.memberId!==member.id);
+      if(readingMembers(before).includes(member.id)){
+        room.active.chatId=crypto.randomUUID();
+        room.active.readingMessages=[];
+        delete room.active.highlight;
+      }
+      const next={id,revision:revision+1,room};
+      this.persist(next);
+      this.state=next;
+      this.typing.delete(key);
+    });
+    this.pending=task.catch(()=>{});
+    return task;
+  }
   async commit(key, op, data) {
     if(this.state.closed)fail(404,"이미 종료한 방이에요.");
     if(!op)return this.snapshot(key);

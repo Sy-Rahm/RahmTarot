@@ -46,6 +46,18 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.0.1",
+  "date": "2026-12-22",
+  "title": "게스트 재접속 및 화면 표시 수정",
+  "sections": {
+    "수정 사항": [
+      "게스트 재접속 및 정원 처리",
+      "다인 리딩 자리 이름 및 태블릿 카드 정보 표시"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.0.0",
   "date": "2026-12-22",
   "title": "웹 리딩과 스프레드 선택",

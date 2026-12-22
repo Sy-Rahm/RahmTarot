@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { serializeLayouts } from '../scripts/handbook.mjs';
-import { currentRelease } from '../src/handbook-data.js';
+import { currentRelease, previousRelease } from '../src/handbook-data.js';
 import { families } from '../src/spread-families.js';
 import { layouts } from '../src/layouts.js';
 import { siteRoot } from '../src/paths.js';
@@ -33,7 +33,10 @@ test('Built files contain only the web release and all local resources resolve',
 
 test('Web release notes and layouts agree with the room rules',()=>{
   assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
-  const copy=Object.values(currentRelease.sections).flat().join(' ');
+  const fixes=Object.values(currentRelease.sections).flat().join(' ');
+  assert.match(fixes,/재접속/);
+  assert.match(fixes,/태블릿/);
+  const copy=Object.values(previousRelease.sections).flat().join(' ');
   assert.ok(copy.includes(families.length+'종'));
   assert.ok(copy.includes(layouts.length+'가지'));
   const majors=layouts.filter(s=>s.majorOnly);

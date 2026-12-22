@@ -38,10 +38,11 @@ def page(ctx,url):
  g.on('console',lambda e:print(e.type,clean(e.text)) if "429" not in e.text and e.type in ['error','warning'] else None)
  g.goto(url)
  return g
-def create(r,pin=True,invite=True):
+def create(r,pin=True,invite=True,capacity=None):
  r.locator('#create-tab').click()
  r.locator('#nickname').fill('리더')
  r.locator('#room-name').fill("시범 리딩")
+ if capacity:r.locator('#room-capacity').select_option(str(capacity))
  if pin:
   r.locator('#set-lock').check();r.locator('#room-password').fill('0456')
  r.locator('#submit-entry').click()

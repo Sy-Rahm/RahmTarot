@@ -90,7 +90,7 @@ test("lobby shortcuts have distinct destinations and each shared footer has the 
     const footer = file(page + ".html").split("<footer")[1].split("</footer>")[0];
     assert.doesNotMatch(footer, /<nav/);
     assert.match(footer, /#patches/);
-    assert.match(footer, /2\.0\.0/);
+    assert.match(footer, /2\.0\.1/);
   }
   assert.doesNotMatch(readFileSync(new URL("../src/guide.js",import.meta.url),"utf8"), /"patches","versions","design"/);
 });

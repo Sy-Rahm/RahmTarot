@@ -140,6 +140,18 @@ body.online-room .board[data-spread="two-cross"] {--cw:min(232px, 45cqh, 40cqw)}
   .field-zoom-tools button { min-height: 34px; }
   .board-head > .field-zoom-tools { margin-left: 0; }
 }
+#slot-marks .slot-mark .group-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#slot-marks .group-caption bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+#slot-marks .slot-mark .group-caption,
 .board.detailed-spread #slot-marks .slot-caption {
   box-sizing: border-box;
   overflow: hidden;

@@ -44,7 +44,7 @@ test('Filters compose without losing specialized spreads or additional modes',()
  }
 });
 test('Launch pages and release notes identify the same official web version',()=>{
- assert.equal(currentRelease.version,'2.0.0');
+ assert.equal(currentRelease.version,'2.0.1');
  for(const name of ["index","reader","guest","install","guide","atlas"]){
   const html=readFileSync(new URL('../dist/'+name+'.html',import.meta.url),'utf8');
   assert.ok(html.includes(currentRelease.version),name);
