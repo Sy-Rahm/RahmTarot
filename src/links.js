@@ -1,4 +1,4 @@
-import {admissionDenied, admissionPaused} from "./admission-text.js";
+import {admissionDenied, admissionPaused, issuingInvite} from "./admission-text.js";
 import {openTunnel} from "./tunnel.js";
 import {fingerprint,idOK,issue,fail} from "./room/authority.mjs";
 import {servePeer} from "./room/rpc.js";
@@ -189,7 +189,7 @@ export function connections(auth,bridge,signal,dial=openTunnel){
    c={id,token,record:r,routes:new Set(),tickets:new Map(),peers:new Map(),nextAttempt:0};
    hosts.set(id,c);
   }
-  if(c.starting)throw Error("초대 링크를 만드는 중이에요.");
+  if(c.starting)throw Error(issuingInvite);
   return openRoute(c,true);
  }
  return {invite,current,sweep,cancel(id){revoke(hosts.get(id));sweep()},close(){for(const c of hosts.values())close(c)}};

@@ -1,6 +1,7 @@
 import {Authority} from './room/authority.mjs';
 import {createBridge} from './room/bridge.mjs';
 import {connections} from './links.js';
+import {issuingInvite} from './admission-text.js';
 import {updateGate} from './gate.js';
 import {panel,dismiss} from './dialog.js';
 import {siteRoot} from "./paths.js";
@@ -25,7 +26,7 @@ function showInvite(c){
  d.action('초대 취소',()=>{hub.cancel(c.id);exitDialog();notice("초대를 취소했습니다. 기존 게스트의 접속은 유지됩니다.")});
  const copy=d.action('링크 복사',async()=>{
   if(c!==hub.current(c.id)){exitDialog();notice('초대 링크가 만료되었습니다. 링크를 재발급해 주세요.');return}
-  try{await navigator.clipboard.writeText(box.value);copy.textContent='복사했어요'}
+  try{await navigator.clipboard.writeText(box.value);copy.textContent='복사 완료'}
   catch{box.focus();box.select();d.status.textContent='선택된 링크를 복사하세요.'}
  },true);
  if(c.tunnel.info.stage==='warn')d.note('일일 중계 사용량 70% 이상',true);
@@ -37,11 +38,11 @@ async function invite(){
  if(last?.admission?.paused){panel('게스트 초대',exitDialog).note('먼저 방 관리에서 새 입장을 허용해 주세요.');return}
  const seq=++dialogId;
  const d=panel("게스트 초대",exitDialog);
- d.status.textContent='초대 링크를 만드는 중…';busy=true;
+ d.status.textContent=issuingInvite;busy=true;
  try{
   const c=await hub.invite(user.token,id);
   if(seq===dialogId&&alive)showInvite(c);else if(alive)hub.cancel(id);
- }catch(e){if(seq===dialogId){d.status.textContent=e.message||'초대 링크를 만들 수 없어요.'; d.action('다시 시도',invite,true)}}
+ }catch(e){if(seq===dialogId){d.status.textContent=e.message||'초대 링크 발급에 실패했습니다.'; d.action('다시 시도',invite,true)}}
  finally{busy=false}
 }
 export async function startRoom(){

@@ -107,11 +107,12 @@ byId("entry-form").onsubmit=async e=>{
  }finally{btn.disabled=false;submitting=false}
 };
 const rooms=new Map(),list=byId("directory");
+const emptyDirectory=byId("directory-status").textContent;
 let channel;
 function render(){
  list.replaceChildren();
  byId("room-count").textContent=rooms.size||"";
- byId("directory-status").textContent=rooms.size?"":"이 브라우저에서 열어 둔 방이 없어요.";
+ byId("directory-status").textContent=rooms.size?"":emptyDirectory;
  for(const [id,r] of rooms){
   const li=document.createElement('li'),b=document.createElement('button'),title=document.createElement('strong'),detail=document.createElement('span'),act=document.createElement('span');
   title.textContent=r.name;detail.textContent=(r.reader?"리더":"게스트")+" ("+r.count+"/"+r.capacity+"명)";act.className="room-action";act.textContent="탭 찾기";b.type='button';

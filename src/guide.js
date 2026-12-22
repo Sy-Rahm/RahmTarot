@@ -3,9 +3,9 @@ import { chapters } from "./chapters.js";
 import { currentRelease, previousRelease } from "./handbook-data.js";
 import { showTerms, showLayouts } from "./catalogue.js";
 
-const titles = {patches:"패치노트",start:"접속 방법",reader:"리더 사용법",guest:"게스트 사용법",glossary:"용어집",spreads:"스프레드 도감",art:"카드 원화와 판본"};
+const titles = {patches:"패치노트",start:"접속 방법",reader:"리더 사용법",guest:"게스트 사용법",reconnect:"재접속 및 퇴장",glossary:"용어집",spreads:"스프레드 도감",art:"카드 원화와 판본"};
 const groups = [
-  ["사용 설명서","start","reader","guest","patches"],
+  ["사용 설명서","start","reader","guest","reconnect","patches"],
   ["카드와 스프레드","glossary","atlas","spreads","art"]
 ];
 const labels = (key, active) => key==="atlas" ? '<a href="/RahmTarot/atlas.html">카드 도감</a>' :

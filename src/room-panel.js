@@ -468,7 +468,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   memoPanel=setupMemoPanel({current,selectedCard,choose,notes,notify});
   const invite = $("invite-room");
 
-  invite.onclick=async()=>{const paused=invite.dataset.locked!=="true";if(await command("gate",{paused}))notify(paused?"새 입장을 잠갔어요.":"새 입장을 허용했어요.");};
+  invite.onclick=async()=>{const paused=invite.dataset.locked!=="true";if(await command("gate",{paused}))notify(paused?"신규 입장을 제한했습니다.":"신규 입장을 허용했습니다.");};
   const management=$("room-management");
   $("remove-guest").before($("new"));
   management.addEventListener("click",event=>{
@@ -596,7 +596,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     addSaveWarning(room,false,row,end);
     end.onclick=async()=>{end.disabled=true;if(!await command("close",data))close();};
     modal(toLobby?"방을 닫고 메인 로비로 이동할까요?":"방을 닫을까요?",
-      el("p","모든 게스트가 퇴장하고 로비 목록에서 방이 사라집니다. 닫은 방은 다시 열 수 없어요."),row);
+      el("p","방을 닫으면 모든 게스트가 퇴장합니다. 종료된 방은 다시 열 수 없습니다."),row);
   }
   $("reader-start").onclick=()=>command("start-reader",{privateField,shareMemos:!privateField});
   $("next-person").onclick=()=>startGuest(current().queue[0]?.memberId);
