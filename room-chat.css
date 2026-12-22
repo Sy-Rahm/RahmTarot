@@ -85,6 +85,11 @@
 .chat-typing:empty { min-height:0; }
 .chat-log { flex:1 1 0; }
 .chat-log .chat-message + .chat-message { margin-top:15px; }
+.chat-log .chat-event {
+  display:flex; align-items:baseline; gap:6px; color:var(--muted); font-size:.8rem;
+}
+.chat-event .chat-name { min-width:0; font-size:inherit; }
+.chat-event-action,.chat-event .chat-time { flex:none; white-space:nowrap; }
 .chat-name { font-size:.91rem; }
 .chat-draft { width:100%; }
 #room-chat { overflow:hidden; }

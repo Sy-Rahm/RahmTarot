@@ -3,9 +3,9 @@
 <head>
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; connect-src wss://rahmtarot-relay-pilot.homucz.workers.dev">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff"><title>리딩 테이블 | 람타로 정식 버전 2.0.3</title>
+<meta name="theme-color" content="#ffffff"><title>리딩 테이블 | 람타로 정식 버전 2.0.4</title>
 <script src="/RahmTarot/theme.js"></script>
-<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-ea3f52563bcb.js" integrity="sha384-lhZa4IhlC0CoF38oWBscg91bq6B0sBCQ3fQLL9z+lkJwhsT8VCHCPmK3dHVm5Y0c"></script>
+<link rel="icon" href="/RahmTarot/art/mark.png"><link rel="stylesheet" href="/RahmTarot/lobby.css"><link rel="stylesheet" href="/RahmTarot/style.css"><link rel="stylesheet" href="/RahmTarot/theme.css"><link rel="stylesheet" href="/RahmTarot/room-layout.css"><link rel="stylesheet" href="/RahmTarot/field-labels.css"><script type="module" src="/RahmTarot/web-reader-ab3ba313ce6c.js" integrity="sha384-IigLou8Q9vCufB6wynI8NBy2v6PzdGeXWPt93QF0JfX6osu6R6N0cddW/8ga2a+8"></script>
 <link rel="stylesheet" href="/RahmTarot/question-controls.css">
 <link rel="stylesheet" href="/RahmTarot/field-memos.css"><link rel="stylesheet" href="/RahmTarot/memo-panel.css"><link rel="stylesheet" href="/RahmTarot/field-v04.css"><link rel="stylesheet" href="/RahmTarot/room-chat.css">
 <link rel="stylesheet" href="/RahmTarot/handbook.css"><link rel="stylesheet" href="/RahmTarot/reading-desk.css"><link rel="stylesheet" href="/RahmTarot/reading-tools.css"><link rel="stylesheet" href="/RahmTarot/chat-window.css">
@@ -23,6 +23,7 @@
       <summary id="room-menu-toggle">방 관리</summary>
       <div id="room-menu-items"><span id="gate-info" role="status" hidden></span>
         <button id="remote-invite" type="button" class="outline room-only" hidden>게스트 초대</button>
+        <label class="room-capacity">게스트 정원 <select id="room-capacity" aria-label="게스트 정원"></select></label>
         
         <button id="invite-room" type="button" class="outline room-only" hidden><i class="ico i-link" aria-hidden="true"></i>신규 입장 제한</button>
         
@@ -182,7 +183,7 @@
   </div>
   <div id="connection" class="connection" hidden><span></span><button id="retry" class="outline">다시 연결</button></div>
 </main>
-<footer class="wrap foot"><a href="/RahmTarot/guide.html#patches" target="_blank" rel="noopener">람타로 정식 버전 2.0.3 패치노트</a><span>카드 원화 <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
+<footer class="wrap foot"><a href="/RahmTarot/guide.html#patches" target="_blank" rel="noopener">람타로 정식 버전 2.0.4 패치노트</a><span>카드 원화 <a href="/RahmTarot/guide.html#art" target="_blank" rel="noreferrer" lang="en">Pamela Colman Smith, 1909</a></span></footer>
 <div id="field-memo-pop" hidden>
   <div id="field-memo-tools" role="group" aria-label="메모 작성" hidden>
     <button type="button" id="write-card-note">카드 메모</button>
