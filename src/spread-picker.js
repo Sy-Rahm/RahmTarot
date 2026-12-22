@@ -239,7 +239,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
     const resetButton=el('button','sp-reset','전체 보기');
     resetButton.onclick=()=>{scope='all';count=query=search.value='';filter();search.focus()};
     empty.append(resetButton);list.replaceChildren(empty);
-    body.replaceChildren(el('div','sp-empty','목록에서 스프레드를 고르세요.'));
+    body.replaceChildren();
     active=null;selected=null;apply.disabled=true;apply.textContent='적용';delete apply.dataset.apply;return;
    }
    let previous=null;

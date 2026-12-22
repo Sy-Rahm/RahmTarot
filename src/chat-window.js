@@ -89,7 +89,7 @@ export function createChatWindow(notify){
     }catch{
       if(ref)restore(ref);
       else if(win&&win!==window)try{win.close()}catch{}
-      notify("채팅 창을 열 수 없어요. PC 브라우저에서 이 사이트의 팝업을 허용해 주세요.");
+      notify("채팅창을 열 수 없습니다. 브라우저에서 이 사이트의 팝업을 허용해 주세요.");
     }
   }
   show.onclick=open;

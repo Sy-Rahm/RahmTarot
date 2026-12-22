@@ -9,6 +9,24 @@ const blocked=status=>error=>error.status===status;
 function pick(room,fields){
   return data({roundId:room.active.roundId,revision:room.table.revision,fieldId:room.table.fieldId,...fields});
 }
+test("a blank name and an overlong name have distinct guidance",async()=>{
+  await assert.rejects(createRoom({name:"   ",nickname:"리더"}),{status:400,message:"방 이름을 입력해 주세요."});
+  await assert.rejects(createRoom({name:"가".repeat(49),nickname:"리더"}),{status:400,message:"방 이름은 48자까지 입력할 수 있습니다."});
+});
+test("board permissions reflect preparation, the questioner and assigned guests",async()=>{
+  const r=new Room(await create()),a=uid(),b=uid(),c=uid();
+  const ids=[];
+  for(const [key,nickname] of [[a,"가"],[b,"나"],[c,"다"]])ids.push((await r.run(key,"join",data({nickname}))).room.me.id);
+  const denied=(key,room,message)=>assert.rejects(r.run(key,"board",pick(room,{type:"draw-slot"})),{status:403,message});
+  const prepared=(await r.run(r.reader,"start-reader",data())).room;
+  await denied(a,prepared,"사전 배치 중에는 리더만 카드를 조작할 수 있습니다.");
+  await r.run(a,"queue",data({question:"질문"}));
+  const solo=(await r.run(r.reader,"next",data({memberId:ids[0]}))).room;
+  await denied(b,solo,"리더와 질문자만 카드를 조작할 수 있습니다.");
+  const group=(await r.run(r.reader,"board",pick(solo,{type:"arrange",spread:"group-2-mutual",memberIds:ids.slice(1)}))).room;
+  assert.ok(r.snapshot(a).room.readingChat);
+  await denied(a,group,"다인 리딩에서는 리더와 지정된 게스트만 카드를 조작할 수 있습니다.");
+});
 test("automatic pauses expire and never use the reader's manual gate message",async()=>{
   let now=1000;
   const auth=new Authority({now:()=>now});

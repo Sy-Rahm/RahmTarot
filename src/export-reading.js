@@ -1,6 +1,8 @@
 import { cardArt } from "./paths.js";
 import { paintOrder, cardAngle } from "./card-layout.js";
 
+export const previousFile="이전 메모 TXT";
+
 function makeImage(src){
   return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
 }
@@ -64,7 +66,7 @@ export function exportNotes(room,board) {
   const version=room.active.questionRevision;
   const files=[textFile(room.active.question?"질문과 메모 TXT":"메모 TXT",version?"-Q"+version:"",readingText(room,board))];
   const previous=previousText(room,board);
-  if(previous)files.push(textFile("메모 TXT (리더만 열람 가능)","-reader",previous));
+  if(previous)files.push(textFile(previousFile,"-reader",previous));
   return files;
 }
 export async function exportImage(room,board,geometry) {

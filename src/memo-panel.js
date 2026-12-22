@@ -268,7 +268,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     }
     for(const [type,btn] of Object.entries(tabs))btn.setAttribute("aria-pressed",String(type===kind));
     root.classList.toggle("summary",kind==="summary");
-    setText(hint,me.isReader?"자동 저장 (항목당 최대 1,800자)":"리더가 작성한 메모 (읽기 전용)");
+    setText(hint,me.isReader?"리딩 중 자동 저장 / 항목당 1,800자\n종료 후에도 보려면 TXT로 내려받아 주세요.":"리더가 작성한 메모 (읽기 전용)");
     const rows=notebookEntries(table,kind);
     empty.hidden=!!rows.length;
     setText(empty,kind==="slot"?"스프레드 또는 자유 자리를 선택하세요.":"카드를 뽑으면 이곳에 메모가 표시돼요.");
@@ -390,7 +390,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     }catch{
       if(external)returnHome(external,true,true);
       else if(win&&win!==window)try{win.close()}catch{}
-      notify("창을 열지 못했어요. PC 브라우저에서 이 사이트의 팝업을 허용해 주세요.");
+      notify("메모창을 열 수 없습니다. 브라우저에서 이 사이트의 팝업을 허용해 주세요.");
     }
   }
   window.addEventListener("pagehide",()=>hide());

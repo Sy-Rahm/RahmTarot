@@ -14,9 +14,10 @@ const uuidPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const fail = (status, message) => { throw new TableError(status, message); };
 
 function cleanText(value, max, label, optional = false) {
-  if (typeof value !== "string") fail(400, label + "을(를) 확인해 주세요.");
+  if (typeof value !== "string") fail(400, label + "을 확인해 주세요.");
   const text = value.trim();
-  if ((!optional && !text) || text.length > max) fail(400, label + " 길이를 확인해 주세요. 최대 " + max + "자예요.");
+  if (!optional && !text) fail(400, label + "을 입력해 주세요.");
+  if (text.length > max) fail(400, label + "은 " + max + "자까지 입력할 수 있습니다.");
   return text;
 }
 function memberRecord(key, nickname) { return { id: crypto.randomUUID(), key, nickname, admittedAt:Date.now() }; }
@@ -306,7 +307,12 @@ function changeLobby(room, key, op, data, reclaimableId) {
       break;
     case "board":
       if (!active || data.roundId !== active.roundId) fail(409, "리딩이 바뀌었어요. 현재 질문을 확인해 주세요.");
-      if (!canUseBoard(active, member, isReader)) fail(403, "현재 리딩의 참여자만 카드를 조작할 수 있어요.");
+      if (!canUseBoard(active, member, isReader)) {
+        if (active.board.spread?.startsWith("group-"))
+          fail(403, "다인 리딩에서는 리더와 지정된 게스트만 카드를 조작할 수 있습니다.");
+        fail(403, active.readerOnly ? "사전 배치 중에는 리더만 카드를 조작할 수 있습니다."
+          : "리더와 질문자만 카드를 조작할 수 있습니다.");
+      }
       if (!sharedActions.has(data.type) && !readerActions.has(data.type)) fail(400,"지원하지 않는 카드 조작이에요.");
       if (!isReader && readerActions.has(data.type)) fail(403, data.type==="arrange" ? arrangeDenied : "이 작업은 리더가 할 수 있어요.");
       if(active.locked && data.type!=="note")fail(409,"필드가 잠겨 있습니다.");

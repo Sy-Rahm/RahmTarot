@@ -1,8 +1,7 @@
 import { downloadContent } from "./download-content.js";
-import { previousText } from "./export-reading.js";
+import { previousFile, previousText } from "./export-reading.js";
 
 let history=null, warning=null;
-const previousFile="메모 TXT (리더만 열람 가능)";
 export function clearDownloadHistory(){history=null;warning=null;}
 function scope(room){return room.id+"/"+room.active.roundId;}
 export function markDownload(room,kind){
@@ -37,7 +36,7 @@ export function missingDownloads(room,reset=false){
 function warningText(missing){
   const shared=missing.filter(kind=>kind!==previousFile);
   const lines=[];
-  if(shared.length)lines.push("최신 "+shared.join(" / ")+" 파일을 내려받은 리딩 참여자가 없어요.");
+  if(shared.length)lines.push("최신 파일 다운로드 기록 없음 ("+shared.join(" / ")+")");
   if(missing.includes(previousFile))lines.push("이전 메모 TXT를 내려받은 기록이 없습니다.");
   return lines.join("\n");
 }

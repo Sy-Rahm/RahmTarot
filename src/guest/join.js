@@ -50,6 +50,7 @@ export async function joinTable(id){
    history.replaceState({guestTab:crypto.randomUUID()},"",location.pathname);
    session=resilient(visitor,reply,route,pending.signal,connect,fail,notify);
    limitViews(session,reply.room);
+   document.title=document.querySelector("title").dataset.joined;
    trackRoom(session,reply.room,route.locked);
    dismiss();bindRoom(id,session);notify("");resolve();
   }

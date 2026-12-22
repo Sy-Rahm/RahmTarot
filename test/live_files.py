@@ -15,6 +15,7 @@ def file(tab, kind="txt"):
 
 def note(reader, kind, value):
     click(reader, "#memo-toggle")
+    expect(reader.locator("#note-hint")).to_have_text("리딩 중 자동 저장 / 항목당 1,800자\n종료 후에도 보려면 TXT로 내려받아 주세요.")
     click(reader, "#note-"+kind)
     editor=reader.locator("#desk-note textarea:visible").first
     editor.fill(value)
@@ -44,9 +45,15 @@ def solo_files(browser):
     pick(r,"timeline")
     note(r,"slot","퇴장 전 보관")
     pick(r,"five-flow")
+    menu(r,"#new")
+    expect(r.locator("#dialog-content")).to_contain_text("이전 배열과 덱에 남은 메모도 삭제됩니다.")
+    r.keyboard.press("Escape")
     click(r,"#finish-round")
+    expect(r.locator("#dialog-content")).to_contain_text("사전 배치를 마치면 지금 펼친 카드와 메모를 다시 열 수 없습니다.")
     expect(r.locator("#dialog .save-warning")).to_have_text("이전 메모 TXT를 내려받은 기록이 없습니다.")
     r.get_by_role("button",name="저장하러 가기").click()
+    expect(r.locator('[data-format="previous"]')).to_have_text("이전 메모 TXT")
+    expect(r.locator(".reading-export small")).to_have_text("자리 메모 1개")
     assert "퇴장 전 보관" not in file(r)[1]
     assert "퇴장 전 보관" in file(r,"previous")[1]
     r.keyboard.press("Escape")
@@ -65,6 +72,7 @@ def solo_files(browser):
     click(r,"#return-card")
     expect(r.locator("#pieces .piece")).to_have_count(0)
     click(r,"#export-reading")
+    expect(r.locator(".reading-export small")).to_have_text("카드 메모 1개")
     assert "덱에 넣기 전" in file(r,"previous")[1]
     r.context.close()
     r=page(context(browser,True),home)
@@ -94,11 +102,19 @@ def live_files(browser):
         return g
     a=join(1)
     b=join(2)
+    assert a.title().startswith("리딩 테이블 | 람타로 정식 버전 ")
     a.locator("#queue-question").fill("질문 A")
     click(a,"#queue-submit")
     expect(r.locator("#pinned")).to_have_text("질문 A")
+    click(a,"#leave-room")
+    expect(a.locator("#leave-summary")).to_have_text("방을 나가면 대기 명단에서 내 질문이 삭제됩니다.")
+    a.keyboard.press("Escape")
     click(r,"#next-person")
     expect(a.locator("#wide-draw")).to_be_visible(timeout=9500)
+    click(r,"#finish-round")
+    expect(r.locator("#dialog-content")).to_contain_text("이번 질문을 마치면 카드와 메모를 다시 열 수 없습니다. 방은 유지됩니다.")
+    expect(r.locator("#dialog .save-warning")).to_have_text("최신 파일 다운로드 기록 없음 (TXT)")
+    r.keyboard.press("Escape")
     menu(r,"#remove-guest")
     r.locator("#dialog").get_by_role("button",name="손님1",exact=True).click()
     expect(r.locator("#dialog-content > p")).to_have_text("질문자를 내보내면 리딩이 종료됩니다. 카드와 메모는 다시 열 수 없습니다.")
@@ -157,6 +173,8 @@ def live_files(browser):
     expect(r.locator("#guest-total")).to_have_text("게스트 3/4",timeout=9500)
     click(r,"#group-members")
     selects.nth(0).select_option(label="손님4")
+    expect(r.locator(".participant-audience")).to_contain_text("질문자는 리딩 채팅에 계속 참여합니다. 카드는 리더와 지정한 게스트만 조작할 수 있습니다.")
+    expect(r.locator(".participant-form")).not_to_contain_text("이전 리딩 채팅은 사라집니다.")
     click(r,".participant-form .primary")
     expect(a.locator("#role-line")).to_have_text("카드 조작 불가 / 리딩 채팅 가능",timeout=9500)
     expect(a.locator("#wide-draw")).to_be_hidden()

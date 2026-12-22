@@ -2,7 +2,16 @@ const editable = "리딩 시작 전까지 질문을 수정할 수 있습니다."
 const chatOnly = "카드 조작 불가 / 리딩 채팅 가능";
 
 export function leaveMessage(room) {
-  if (room.active?.memberId !== room.me.id) return "다른 게스트가 이 자리에 입장할 수 있어요.";
+  if (room.active?.memberId !== room.me.id) {
+    const queued = room.queue.some(entry => entry.memberId === room.me.id);
+    const messages = [];
+    if (queued) messages.push("방을 나가면 대기 명단에서 내 질문이 삭제됩니다.");
+    if (room.readingChat) {
+      messages.push("방을 나가도 나머지 참여자는 리딩을 계속할 수 있습니다.");
+      if (room.readingChat.messages.length) messages.push("이전 리딩 채팅은 사라집니다.");
+    }
+    return messages.join(" ") || "다시 입장하려면 유효한 초대 링크가 필요합니다.";
+  }
   return room.table.spread?.startsWith("group-")
     ? "방을 나가도 나머지 참여자는 리딩을 계속할 수 있습니다."
     : "방을 나가면 리더만 카드와 메모를 보고 저장할 수 있습니다.";

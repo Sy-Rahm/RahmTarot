@@ -18,6 +18,7 @@ let memoPanel=null, privateField=false;
 let refreshFan=null;
 let refreshSpreadPicker=null;
 let refreshParticipants=null;
+let refreshGuestPrompt=null;
 let fanQueue=null;
 let roomBusy=false;
 let wasQuestioner=false;
@@ -157,6 +158,7 @@ export function showRoom(room,card,busy){
   wasQuestioner=Boolean(active&&active.memberId===me.id);
   refreshSpreadPicker?.(room,busy);
   refreshParticipants?.(room);
+  refreshGuestPrompt?.(room);
   const lock=$("field-lock");
   lock.hidden=!me.isReader||!table||pendingSave;
   lock.disabled=busy||pendingSave;
@@ -520,6 +522,18 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       el("p","질문, 리딩 채팅, 직접 입력한 자리 이름은 참여자만 볼 수 있습니다."),row);
   }
   $("dialog").addEventListener("close",()=>{if(!$("dialog").open){refreshFan=null;}});
+  function guestPrompt(title,room,memberId,message,row){
+    const detail=el("p",message(room));
+    modal(title,detail,row);
+    refreshGuestPrompt=live=>{
+      if(!detail.isConnected||!$("dialog").open){refreshGuestPrompt=null;return;}
+      if(live.active?.roundId!==room.active?.roundId||!live.members.some(m=>m.id===memberId)){
+        refreshGuestPrompt=null;close();return;
+      }
+      const text=message(live);
+      if(detail.textContent!==text)detail.textContent=text;
+    };
+  }
   startGuest=memberId=>{
     const room=current(),active=room.active;
     const start=()=>command("next",{memberId,privateField,shareMemos:!privateField});
@@ -533,7 +547,15 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       apply.disabled=true;if(await start())close();else apply.disabled=false;
     };
     row.append(cancel,apply);
-    modal("준비한 필드를 공유할까요?",el("p",(guest?.nickname||"질문자")+"님에게 지금 펼친 카드와 기존 메모가 보여요. 선택한 참여자도 질문을 볼 수 있어요."),row);
+    const name=guest?.nickname||"질문자";
+    guestPrompt(name+"님의 리딩을 시작할까요?",room,memberId,live=>{
+      const lines=[live.active.privateField ? "시작하면 "+name+"님도 현재 카드와 메모를 볼 수 있습니다."
+        : live.active.memosPublic ? "현재 카드와 메모는 이미 방 전체에 공개돼 있습니다."
+        : "카드는 이미 방 전체에 공개돼 있습니다. 시작하면 "+name+"님도 메모를 볼 수 있습니다."];
+      if(live.readingChat?.members.some(id=>id!==live.me.id&&id!==memberId))lines.push("지정한 게스트도 질문을 볼 수 있습니다.");
+      if(live.readingChat?.messages.length&&!live.readingChat.members.includes(memberId))lines.push("이전 리딩 채팅은 사라집니다.");
+      return lines.join(" ");
+    },row);
   };
   $("question-form").onsubmit=e=>{e.preventDefault();return command("queue",{question:$("queue-question").value});};
   $("withdraw").onclick=()=>command("withdraw");
@@ -554,10 +576,16 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     };
     const endsReading=remove&&active&&!room.table.spread?.startsWith("group-");
     if(endsReading)addSaveWarning(room,false,row,yes);
-    const message=!remove ? leaveMessage(room) : endsReading
-      ? "질문자를 내보내면 리딩이 종료됩니다. 카드와 메모는 다시 열 수 없습니다."
-      : "다른 게스트가 이 자리에 입장할 수 있어요. 이 게스트의 연결이 종료돼요. 다시 참여하려면 새 초대가 필요해요.";
-    modal(remove?member.nickname+" 님을 내보낼까요?":"방을 나갈까요?",el("p",message),row);
+    guestPrompt(remove?member.nickname+" 님을 내보낼까요?":"방을 나갈까요?",room,member.id,live=>{
+      if(!remove)return leaveMessage(live);
+      if(live.active?.memberId===member.id&&!live.table.spread?.startsWith("group-"))
+        return "질문자를 내보내면 리딩이 종료됩니다. 카드와 메모는 다시 열 수 없습니다.";
+      const participating=live.readingChat?.members.includes(member.id);
+      const lines=[participating?"이 게스트를 내보내도 리딩은 계속됩니다.":"이 게스트의 연결이 종료됩니다."];
+      if(participating&&live.readingChat.messages.length)lines.push("참여자가 바뀌면 이전 리딩 채팅은 사라집니다.");
+      if(live.queue.some(entry=>entry.memberId===member.id))lines.push("대기 명단에서 이 게스트의 질문이 삭제됩니다.");
+      return lines.join(" ");
+    },row);
   }
   $("leave-room").onclick=()=>confirmDeparture(false);
   $("remove-guest").onclick=()=>{
@@ -663,7 +691,9 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(pendingSave){
       modal("질문자가 퇴장했습니다.",el("p","종료 전까지 리더만 카드와 메모를 저장할 수 있습니다."),feedback,row);
     }else{
-      modal(readerOnly?"사전 배치를 마칠까요?":"이번 질문을 마칠까요?",el("p","현재 필드의 카드와 메모가 닫힙니다. 같은 방에서 다음 질문을 받을 수 있습니다."),feedback,row);
+      modal(readerOnly?"사전 배치를 마칠까요?":"이번 질문을 마칠까요?",el("p",readerOnly
+        ?"사전 배치를 마치면 지금 펼친 카드와 메모를 다시 열 수 없습니다."
+        :"이번 질문을 마치면 카드와 메모를 다시 열 수 없습니다. 방은 유지됩니다."),feedback,row);
     }
   };
   const chooseSpread=$("find-spread");
@@ -756,7 +786,9 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     const previous=room.table.participants||[];
     const defaults=participantDefaults(previous,guests,spec.participantCount);
     const viewers=el("p");viewers.className="participant-audience";viewers.setAttribute("aria-live","polite");
-    form.append(summary,el("p","새 참여자는 기존 질문, 카드 메모, 종합 메모를 볼 수 있어요. 같은 자리의 카드가 새 사람에게 표시되니 자리를 확인해 주세요. 대화 상대가 바뀌면 리딩 채팅은 새로 시작돼요."));
+    const audienceNote=el("p");
+    audienceNote.setAttribute("aria-live","polite");
+    form.append(summary,audienceNote);
     for(let i=0;i<spec.participantCount;i++){
       const label=el("label","참여자 "+String.fromCharCode(65+i)),select=el("select");
       select.required=true;select.append(new Option("게스트 선택",""));
@@ -771,13 +803,25 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     let submitting=false;
     row.append(cancel,apply);form.append(feedback,row);
     cancel.onclick=close;
+    let hasMessages=false;
     const refresh=()=>{
+      const live=current();
       const picked=inputs.map(select=>select.value);
-      const asker=room.active.memberId;
-      const names=guests.filter(g=>g.id===asker||picked.includes(g.id)).map(g=>g.nickname+(g.id===asker?"(질문자)":""));
+      const asker=live.active.memberId;
+      const audience=guests.filter(g=>g.id===asker||picked.includes(g.id));
+      const names=audience.map(g=>g.nickname+(g.id===asker?"(질문자)":""));
+      const before=new Set(live.readingChat?.members||[live.me.id]);
+      const added=audience.some(g=>!before.has(g.id));
+      const changed=added||before.size!==audience.length+1;
+      hasMessages=!!live.readingChat?.messages.length;
+      const lines=[];
+      if(added)lines.push(live.active.readerOnly?"새 참여자도 현재 카드와 메모를 볼 수 있습니다.":"새 참여자도 현재 질문과 카드, 메모를 볼 수 있습니다.");
+      lines.push("지정한 자리를 확인해 주세요.");
+      if(changed&&hasMessages&&picked.every(Boolean))lines.push("대화 상대가 바뀌면 이전 리딩 채팅은 사라집니다.");
+      audienceNote.textContent=lines.join(" ");
       viewers.textContent="[질문과 리딩 채팅] 리더"+(names.length?", "+names.join(", "):"")+
-        (asker&&!picked.includes(asker)&&guests.some(g=>g.id===asker)?"\n질문자는 선택에서 빼도 계속 참여해요.":"")+
-        (room.active.memosPublic?"\n카드와 메모는 방 전체에 공개돼요.":"");
+        (asker&&!picked.includes(asker)&&guests.some(g=>g.id===asker)?"\n질문자는 리딩 채팅에 계속 참여합니다. 카드는 리더와 지정한 게스트만 조작할 수 있습니다.":"")+
+        (live.active.memosPublic?"\n카드와 메모는 방 전체에 공개돼 있습니다.":"");
       for(const select of inputs){
         for(const option of select.options)option.disabled=Boolean(option.value&&option.value!==select.value&&picked.includes(option.value));
       }
@@ -794,7 +838,10 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
         close();notify("필드나 공개 범위가 바뀌었어요. 다시 확인해 주세요.");return;
       }
       const present=live.members.filter(member=>!member.isReader);
-      if(present.length===guests.length&&present.every((g,i)=>g.id===guests[i].id&&g.nickname===guests[i].nickname))return;
+      if(present.length===guests.length&&present.every((g,i)=>g.id===guests[i].id&&g.nickname===guests[i].nickname)){
+        if(hasMessages!==!!live.readingChat?.messages.length)refresh();
+        return;
+      }
       guests=present;
       for(const select of inputs){
         const id=select.value;

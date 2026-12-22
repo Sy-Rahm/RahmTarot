@@ -41,7 +41,12 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
     if(kind==="txt")payload.question=room.active.question||"";
     guestRequest(roomApi(room.id)+"/download",payload).then(({room})=>acceptRoom(room)).catch(error=>{
       if(error.room)acceptRoom(error.room);
-      if(current()?.active?.roundId===payload.roundId)notify(error.status===409?error.message:"다운로드 상태를 공유하지 못했어요. 파일을 다시 선택해 주세요.");
+      if(current()?.active?.roundId!==payload.roundId)return;
+      const message=error.status===409?error.message:"다운로드 기록을 공유하지 못했습니다. 기기의 다운로드 목록을 확인해 주세요.";
+      if(view&&connected(view)){
+        view.feedback.textContent=message;
+        view.feedback.hidden=false;
+      }else notify(message);
     });
   }
   function link(v,file,kind){
@@ -87,8 +92,11 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
     if(!start?.active||!start.table){dialog.close();return;}
     const root=element("div","","reading-export"),status=element("div","저장할 파일을 준비하고 있어요.");
     status.setAttribute("role","status");
-    root.append(status);
-    const v=view={root,urls:[],round:start.active.roundId,key:null};
+    const feedback=element("div");
+    feedback.hidden=true;
+    feedback.setAttribute("role","alert");
+    root.append(status,feedback);
+    const v=view={root,feedback,urls:[],round:start.active.roundId,key:null};
     modal("리딩 저장",root);
     try{
       const saved=await notes.flushAll();
@@ -96,7 +104,7 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
       const room=current();
       if(!room?.table||room.active?.roundId!==v.round){dialog.close();return;}
       if(!saved){
-        status.textContent="저장되지 않은 메모가 있어요. 확인 후 다시 시도해 주세요.";
+        status.textContent="저장하지 못한 메모가 있습니다. 저장창을 닫고 [메모]에서 확인해 주세요.";
         return;
       }
       v.key=version(room);
@@ -108,7 +116,7 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
         const privateRow=element("div","","modal-actions");
         const count=room.table.previousNotes.length;
         const cards=room.table.previousNotes.filter(note=>note.kind==="card").length;
-        const labels=[cards&&"덱 "+cards+"장",count>cards&&"자리 메모 "+(count-cards)+"개"].filter(Boolean);
+        const labels=[cards&&"카드 메모 "+cards+"개",count>cards&&"자리 메모 "+(count-cards)+"개"].filter(Boolean);
         const archive=link(v,previous,"previous");
         if(previousMissing(room))archive.className="primary";
         privateRow.append(element("small",labels.join(" / ")),archive);
@@ -123,7 +131,7 @@ export function setupReadingExport({current,modal,notify,geometry,notes,acceptRo
       if(room.table.cards.length)void prepareImage(v,room,row,status);
       else status.hidden=true;
     }catch{
-      if(connected(v))status.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";
+      if(connected(v))status.textContent="파일을 준비하지 못했습니다. 저장창을 닫고 다시 열어 주세요.";
     }
   }
   $("export-reading").onclick=open;

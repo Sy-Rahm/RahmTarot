@@ -668,7 +668,10 @@ if (!GUEST_BUILD) {
   returnButton.setAttribute("aria-label", returnButton.title || "덱에 넣기");
   for (const id of ["rotate-90","rotate"]) $(id).disabled = !ready;
   $("selected-name").textContent = sel ? positionedCardLabel(sel) : "";
-  $("hint").textContent = table.locked ? "필드가 잠겨 있어도 카드 선택과 확대는 가능합니다." : slotPlacement ? "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요." : viewer
+  $("hint").textContent = table.locked ? "필드가 잠겨 있어도 카드 선택과 확대는 가능합니다." : slotPlacement
+    ? (window.matchMedia("(pointer: coarse), (max-width: 700px)").matches
+      ? "필드의 빈 곳을 누르세요. 취소하려면 [자리 추가 취소]를 누르세요."
+      : "위치를 클릭하거나 방향키로 고른 뒤 Enter를 누르세요. Esc로 취소할 수 있어요.") : viewer
     ? (table.holding ? "참여자가 덱에서 한 장을 뽑았어요." : "")
     : holding ? "손에 남아 있는 카드를 다음 자리에 놓거나 Esc로 덱에 돌려보내세요."
 
@@ -995,7 +998,7 @@ $("help").onclick=()=>{
     return;
   }
   const list=element("ol");
-  const steps = ["리더와 게스트가 놓은 카드를 같은 필드에서 함께 봐요.", "공개된 카드를 누르면 크게 볼 수 있어요. Esc로 닫으세요."];
+  const steps = ["리더와 게스트가 놓은 카드를 같은 필드에서 함께 봐요.", "카드를 한 번 누르면 확대됩니다. 메모창이 열려 있으면 카드 오른쪽 위의 확대 버튼을 누르세요."];
 
   steps.unshift("카드 필드의 ‘카드 맞춤’을 누르면 놓인 카드를 함께 크게 볼 수 있어요. −와 +로 배율을 바꾸고 빈 곳을 끌어 이동하세요. 배율 숫자를 누르면 100%로 돌아가요.");
   for(const line of steps)list.append(element("li",line));
@@ -1015,6 +1018,7 @@ if (!GUEST_BUILD) {
       element("strong","유지 항목"),
       element("p","게스트, 현재 질문, 종합 메모")
     );
+    if(table.previousNotes?.length)text.append(element("p","이전 배열과 덱에 남은 메모도 삭제됩니다."));
 
     const buttons=element("div",undefined,"modal-actions"), keep=element("button","취소","outline"), reset=element("button","필드 초기화","primary");
     keep.onclick=()=>$("dialog").close();
