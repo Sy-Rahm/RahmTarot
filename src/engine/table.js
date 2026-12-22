@@ -1,3 +1,4 @@
+import { validCoordinate } from "../field-space.js";
 import { catalog } from "./cards.js";
 
 export class TableError extends Error {
@@ -39,7 +40,7 @@ export function setReversals(state, enabled) {
 
 export function position(data) {
   const { x, y } = data;
-  if (![x, y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) throw new TableError(400, "필드 안의 자리를 선택해 주세요.");
+  if (![x, y].every(validCoordinate)) throw new TableError(400, "필드 안의 자리를 선택해 주세요.");
   return { x, y };
 }
 

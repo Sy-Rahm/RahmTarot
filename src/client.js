@@ -1,3 +1,4 @@
+import { fieldAxis, fieldBounds } from "./field-space.js";
 import { siteRoot, cardArt } from "#transport";
 import { guestRequest, roomApi, roomAddress, inviteId, recentRoom, forgetRoom } from "./profile.js";
 import { createNoteSync } from "./note-sync.js";
@@ -258,7 +259,7 @@ function displayEdge(width) {
   return Math.max(threeCardEdge, .5 - spacing / Math.max(width, 1));
 }
 function mapFieldX(x, from, to) {
-  if (from === to) return x;
+  if (from === to || x < 0 || x > 1) return x;
   if (x < from) return x * to / from;
   if (x > 1 - from) return 1 - (1 - x) * to / from;
   return .5 + (x - .5) * (.5 - to) / (.5 - from);
@@ -292,7 +293,8 @@ function fitSlotCards(box, edge,from,fit,wideEdges,row) {
 }
 function geometry() {
   // Layout and exports use unscaled field pixels. Only pointer input uses screen pixels.
-  const box = {width:field.clientWidth, height:field.clientHeight};
+  const margin=table?.fieldMargin || 0, factor=1+2*margin;
+  const box = {width:field.clientWidth/factor, height:field.clientHeight/factor};
   const fit=weekFit(table,box);
   const from=fit?.from ?? threeCardEdge, edge=fit?.to ?? displayEdge(box.width);
   const wideEdges=Boolean(table?.cards.some(c=>sideways(table,c)) || table?.slots?.some(s=>s.turn));
@@ -302,15 +304,16 @@ function geometry() {
   const cardWidth = parseFloat(size.width), cardHeight = parseFloat(size.height);
   const padX = (wideEdges?cardHeight:cardWidth)/2 + 4, padY = cardHeight/2 + 4;
   const captionSpace = table?.slots?.length ? slotCaptionSpace : 0;
-  const w = Math.max(1, box.width - padX*2);
-  const h=Math.max(1,box.height-padY*2-captionSpace);
-  return { box, padX, padY, cardWidth, cardHeight, w, h, row,
-    yAt: y=>padY+mapRow(y,.5,row)*h,
-    yFromTop: top=>clamp(mapRow(clamp((top-padY)/h),row,.5)),
-    xAt: x => padX + mapFieldX(x, from, edge) * w,
-    xFromLeft: left => mapFieldX(clamp((left - padX) / w), edge, from) };
+  const x=fieldAxis(box.width,margin,padX,padX,
+    v=>mapFieldX(v,from,edge),v=>mapFieldX(v,edge,from));
+  const y=fieldAxis(box.height,margin,padY,padY+captionSpace,
+    v=>mapRow(v,.5,row),v=>mapRow(v,row,.5));
+  const bounds=fieldBounds(table,box.width,box.height);
+  return { box:bounds, padX, padY, cardWidth, cardHeight,
+    w:Math.max(1,field.clientWidth-2*padX),h:Math.max(1,field.clientHeight-2*padY-captionSpace),
+    row,xAt:x.at,xFromLeft:x.from,yAt:y.at,yFromTop:y.from };
 }
-const clamp = n => Math.max(0, Math.min(1,n));
+const clamp = n => Math.max(-(table?.fieldMargin || 0), Math.min(1+(table?.fieldMargin || 0),n));
 function normalized(px,py,geo=geometry()) {
   const box = field.getBoundingClientRect();
   return {x:geo.xFromLeft((px-box.left)/fieldZoom.scale),y:geo.yFromTop((py-box.top)/fieldZoom.scale)};
@@ -330,7 +333,7 @@ function fitCaption(label, slot, neighbours, geo, group) {
   const x = geo.xAt(slot.x);
   const bottom = geo.yAt(slot.y) + geo.cardHeight / 2;
   const top = bottom + 5, end = top + 20;
-  let left = x - 2, right = geo.box.width - x - 2;
+  let left = x - geo.box.left - 2, right = geo.box.left + geo.box.width - x - 2;
   for (const other of neighbours) {
     if (other === slot) continue;
     const otherBottom = geo.yAt(other.y) + geo.cardHeight / 2;
@@ -437,7 +440,10 @@ function moveCard(card, point, slot) {
   if (slot == null) {
     const target=table.spread ? clearDrop(table,card,point,geometry()) : point;
     if(!target){render();return Promise.resolve(false)}
-    return action("move", {number:card.number, ...target});
+    return action("move", {number:card.number, ...target}).then(ok=>{
+      if (ok && !drag) fieldZoom.reveal(elements.get(card.number));
+      return ok;
+    });
   }
   return action("move", {number:card.number, slot, fromSlot:card.slot, occupant:otherCardAt(card,slot)?.number ?? null,
     fieldId:table.fieldId, spread:table.spread});
@@ -455,6 +461,14 @@ function renderPreview(geo) {
   preview.classList.toggle("crossing",Boolean(point.turn));
   positionNode(preview, point, geo || geometry());
 }
+function placeCardTools() {
+  if (!table) return;
+  const card = selectedCard();
+  const inGesture = table.holding || drag?.active || pendingDrop;
+  const canClarify = !table.locked && room?.me.canEdit && card?.parent == null && table.remaining > 0;
+  showCardContext(inGesture ? null : elements.get(card?.number), card, canClarify, busy, fieldZoom.scale);
+}
+fieldViewport.addEventListener("scroll",placeCardTools);
 function renderCards() {
   const preset = table.spreads?.find(spread => spread.id === table.spread);
   const presetSize = preset?.count || 0;
@@ -466,6 +480,7 @@ function renderCards() {
   fieldViewport.classList.toggle("line-viewport", Boolean(preset?.straight && presetSize >= 6));
   fieldViewport.classList.toggle("dense-field", table.slots?.length > 20);
   $("board").dataset.spread = table.spread || "";
+  fieldZoom.sizeField();
 
   const geo = geometry();
 
@@ -484,7 +499,7 @@ function renderCards() {
     positionNode(summary, table.synthesis, geo);
   }
   const layer=$("slot-marks");
-  const slotStamp=[table.spread,table.positionNumbers,geo.w,geo.h,geo.row,geo.cardWidth,geo.cardHeight,JSON.stringify(table.slots?.map(s=>[s.name,s.x,s.y,s.custom,s.turn]))].join("-");
+  const slotStamp=[table.spread,table.positionNumbers,geo.box.width,geo.box.left,geo.w,geo.h,geo.row,geo.cardWidth,geo.cardHeight,JSON.stringify(table.slots?.map(s=>[s.name,s.x,s.y,s.custom,s.turn]))].join("-");
   const framesChanged = layer.dataset.stamp !== slotStamp;
   if(framesChanged){
     layer.dataset.stamp=slotStamp;layer.replaceChildren();
@@ -583,10 +598,7 @@ function renderCards() {
     positionNode(node,drop?.number === card.number ? drop.point : card,geo);
   }
   for (const [number,node] of elements) if (!current.has(number)) { node.remove(); elements.delete(number); }
-  const card = selectedCard();
-  const inGesture = table.holding || drag?.active || pendingDrop;
-  const canClarify = !table.locked && room?.me.canEdit && card?.parent == null && table.remaining > 0;
-  showCardContext(inGesture ? null : elements.get(card?.number), card, canClarify, busy, fieldZoom.scale);
+  placeCardTools();
   const stamp = table.cards.map(c => [c.number,c.displayNumber,c.name,c.faceUp,c.reversed,cardAngle(table,c),cardPosition(c),noteSummary(c),c.drawnBy?.nickname,drawColor(c)].join("/")).join("|") + ":" + selected;
   if (stamp === chipsSignature) return;
   chipsSignature = stamp;
@@ -815,7 +827,10 @@ window.addEventListener("click",event => {
 },true);
 $("laid-list").addEventListener("click",event => {
   const chip = event.target.closest(".laid-chip");
-  if (chip) choose(Number(chip.dataset.number));
+  if (chip) {
+    choose(Number(chip.dataset.number));
+    fieldZoom.reveal(elements.get(selected));
+  }
 });
 $("rotate").onclick = () => action("rotate",{number:selected});
 $("rotate-90").onclick = () => action("rotate-90",{number:selected});
@@ -881,14 +896,52 @@ window.addEventListener("pointermove",event => {
     renderPreview(g);
   }
   else {
-    const card = selectedCard(), g = geometry();
-    markDestination(card,slotAt(card,event.clientX,event.clientY));
-    positionNode(drag.node,normalized(event.clientX-drag.offsetX,event.clientY-drag.offsetY,g),g);
+    drag.px=event.clientX;
+    drag.py=event.clientY;
+    moveDraggedCard();
+    const direction=edgeDirection();
+    if (!direction.x && !direction.y) stopSliding();
+    else if (!drag.timer && !drag.frame) {
+      drag.timer=setTimeout(()=>{
+        drag.timer=null;
+        drag.frame=requestAnimationFrame(slideField);
+      },200);
+    }
   }
 },{passive:false});
+function moveDraggedCard() {
+  const {node,px,py,offsetX,offsetY}=drag, g=geometry();
+  markDestination(selectedCard(),slotAt(selectedCard(),px,py));
+  positionNode(node,normalized(px-offsetX,py-offsetY,g),g);
+}
+// Holding a card near the edge reveals more table without a separate pan
+// gesture. A quick drop onto an outer slot must not move the camera.
+function edgeDirection() {
+  const r=fieldViewport.getBoundingClientRect();
+  const {px,py}=drag;
+  if (px<r.left || px>r.right || py<r.top || py>r.bottom) return {x:0,y:0};
+  const delta=(v,lo,hi)=>Math.max(0,1-(hi-v)/32)-Math.max(0,1-(v-lo)/32);
+  return {x:delta(px,r.left,r.right),y:delta(py,r.top,r.bottom)};
+}
+function slideField(now) {
+  if (!drag?.active) return;
+  drag.frame=null;
+  const {x,y}=edgeDirection();
+  const step=Math.min(32,now-(drag.lastFrame??now-16))*.72;
+  drag.lastFrame=now;
+  if (!fieldZoom.slideBy(Math.round(x*step),Math.round(y*step))) return;
+  moveDraggedCard();
+  drag.frame=requestAnimationFrame(slideField);
+}
+function stopSliding() {
+  clearTimeout(drag.timer);
+  cancelAnimationFrame(drag.frame);
+  drag.timer=drag.frame=drag.lastFrame=null;
+}
 function cancelDrag() {
   if (!drag) return;
   const item=drag;
+  stopSliding();
   drag=null;
   markDestination(null,null);
   if (item.active) suppressClick=true;
@@ -942,7 +995,7 @@ function cardKeys(event) {
   if(!GUEST_BUILD && slotPlacement && event.target===field){
     const offsets={ArrowLeft:[-.05,0],ArrowRight:[.05,0],ArrowUp:[0,-.05],ArrowDown:[0,.05]};
     const d=offsets[event.key];
-    if(d){event.preventDefault();slotPlacement.x=clamp(slotPlacement.x+d[0]);slotPlacement.y=clamp(slotPlacement.y+d[1]);renderPreview();}
+    if(d){event.preventDefault();slotPlacement.x=clamp(slotPlacement.x+d[0]);slotPlacement.y=clamp(slotPlacement.y+d[1]);renderPreview();fieldZoom.reveal(preview);}
     else if(event.key==="Enter"){event.preventDefault();promptSlotName({x:slotPlacement.x,y:slotPlacement.y});}
     return;
   }
@@ -956,19 +1009,22 @@ function cardKeys(event) {
     event.preventDefault();
     selected = sel.number;
     const geo = geometry();
-    const x = offset[0] ? geo.xFromLeft(geo.xAt(sel.x) + offset[0] * geo.w) : sel.x;
-    moveCard(sel,{x,y:geo.yFromTop(geo.yAt(sel.y)+offset[1]*geo.h)},null);
+    const x = offset[0] ? geo.xFromLeft(geo.xAt(sel.x) + offset[0] * geo.w/(1+2*(table.fieldMargin || 0))) : sel.x;
+    moveCard(sel,{x,y:geo.yFromTop(geo.yAt(sel.y)+offset[1]*geo.h/(1+2*(table.fieldMargin || 0)))},null);
   }
 }
 field.addEventListener("keydown",cardKeys);
 $("laid-list").addEventListener("keydown",cardKeys);
+let deskScroll=0;
 function toggleField(on) {
+  if (on) deskScroll=window.scrollY;
   $("board").classList.toggle("expanded",on); document.body.classList.toggle("field-open",on);
   showWideChat(on && window.matchMedia("(min-width: 901px)").matches);
   $("expand").setAttribute("aria-label",on?"전체 화면 닫기":"필드 전체 화면");
   $("expand").setAttribute("title",on?"전체 화면 닫기":"필드 전체 화면");
   $("expand").setAttribute("aria-pressed",String(on));
   renderActions();
+  if (!on) window.scrollTo(0,deskScroll);
 }
 function showWideChat(visible) {
   document.body.classList.toggle("wide-chat-open", visible);

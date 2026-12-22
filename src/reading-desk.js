@@ -1,13 +1,14 @@
 const $ = id => document.getElementById(id);
 
 export function deskWidths(width){
-  const min=Math.min(276,Math.max(220,Math.floor(width*.26)));
+  const min=Math.min(268,Math.max(220,Math.floor(width*.22)));
   const max=Math.max(min,Math.min(560,Math.floor(width*.42),width-576));
-  return {min,max,normal:Math.min(max,Math.max(308,Math.round(width*.235)))};
+  return {min,max,normal:Math.min(max,Math.max(min,Math.min(340,Math.round(width*.21))))};
 }
 
 export function setupReadingDesk() {
   const desk = document.querySelector(".desk"), grip = $("desk-divider");
+  const layout = desk.closest("main");
   const extras = document.createElement("div");
   extras.id = "desk-extras";
   extras.hidden = true;
@@ -71,8 +72,8 @@ export function setupReadingDesk() {
     try {localStorage.setItem(widthsKey,JSON.stringify({chat:preferred}));} catch {}
   }
   function size(value) {
-    if (!desk.clientWidth || window.matchMedia("(max-width:700px)").matches) return;
-    const {min,max,normal}=deskWidths(desk.clientWidth);
+    if (!layout.clientWidth || window.matchMedia("(max-width:700px)").matches) return;
+    const {min,max,normal}=deskWidths(layout.clientWidth);
     const px=Math.round(Math.max(min,Math.min(max,value || normal)));
     document.body.style.setProperty("--desk-chat",px+"px");
     for (const [key,v] of Object.entries({min,max,now:px})) grip.setAttribute("aria-value"+key,String(Math.round(v)));
@@ -91,7 +92,7 @@ export function setupReadingDesk() {
     });
     handle.addEventListener("pointermove",e=>{
       if(!handle.hasPointerCapture(e.pointerId))return;
-      const box=desk.getBoundingClientRect();
+      const box=layout.getBoundingClientRect();
       resize((e.clientX-box.left)-handle.offsetWidth/2);
     });
     handle.addEventListener("lostpointercapture",()=>{handle.classList.remove("resizing");saveWidths();});
@@ -105,7 +106,7 @@ export function setupReadingDesk() {
   }
   bindDivider(grip);
   const watchWidth=new ResizeObserver(()=>size(preferred));
-  watchWidth.observe(desk);
+  watchWidth.observe(layout);
   watchWidth.observe(grip);
 }
 

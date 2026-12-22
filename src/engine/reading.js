@@ -1,3 +1,4 @@
+import { fieldMargin, validCoordinate } from "../field-space.js";
 import { applyAction, newTable, position, tableView, TableError } from "./table.js";
 import { tarotKeywords } from "./keywords.js";
 import { spreadCatalog, slotLabel, presetForBoard } from "./spreads.js";
@@ -206,7 +207,7 @@ function nextDrawSlot(board, occupied) {
 }
 function addCustomSlot(board, occupied, data) {
   if (data.fieldId !== board.fieldId) throw new TableError(409, "리딩 필드가 바뀌었어요.");
-  if (![data.x, data.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1) ||
+  if (![data.x, data.y].every(validCoordinate) ||
       (data.name != null && (typeof data.name !== "string" || data.name.trim().length > 48))) {
     throw new TableError(400, "필드 안의 위치와 48자 이내의 자리 이름을 입력해 주세요.");
   }
@@ -582,6 +583,7 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   const assigned=assignedSlots(board);
   const view=tableView(id,revision,board);
   view.fieldId=board.fieldId;
+  view.fieldMargin=fieldMargin;
   view.spreads = board.spread && Object.hasOwn(spreadCatalog, board.spread) && !offeredSpreads.has(board.spread)
     ? [...spreadMenu, { ...menuItem(board.spread), archived: true }] : spreadMenu;
   view.spread=board.spread || null;

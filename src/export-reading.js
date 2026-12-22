@@ -70,13 +70,17 @@ export function exportNotes(room,board) {
   return files;
 }
 export async function exportImage(room,board,geometry) {
-  const g=geometry(), scale=2, width=Math.round(g.box.width*scale), height=Math.round(g.box.height*scale);
+  const g=geometry();
+  // Large displays with cards far apart must stay within mobile canvas limits.
+  const scale=Math.min(2, 8192/Math.max(g.box.width,g.box.height),Math.sqrt(16e6/(g.box.width*g.box.height)));
+  const width=Math.round(g.box.width*scale), height=Math.round(g.box.height*scale);
   if(!width||!height)throw new Error("필드를 연 뒤 저장해 주세요.");
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#ffffff";
   ctx.fillRect(0,0,width,height);
   ctx.scale(scale,scale);
+  ctx.translate(-(g.box.left || 0),-(g.box.top || 0));
   const cardW=g.cardWidth,cardH=g.cardHeight;
   const cards = paintOrder(board,board.synthesis?.image ? [...board.cards, {...board.synthesis, faceUp:true}] : board.cards);
   const images=await Promise.all(cards.map(c=>makeImage(c.faceUp?cardArt(c.image):"/RahmTarot/art/card-back.webp")));

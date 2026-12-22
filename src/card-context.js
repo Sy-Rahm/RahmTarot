@@ -19,7 +19,15 @@ export function setupCardContext(field) {
     clarify.hidden = !canClarify;
     clarify.disabled = busy;
     bar.hidden = false;
-    const bounds = field.getBoundingClientRect(), anchor = node.getBoundingClientRect();
+    const origin = field.getBoundingClientRect(), anchor = node.getBoundingClientRect();
+    const frame = field.closest(".field-viewport").getBoundingClientRect();
+    const bounds = {left:Math.max(frame.left,origin.left),right:Math.min(frame.right,origin.right),
+      top:Math.max(frame.top,origin.top),bottom:Math.min(frame.bottom,origin.bottom)};
+    if (anchor.right<=bounds.left || anchor.left>=bounds.right ||
+        anchor.bottom<=bounds.top || anchor.top>=bounds.bottom) {
+      bar.hidden=true;
+      return;
+    }
     const width = bar.offsetWidth * scale, height = bar.offsetHeight * scale, gap = 10 * scale;
     const middleX = (anchor.left + anchor.right - width) / 2;
     const middleY = (anchor.top + anchor.bottom - height) / 2;
@@ -43,8 +51,8 @@ export function setupCardContext(field) {
       if (left + width > bounds.right || top + height > bounds.bottom) continue;
       if (obstacles.some(r => left < r.right + 3 && left + width > r.left - 3 &&
                               top < r.bottom + 3 && top + height > r.top - 3)) continue;
-      bar.style.left = Math.round((left - bounds.left) / scale - field.clientLeft) + "px";
-      bar.style.top = Math.round((top - bounds.top) / scale - field.clientTop) + "px";
+      bar.style.left = Math.round((left - origin.left) / scale - field.clientLeft) + "px";
+      bar.style.top = Math.round((top - origin.top) / scale - field.clientTop) + "px";
       return;
     }
     // In a tightly packed field the same actions remain in the field footer.

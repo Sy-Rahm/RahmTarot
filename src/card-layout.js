@@ -63,7 +63,7 @@ export function mainRow(table){
   return fixed.length && fixed.every(s=>s.y===.5) && table.cards.some(c=>c.parent) ? .14 : .5;
 }
 export function mapRow(y,from,to){
-  if(from===to)return y;
+  if(from===to || y<0 || y>1)return y;
   return y<=from ? y*to/from : to+(y-from)*(1-to)/(1-from);
 }
 

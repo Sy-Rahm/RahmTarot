@@ -1,3 +1,4 @@
+import { fieldBounds } from "./field-space.js";
 // Only this browser's viewport moves. The live field retains its original coordinate system.
 export function setupFieldZoom(field, currentTable, canNavigate, currentSelection = () => null) {
   const viewport = document.createElement("div");
@@ -13,25 +14,44 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
   const percent = document.getElementById("zoom-reset");
   const fit = document.getElementById("zoom-fit");
   const all = document.getElementById("zoom-all");
-  const minimum = .1, maximum = 3;
+  const maximum = 3;
+  let minimum = .1;
   let overview = true, lastLayout = null;
   let scale = 1;
   let pan = null;
   let dragged = false;
 
+  function sizeField() {
+    if (!viewport.clientWidth || !viewport.clientHeight) return;
+    const css = getComputedStyle(viewport);
+    const min = key => parseFloat(css.getPropertyValue("--min-field-"+key)) || 0;
+    const ratio = Math.max(1,min("width")/viewport.clientWidth,min("height")/viewport.clientHeight);
+    const margin = currentTable()?.fieldMargin || 0;
+    for (const [name, value] of [["--field-margin",margin],["--frame-scale",ratio]]) {
+      if (viewport.style.getPropertyValue(name)!==String(value)) viewport.style.setProperty(name,String(value));
+    }
+    minimum = margin ? Math.max(.01,Math.floor(100/(ratio*(1+2*margin)))/100) : .1;
+  }
   function fitAll() {
     overview = true;
+    const table = currentTable();
     if (!field.offsetWidth || !field.offsetHeight || !viewport.clientWidth || !viewport.clientHeight) return;
-    const ratio = Math.min(1, viewport.clientWidth / field.offsetWidth, viewport.clientHeight / field.offsetHeight);
-    const target = Math.max(minimum, Math.floor(ratio * 100) / 100);
+    const factor = 1 + 2*(table?.fieldMargin || 0);
+    const bounds = fieldBounds(table,field.clientWidth/factor,field.clientHeight/factor);
+    const ratio = Math.min(1,viewport.clientWidth/bounds.width,viewport.clientHeight/bounds.height);
+    const target = Math.max(minimum, Math.floor((ratio+.001)*100)/100);
     if (Math.abs(target - scale) > .005) magnify(target);
-    viewport.scrollTo(0,0);
+    viewport.scrollTo((bounds.left+bounds.width/2)*scale-viewport.clientWidth/2,
+      (bounds.top+bounds.height/2)*scale-viewport.clientHeight/2);
+    updatePan();
   }
   function refresh() {
     const table = currentTable();
     const layout = table && [table.id,table.fieldId,table.spread].join("/");
     if (layout !== lastLayout) { overview = true; lastLayout = layout; }
+    sizeField();
     if (overview && table) fitAll();
+    else if (scale < minimum) magnify(minimum);
     const chosen = table?.cards.some(c => c.number === currentSelection());
     const label = chosen ? "선택 맞춤" : "카드 맞춤";
     if (fit.textContent !== label) fit.textContent = label;
@@ -41,6 +61,8 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
     updatePan();
   }
   function updatePan() {
+    minus.disabled = scale <= minimum;
+    viewport.classList.toggle("overview",overview);
     viewport.classList.toggle("can-pan", viewport.scrollWidth > viewport.clientWidth + 1 ||
       viewport.scrollHeight > viewport.clientHeight + 1);
   }
@@ -58,14 +80,14 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
     viewport.scrollTop += after.top + y * scale - destination.y;
     percent.textContent = Math.round(scale * 100) + "%";
     percent.setAttribute("aria-label", "현재 필드 배율 " + percent.textContent + ", 100%로 복귀");
-    minus.disabled = scale === minimum;
     plus.disabled = scale === maximum;
     updatePan();
   }
   function reset() {
     overview = false;
     magnify(1);
-    viewport.scrollTo(0, 0);
+    viewport.scrollTo((viewport.scrollWidth-viewport.clientWidth)/2,
+      (viewport.scrollHeight-viewport.clientHeight)/2);
   }
   function step(direction) {
     overview = false;
@@ -105,7 +127,13 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
   fit.onclick = fitCards;
   all.onclick = fitAll;
   viewport.addEventListener("wheel", event => {
-    if (!(event.ctrlKey || event.metaKey)) return;
+    if (!(event.ctrlKey || event.metaKey)) {
+      if (viewport.classList.contains("can-pan") && canNavigate()) {
+        overview = false;
+        updatePan();
+      }
+      return;
+    }
     event.preventDefault();
     if (!canNavigate()) return;
     overview = false;
@@ -126,6 +154,8 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
     if (!dragged) {
       if (Math.hypot(dx, dy) < 4) return;
       dragged = true;
+      overview = false;
+      updatePan();
       viewport.setPointerCapture(pan.id);
       viewport.classList.add("is-panning");
     }
@@ -157,10 +187,29 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
     if (!delta || !viewport.classList.contains("can-pan")) return;
     event.preventDefault();
     event.stopPropagation();
+    overview=false;
+    updatePan();
     viewport.scrollBy(...delta);
   }, true);
+  function slideBy(x,y) {
+    const left=viewport.scrollLeft,top=viewport.scrollTop;
+    viewport.scrollBy(x,y);
+    if (left===viewport.scrollLeft && top===viewport.scrollTop) return false;
+    overview=false;
+    updatePan();
+    return true;
+  }
+  // Moving a card or picking one in the list must never scroll the page.
+  function reveal(node) {
+    if (!node) return;
+    const v=viewport.getBoundingClientRect(), r=node.getBoundingClientRect();
+    const delta=(start,end,low,high) => end-start>high-low ? (start+end-low-high)/2 :
+      start<low ? start-low : end>high ? end-high : 0;
+    const dx=delta(r.left,r.right,v.left+3,v.right-3),dy=delta(r.top,r.bottom,v.top+3,v.bottom-3);
+    if (Math.abs(dx)>1 || Math.abs(dy)>1) slideBy(Math.round(dx), Math.round(dy));
+  }
   const resize = new ResizeObserver(refresh);
   resize.observe(viewport);
   resize.observe(field);
-  return {viewport, reset, refresh, get scale() { return scale; }};
+  return {viewport, reset, refresh, sizeField, slideBy, reveal, get scale() { return scale; }};
 }
