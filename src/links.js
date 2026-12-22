@@ -115,6 +115,8 @@ export function connections(auth,bridge,signal,dial=openTunnel){
      try{
       out=await bridge.run(c.token,{channel:item.channel,id:c.id,op:"view",data:{}},quota);
       if(out.room?.me?.id!==t.member||out.room.me.isReader)return denied();
+      // A scheduled tunnel handover still has a live owner and is silent.
+      if(t.owner===null)await c.record.room.resumed(t.member);
      }catch(e){bridge.revoke(item.channel);throw e}
      renew=true;
     }else{
@@ -149,7 +151,9 @@ export function connections(auth,bridge,signal,dial=openTunnel){
   const route={until:auth.now()+lifetime},key=issue(),resumeKey=issue();
   c.starting=true;
   try{
-   const tunnel=await dial(key,c.record.room.state.room.capacity||8,m=>event(c,m,route),()=>{
+   // Transport seats are fixed for the lifetime of an invite. The reader
+   // enforces the adjustable room capacity, including disconnected seats.
+   const tunnel=await dial(key,8,m=>event(c,m,route),()=>{
     c.routes.delete(route);
     if(c.dead)return;
     if(c.published===route)c.published=null;

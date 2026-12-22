@@ -146,6 +146,10 @@ export function showRoom(room,card,busy){
   $("back-home").title=me.isReader?"방을 닫고 메인 로비로 이동":"방에서 나가 메인 로비로 이동";
   $("ready-actions").hidden=(privacy.hidden || !!table) && $("visibility-badge").hidden && $("next-person").hidden && $("finish-round").hidden;
   const menu=$("room-management");
+  const capacity=$("room-capacity");
+  capacity.disabled=busy||!me.isReader;
+  for(const option of capacity.options)option.disabled=Number(option.value)<room.members.length-1;
+  if(!busy)capacity.value=String(room.capacity);
   menu.hidden=!me.isReader;
   if(menu.hidden)menu.open=false;
   $("new").hidden=!me.isReader||!table||pendingSave;
@@ -458,6 +462,13 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     notify(status+(invite.dataset.needsInvite==="true"?detail:""));
   };
   const management=$("room-management");
+  const capacity=$("room-capacity");
+  for(let n=1;n<=8;n++)capacity.add(new Option(n+"명",String(n)));
+  capacity.onchange=async()=>{
+    const n=Number(capacity.value);
+    await command("capacity",{capacity:n});
+    if(current()?.joined)capacity.value=String(current().capacity);
+  };
   $("remove-guest").before($("new"));
   management.addEventListener("click",event=>{
     if(event.target.closest("#room-menu-items button")){

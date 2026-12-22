@@ -50,6 +50,15 @@ export function roomMessages(room) {
   return room.messages ?? [];
 }
 
+// Only committed membership changes can create a system row. The reading
+// thread and its audience never change when a seat reconnects.
+export function appendPresence(room, member, text) {
+  room.messages = [...roomMessages(room).slice(1-historyLimit), {
+    id:crypto.randomUUID(), system:true, senderId:member.id, nickname:member.nickname,
+    colorIndex:member.colorIndex, sentAt:new Date().toISOString(), text
+  }];
+}
+
 export function appendRoomMessage(room, member, data) {
   const chat = channel(room, member, data);
   const messages = chat ? chat.messages : roomMessages(room);

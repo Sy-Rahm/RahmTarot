@@ -150,13 +150,13 @@ test('PNG uses crossing position, draw layer and reversal independently',async t
   for(const c of b.cards)c.faceUp=true;
   const [a,c]=b.cards;b.cards.reverse();
   const files=await exportReading({active:{question:'test',roundId:'test'},reader:reader.actor},b,
-    ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,padY:0,h:500}));
+    ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,yAt:y=>y*500}));
   assert.deepEqual(ops,[cardArt(a.image),Math.PI/2,Math.PI,cardArt(c.image)]);
   assert.equal(files.length,2);
   ops.length=0;
   a.turn=270;c.turn=90;
   const [,notes]=await exportReading({active:{question:'test',roundId:'test'},reader:reader.actor},b,
-    ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,padY:0,h:500}));
+    ()=>({box:{width:800,height:500},cardWidth:120,cardHeight:206,xAt:x=>x*800,yAt:y=>y*500}));
   assert.deepEqual(ops,[Math.PI*1.5,cardArt(a.image),Math.PI,Math.PI,cardArt(c.image)]);
   assert.match(await notes.blob.text(),/\[배치 회전\] 시계 방향 270°/);
 });

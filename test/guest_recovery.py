@@ -34,10 +34,14 @@ def recovery_check(browser):
 
     draw(1)
     full = guest(context(browser),link,1)
-    expect(full.locator('.peer-status')).to_have_text('게스트 정원이 찼습니다.',timeout=8000)
+    expect(full.locator('.peer-status')).to_have_text('게스트 정원이 찼습니다. (1/1)',timeout=8000)
     full.close()
     user.reload()
     draw(2)
+    waiting=reader.locator(".chat-tab").filter(has_text="대기실")
+    waiting.click()
+    events=reader.locator(".chat-event-action")
+    expect(events).to_have_text(["입장","재접속"],timeout=9000)
 
     def wait_socket(tab,count):
         for _ in range(130):
@@ -54,6 +58,7 @@ def recovery_check(browser):
     wait_socket(reader,2)
     wait_socket(user,2)
     draw(3)
+    expect(events).to_have_text(["입장","재접속"]) # automatic handover
     minutes(reader,31)
     minutes(user,31)
     user.evaluate("wss.at(-1).close()")
@@ -61,6 +66,7 @@ def recovery_check(browser):
     draw(4)
     user.reload()
     draw(5)
+    expect(events).to_have_text(["입장","재접속","재접속","재접속"],timeout=9000)
     expired=page(context(browser),home)
     minutes(expired,31)
     expired.goto(link)
@@ -72,8 +78,10 @@ def recovery_check(browser):
     lobby=page(reader.context,home)
     expect(lobby.locator('#directory')).to_contain_text('1/1명')
     expect(lobby.locator('#directory')).to_contain_text('재접속 대기 1명')
+    expect(events).to_have_count(4) # still reserved
     minutes(reader,33)
     expect(reader.locator('#guest-total')).to_have_text("게스트 0/1",timeout=8500)
+    expect(events).to_have_text(["입장","재접속","재접속","재접속","퇴장"],timeout=9000)
     expect(lobby.locator('#directory')).to_contain_text('0/1명',timeout=8500)
     expect(lobby.locator('#directory')).not_to_contain_text('재접속 대기')
     lobby.close()

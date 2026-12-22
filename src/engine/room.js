@@ -2,7 +2,7 @@ import {removeGuestDenied,roomFull} from "../admission-text.js";
 import { downloadContent } from "../download-content.js";
 import { TableError, setReversals } from "./table.js";
 import { applyReading, arrangeDenied, newReadingBoard, readingView, readerMemoState } from "./reading.js";
-import { appendRoomMessage, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
+import { appendRoomMessage, appendPresence, roomMessages, readingChat, readingMembers, typingMembers, channel } from "./chat.js";
 const guestCapacity = 8;
 function maxGuests(room){return room.capacity??guestCapacity;}
 function chosenCapacity(value=guestCapacity){
@@ -155,6 +155,7 @@ function changeLobby(room, key, op, data, reclaimableId) {
     room.members.push(joining);
     room.lastAdmissionAt = joining.admittedAt;
     guestColors(room);
+    appendPresence(room,joining,"입장");
     return true;
   }
   if (!member) {
@@ -168,6 +169,15 @@ function changeLobby(room, key, op, data, reclaimableId) {
   if (active?.pendingSave && (["visibility","lock","edit-question","reversals","highlight"].includes(op)
       || (op==="board" && data.type!=="note"))) fail(409,"종료된 리딩입니다.");
   switch (op) {
+    case "capacity": {
+      if (!isReader) fail(403,"리더만 정원을 변경할 수 있습니다.");
+      if (!Number.isInteger(data.capacity)) fail(400,"정원을 확인해 주세요.");
+      const capacity=chosenCapacity(data.capacity);
+      if (capacity < room.members.length-1) fail(409,"재접속 대기 인원을 포함해 현재 인원보다 적게 설정할 수 없습니다.");
+      if (capacity === maxGuests(room)) return false;
+      room.capacity=capacity;
+      break;
+    }
     case "download": {
       if(!active || !readingMembers(room).includes(member.id))fail(403,"현재 리딩 참여자만 저장 상태를 공유할 수 있어요.");
       if(data.kind!=="txt" && data.kind!=="png")fail(400,"파일 종류를 확인해 주세요.");
@@ -205,6 +215,7 @@ function changeLobby(room, key, op, data, reclaimableId) {
       } else if (activeGuest) room.active = null;
       room.queue = room.queue.filter(entry => entry.memberId !== target.id);
       room.members = room.members.filter(m => m.id !== target.id);
+      appendPresence(room,target,"퇴장");
       break;
     }
     case "queue": {
@@ -421,6 +432,22 @@ export class Room {
     this.pending=task.catch(()=>{});
     return task;
   }
+  // Internal only. A consumed return ticket identifies one reserved seat.
+  resumed(memberId) {
+    const task=this.pending.then(()=>{
+      const {id,revision,room:before,closed}=this.state;
+      if(closed)return;
+      const member=before.members.slice(1).find(m=>m.id===memberId);
+      if(!member)return;
+      const room={...before};
+      appendPresence(room,member,"재접속");
+      const next={id,revision:revision+1,room};
+      this.persist(next);
+      this.state=next;
+    });
+    this.pending=task.catch(()=>{});
+    return task;
+  }
   // Only the reader's connection manager can retire an expired reservation.
   // A new guest never inherits the former member's seat, questions or reading.
   releaseSeat(key) {
@@ -432,6 +459,7 @@ export class Room {
       const room=structuredClone(before);
       if(room.active?.memberId===member.id)room.active.departedNickname=member.nickname;
       room.members=room.members.filter(m=>m.id!==member.id);
+      appendPresence(room,member,"퇴장");
       room.queue=room.queue.filter(q=>q.memberId!==member.id);
       if(readingMembers(before).includes(member.id)){
         room.active.chatId=crypto.randomUUID();

@@ -11,7 +11,7 @@ import { renderRoomChat, refreshTyping, prepareRoomChat } from "./room-chat.js";
 import { setupReadingDesk } from "./reading-desk.js";
 import { renderGuestList } from "./guest-list.js";
 
-import { cardAngle, sideways, paintOrder, weekFit, fittingWidth } from "./card-layout.js";
+import { cardAngle, sideways, paintOrder, weekFit, fittingWidth, mainRow, mapRow, clearDrop, placedWidth } from "./card-layout.js";
 
 import {getRoomId, joinTable} from "#entry";
 const roomQuery=getRoomId();
@@ -264,7 +264,7 @@ function mapFieldX(x, from, to) {
   return .5 + (x - .5) * (.5 - to) / (.5 - from);
 }
 let fittedTable, fittedWidth, fittedHeight;
-function fitSlotCards(box, edge,from,fit,wideEdges) {
+function fitSlotCards(box, edge,from,fit,wideEdges,row) {
   if (!table || (table === fittedTable && box.width === fittedWidth && box.height === fittedHeight)) return;
   fittedTable = table; fittedWidth = box.width; fittedHeight = box.height;
   if(fit)$("board").style.setProperty("--cw",fit.width+"px");
@@ -274,10 +274,13 @@ function fitSlotCards(box, edge,from,fit,wideEdges) {
   const slots = table.slots?.map((slot,index)=>wideSlots.has(index)?{...slot,turn:90}:slot)
     .filter((slot, index) => !slot.custom && (!slot.extra || slot.note || occupied.has(index)));
   if (slots && table.synthesis) slots.push(table.synthesis);
+  for(const c of table.cards)if(c.autoPlaced)slots.push({x:c.x,y:c.y,turn:sideways(table,c)?90:0});
   const xs = slots?.map(slot => mapFieldX(slot.x, from, edge));
   // Slot centres share the card-width padding in geometry(). Size cards so adjacent
   // slots retain a gap on at least one axis, including free and overflow positions.
-  const limit = fittingWidth(slots || [], xs, box, slotCaptionSpace,wideEdges);
+  const fitSlots=fittingWidth(slots.map(s=>({...s,y:mapRow(s.y,.5,row)})), xs, box, slotCaptionSpace,wideEdges);
+  const fitCards=table.spread ? placedWidth(table,box,x=>mapFieldX(x,from,edge),row,wideEdges,slotCaptionSpace) : Infinity;
+  const limit=Math.min(fitSlots,Math.max(18,fitCards));
   if (Number.isFinite(limit)) {
     const width = Math.max(1, Math.floor(limit));
     field.style.setProperty("--slot-fit", width+"px");
@@ -293,21 +296,24 @@ function geometry() {
   const fit=weekFit(table,box);
   const from=fit?.from ?? threeCardEdge, edge=fit?.to ?? displayEdge(box.width);
   const wideEdges=Boolean(table?.cards.some(c=>sideways(table,c)) || table?.slots?.some(s=>s.turn));
-  fitSlotCards(box,edge,from,fit,wideEdges);
+  const row=table?mainRow(table):.5;
+  fitSlotCards(box,edge,from,fit,wideEdges,row);
   const size = getComputedStyle(ruler);
   const cardWidth = parseFloat(size.width), cardHeight = parseFloat(size.height);
   const padX = (wideEdges?cardHeight:cardWidth)/2 + 4, padY = cardHeight/2 + 4;
   const captionSpace = table?.slots?.length ? slotCaptionSpace : 0;
   const w = Math.max(1, box.width - padX*2);
-  return { box, padX, padY, cardWidth, cardHeight, w,
-    h:Math.max(1,box.height - padY*2 - captionSpace),
+  const h=Math.max(1,box.height-padY*2-captionSpace);
+  return { box, padX, padY, cardWidth, cardHeight, w, h, row,
+    yAt: y=>padY+mapRow(y,.5,row)*h,
+    yFromTop: top=>clamp(mapRow(clamp((top-padY)/h),row,.5)),
     xAt: x => padX + mapFieldX(x, from, edge) * w,
     xFromLeft: left => mapFieldX(clamp((left - padX) / w), edge, from) };
 }
 const clamp = n => Math.max(0, Math.min(1,n));
 function normalized(px,py,geo=geometry()) {
   const box = field.getBoundingClientRect();
-  return {x:geo.xFromLeft((px-box.left)/fieldZoom.scale),y:clamp(((py-box.top)/fieldZoom.scale-geo.padY)/geo.h)};
+  return {x:geo.xFromLeft((px-box.left)/fieldZoom.scale),y:geo.yFromTop((py-box.top)/fieldZoom.scale)};
 }
 function overField(x,y) {
   return [fieldViewport,field].every(node => {
@@ -316,18 +322,18 @@ function overField(x,y) {
 }
 function positionNode(node,card,geo) {
   node.style.left = geo.xAt(card.x) + "px";
-  node.style.top = (geo.padY + card.y*geo.h) + "px";
+  node.style.top = geo.yAt(card.y) + "px";
 }
 // Centre a caption when possible. Near an edge, use the free space on the
 // opposite side without crossing the midpoint between neighbouring captions.
 function fitCaption(label, slot, neighbours, geo, group) {
   const x = geo.xAt(slot.x);
-  const bottom = geo.padY + slot.y * geo.h + geo.cardHeight / 2;
+  const bottom = geo.yAt(slot.y) + geo.cardHeight / 2;
   const top = bottom + 5, end = top + 20;
   let left = x - 2, right = geo.box.width - x - 2;
   for (const other of neighbours) {
     if (other === slot) continue;
-    const otherBottom = geo.padY + other.y * geo.h + geo.cardHeight / 2;
+    const otherBottom = geo.yAt(other.y) + geo.cardHeight / 2;
     const dx = geo.xAt(other.x) - x;
     let limit = Infinity;
     if (Math.abs(bottom - otherBottom) < 21) limit = Math.abs(dx) / 2 - 2;
@@ -400,6 +406,8 @@ function slotAt(card, px, py) {
   if(table.slots[1]?.turn) [frames[0],frames[1]]=[frames[1],frames[0]];
   for (const [index, frame] of frames) {
     if (frame.classList.contains("vacant-overflow")) continue;
+    const slot=table.slots[index];
+    if(card.slot===index && card.x===slot.x && card.y===slot.y)continue;
     const box = frame.getBoundingClientRect();
     if (px >= box.left && px <= box.right && py >= box.top && py <= box.bottom) return index;
     if (py > box.bottom && (table.slots[index]?.turn || py <= box.bottom + slotCaptionSpace * fieldZoom.scale)) {
@@ -426,7 +434,11 @@ function markDestination(card, index) {
 }
 function moveCard(card, point, slot) {
   if (!card) return Promise.resolve(false);
-  if (slot == null) return action("move", {number:card.number, ...point});
+  if (slot == null) {
+    const target=table.spread ? clearDrop(table,card,point,geometry()) : point;
+    if(!target){render();return Promise.resolve(false)}
+    return action("move", {number:card.number, ...target});
+  }
   return action("move", {number:card.number, slot, fromSlot:card.slot, occupant:otherCardAt(card,slot)?.number ?? null,
     fieldId:table.fieldId, spread:table.spread});
 }
@@ -450,7 +462,7 @@ function renderCards() {
 
   $("board").classList.toggle("many-cards",(table.slots?.length || table.cards.length)>=7);
   $("board").classList.toggle("detailed-spread", detailed);
-  fieldViewport.classList.toggle("spread-viewport", detailed && presetSize >= 7);
+  fieldViewport.classList.toggle("spread-viewport", presetSize >= 7 && !preset?.straight);
   fieldViewport.classList.toggle("line-viewport", Boolean(preset?.straight && presetSize >= 6));
   fieldViewport.classList.toggle("dense-field", table.slots?.length > 20);
   $("board").dataset.spread = table.spread || "";
@@ -472,7 +484,7 @@ function renderCards() {
     positionNode(summary, table.synthesis, geo);
   }
   const layer=$("slot-marks");
-  const slotStamp=[table.spread,table.positionNumbers,geo.w,geo.h,geo.cardWidth,geo.cardHeight,JSON.stringify(table.slots?.map(s=>[s.name,s.x,s.y,s.custom,s.turn]))].join("-");
+  const slotStamp=[table.spread,table.positionNumbers,geo.w,geo.h,geo.row,geo.cardWidth,geo.cardHeight,JSON.stringify(table.slots?.map(s=>[s.name,s.x,s.y,s.custom,s.turn]))].join("-");
   const framesChanged = layer.dataset.stamp !== slotStamp;
   if(framesChanged){
     layer.dataset.stamp=slotStamp;layer.replaceChildren();
@@ -945,7 +957,7 @@ function cardKeys(event) {
     selected = sel.number;
     const geo = geometry();
     const x = offset[0] ? geo.xFromLeft(geo.xAt(sel.x) + offset[0] * geo.w) : sel.x;
-    action("move", {number:sel.number, x, y:clamp(sel.y + offset[1])});
+    moveCard(sel,{x,y:geo.yFromTop(geo.yAt(sel.y)+offset[1]*geo.h)},null);
   }
 }
 field.addEventListener("keydown",cardKeys);

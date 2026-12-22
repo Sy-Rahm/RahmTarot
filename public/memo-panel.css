@@ -112,3 +112,12 @@ body.memo-window {
   #desk-note.separate .notebook-head {padding:6px;gap:4px}
   #desk-note.separate #memo-drag {font-size:1rem}
 }
+
+/* Keep the toolbar the same width as edits arrive. */
+#memo-toggle[data-unread], #desk-note button[data-unread] {position:relative;overflow:visible}
+#memo-toggle[data-unread]::after, #desk-note button[data-unread]::after {
+  content:attr(data-unread); position:absolute; z-index:1; right:-4px; top:-5px;
+  box-sizing:border-box; min-width:17px; height:17px; padding-inline:4px;
+  font:700 11px/17px var(--sans); text-align:center; border-radius:9px;
+  background:var(--primary-bg); color:var(--primary-fg); box-shadow:0 0 0 1px var(--surface);
+}

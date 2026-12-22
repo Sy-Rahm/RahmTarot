@@ -46,6 +46,23 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.0.4",
+  "date": "2026-12-22",
+  "title": "방 관리 및 리딩 필드 개선",
+  "sections": {
+    "추가 사항": [
+      "방 관리에서 게스트 정원 변경 가능",
+      "대기실 채팅에 게스트 입장, 퇴장, 재접속 표시",
+      "게스트의 메모 탭에 읽지 않은 메모 수 표시"
+    ],
+    "수정 사항": [
+      "화면 크기에 따라 리딩 필드와 카드 간격 조정",
+      "보조 카드가 다른 카드를 가리는 현상 수정"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.0.3",
   "date": "2026-12-22",
   "title": "카드 반환 및 메모 저장 오류 수정",
@@ -58,7 +75,7 @@ export const currentRelease = {
   }
 };
 
-export const previousRelease = {
+const displayRelease = {
   "version": "2.0.2",
   "date": "2026-12-22",
   "title": "화면 및 안내 문구 수정",
@@ -112,4 +129,4 @@ const webRelease = {
   }
 };
 
-export const releases = [currentRelease, previousRelease, reconnectRelease, webRelease];
+export const releases = [currentRelease, previousRelease, displayRelease, reconnectRelease, webRelease];

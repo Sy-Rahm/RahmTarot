@@ -72,10 +72,10 @@ export async function startRoom(){
    const info=auth.rooms.get(id)?.room.info();
    if(!info)return;
    const count=info.guestCount,reserved=count-info.onlineGuestCount;
-   const stamp=count+"/"+reserved;
+   const stamp=count+"/"+reserved+"/"+info.capacity;
    if(!force&&stamp===previousCount)return;
    previousCount=stamp;
-   channel.postMessage({tab:{uid:id,reader:true,name:lock?"비밀방":name,capacity,count,reserved}});
+   channel.postMessage({tab:{uid:id,reader:true,name:lock?"비밀방":name,capacity:info.capacity,count,reserved}});
   }
   tick=setInterval(()=>{auth.sweep();hub.sweep();bridge.prune();announce();},2000);
   window.addEventListener('pagehide',closeRoom);

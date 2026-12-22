@@ -2,6 +2,7 @@ const blockingMenu = typeof GUEST_BUILD !== "undefined" && GUEST_BUILD ? ".chat-
 import { watchRoomWindow } from "./room-windows.js";
 import { cardNoteContext } from "./atlas-data.js";
 import { bindNoteEditor } from "./note-sync.js";
+import { memoAlerts } from "./memo-alerts.js";
 import { memoTarget } from "./reading-desk.js";
 
 const $=id=>document.getElementById(id);
@@ -199,6 +200,22 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
   }
   let kind="card",scope="",contentScope="",activeKey=null,lastCard=null,choosing=false;
   let external=null,rect=null,expanded=false,drag=null,visible=false;
+  const alerts=memoAlerts();
+  function markCount(button,count){
+    if(count){
+      button.dataset.unread=String(count);
+      button.setAttribute("aria-label",button.textContent+", 읽지 않은 메모 "+count+"개");
+    }else if(button.hasAttribute("data-unread")){
+      delete button.dataset.unread;
+      button.removeAttribute("aria-label");
+    }
+  }
+  function refreshCounts(){
+    if(visible&&!root.ownerDocument.hidden)alerts.read(kind);
+    markCount(toggle,alerts.count());
+    for(const [type,button] of Object.entries(tabs))markCount(button,alerts.count(type));
+  }
+  document.addEventListener("visibilitychange",refreshCounts);
 
   function layout(){
     if(!visible||external)return;
@@ -236,6 +253,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
     expand.title=expanded?"이전 크기":"메모 확대";
     expand.setAttribute("aria-label",expand.title);
     root.hidden=!visible;
+    refreshCounts();
     revealNotebook();
   }
 
@@ -267,6 +285,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
   }
   function render(room,card,force=false){
     if(!visible||!canReadMemos(room))return;
+    refreshCounts();
     const {table,me}=room;
     const stamp=JSON.stringify([scope,table.id,table.fieldId,kind,kind==="slot"?table.spread:null]);
     const changed=stamp!==contentScope;
@@ -317,7 +336,8 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
       if(visible)hide(false);
       clearRows();caption.textContent="";
     }
-    if(allowed)render(room,card);
+    alerts.observe(allowed&&!room.me.isReader?room:null);
+    if(allowed&&visible)render(room,card);else refreshCounts();
   }
   function follow(card){
     if(choosing||!card||!visible||!canReadMemos(current()))return;
@@ -383,6 +403,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
       if(!win||win===window||win.closed)throw new Error("popup");
       const doc=win.document;
       doc.documentElement.lang="ko";
+      doc.addEventListener("visibilitychange",refreshCounts);
       doc.body.className="memo-window";
       doc.title="리딩 메모 | 람타로";
       const ref={win,doc};
@@ -416,7 +437,7 @@ export function setupMemoPanel({current,selectedCard,choose,notes,notify}){
   toggle.onclick=()=>{
     if(external&&live(external)){external.win.focus();return}
     if(external)returnHome(external,false,false);
-    if(visible)hide();else open();
+    if(visible)hide();else open(alerts.first());
   };
   close.onclick=()=>{hide();toggle.focus({preventScroll:true})};
   expand.onclick=()=>{expanded=!expanded;controls();fitRows();mark(activeKey,true)};

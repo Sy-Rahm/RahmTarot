@@ -78,17 +78,26 @@ export function setupFieldMemos({field, current, edit, blocked}) {
       top:Math.max(rect.top, topEdge), bottom:Math.min(rect.bottom, bottomEdge)};
     if (anchor.left >= anchor.right || anchor.top >= anchor.bottom) { hide(); return; }
     const width = pop.offsetWidth, height = pop.offsetHeight, margin = 6;
-    // The two rectangles meet so the mouse can move into the popup or scroll long notes.
-    let left = anchor.right - 2, top = anchor.top;
-    if (!preview.hidden && left + width > rightEdge - margin && anchor.left - width >= leftEdge + margin) left = anchor.left - width + 2;
-    else if (preview.hidden || left + width > rightEdge - margin) {
-      left = (anchor.left + anchor.right - width) / 2;
-      const onCard = preview.hidden && owner.matches(".piece") && anchor.bottom - anchor.top > height + 8;
-      top = onCard ? anchor.bottom - height - 3 : anchor.bottom - 2;
-      if (top + height > bottomEdge - margin) top = anchor.top - height + 2;
+    // Keep the controls next to the hovered card, never on its drag handle.
+    // Prefer the side with the least overlap with nearby cards and captions.
+    const midX=(anchor.left+anchor.right-width)/2;
+    const midY=(anchor.top+anchor.bottom-height)/2;
+    const obstacles=[...field.querySelectorAll(".piece,.slot-caption,#card-context:not([hidden])")]
+      .filter(node=>node!==owner).map(node=>node.getBoundingClientRect());
+    let best=Infinity;
+    for(const [x,y] of [[anchor.right,midY],[anchor.left-width,midY],
+        [midX,anchor.bottom],[midX,anchor.top-height]]){
+      const left=Math.max(leftEdge+margin,Math.min(x,rightEdge-width-margin));
+      const top=Math.max(topEdge+margin,Math.min(y,bottomEdge-height-margin));
+      const area=r=>Math.max(0,Math.min(left+width,r.right)-Math.max(left,r.left))*
+        Math.max(0,Math.min(top+height,r.bottom)-Math.max(top,r.top));
+      const cost=area(anchor)*100+obstacles.reduce((n,r)=>n+area(r),0);
+      if(cost>=best)continue;
+      best=cost;
+      pop.style.left=Math.round(left)+"px";
+      pop.style.top=Math.round(top)+"px";
+      if(!cost)break;
     }
-    pop.style.left = Math.round(Math.max(leftEdge + margin, Math.min(left, rightEdge - width - margin))) + "px";
-    pop.style.top = Math.round(Math.max(topEdge + margin, Math.min(top, bottomEdge - height - margin))) + "px";
   }
   function targetOf(node) {
     if (!(node instanceof Element)) return null;

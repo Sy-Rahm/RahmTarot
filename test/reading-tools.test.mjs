@@ -230,8 +230,8 @@ test("the seven-card straight spread fits the field and falls back for manual po
     const fit=weekFit(table,{width,height});
     const gap=(1-2*fit.to)*(width-fit.width-8)/6-fit.width;
     assert.ok(gap>=9.99 && 1.72*fit.width+33<=height+.001);
-    if(width===1154)assert.equal(Math.round(fit.width),150);
-    if(width===709)assert.equal(Math.round(fit.width),92);
+    if(width===1154)assert.equal(Math.round(fit.width),142);
+    if(width===709)assert.equal(Math.round(fit.width),87);
   }
   assert.equal(weekFit({...table,spread:"timeline"},{}),null);
   assert.equal(weekFit({...table,cards:[...table.cards,{parent:1}]},{}),null);

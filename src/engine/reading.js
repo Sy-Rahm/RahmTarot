@@ -71,32 +71,38 @@ function synthesis(board, assigned) {
   const id = sum === 22 ? 0 : marseilleNumber(sum);
   return { ...center, name: catalog[id].name, image: catalog[id].image, formula: steps.join(' → ') };
 }
-const clampBoard = x => Math.max(0,Math.min(1,x));
 function findCard(board, number) {
   const card = board.laid.find(c => c.number === number);
   if (!card) throw new TableError(409, "선택한 카드가 필드에 없어요.");
   return card;
 }
 function byDraw(board) { return [...board.laid].sort((a,b)=>a.number-b.number); }
-const clarifierPositions = Array.from({length:14*12}, (_, i) => ({
-  x:(i % 14 + .5) / 14, y:(Math.floor(i / 14) + .5) / 12
-}));
-function positionClarifier(board, child, parent, index) {
-  const side = parent.x > .72 ? -1 : 1;
-  const vertical = parent.y > .76 ? -1 : 1;
-  child.x = clampBoard(parent.x + side * (.09 + .026 * index));
-  child.y = clampBoard(parent.y + vertical * (.10 + .035 * index));
-  const slots = fieldSlots(board);
-  const occupied = point => slots.some(s => s.x === point.x && s.y === point.y) ||
-    board.laid.some(card => card !== child && card.x === point.x && card.y === point.y);
-  if (!occupied(child)) return;
-  // A long stack can reach a corner. Give further cards distinct clickable centres.
-  let nearest, distance = Infinity;
-  for (const point of clarifierPositions) {
-    const d = Math.hypot(point.x - parent.x, point.y - parent.y);
-    if (d < distance && !occupied(point)) { nearest = point; distance = d; }
+// Keep the same normalised placement on every device. Reserve the whole
+// preset (including undrawn slots), the synthesis and previously placed cards.
+// A single row has a second band dedicated to clarifiers on the field.
+const candidates=Array.from({length:25*13},(_,i)=>({x:(i%25)/24,y:Math.floor(i/25)/12}));
+function positionClarifier(board, child, parent) {
+  const used=new Set(board.laid.filter(c=>!c.parent).map(c=>c.slot));
+  const fixed=visibleSlots(board,used).filter((s,i)=>!s.extra || s.custom || s.note || used.has(i));
+  if(board.spread===marseille)fixed.push({x:.5,y:.5});
+  const line=fixed.length>0 && fixed.every(s=>s.y===.5);
+  const occupied=[...fixed,...board.laid.filter(c=>c!==child)];
+  const points=line ? [{x:parent.x,y:1},...fixed.map(s=>({x:s.x,y:1})),...candidates]
+    : [ {x:parent.x,y:0},{x:parent.x,y:1},...candidates ];
+  let best=-Infinity;
+  for(const point of points){
+    const dx=point.x-parent.x,dy=point.y-parent.y;
+    const distance=Math.hypot(dx,dy*.5);
+    let clearance=.19;
+    for(const other of occupied){
+      const space=Math.max(Math.abs(other.x-point.x),Math.abs(other.y-point.y)*(line ? .42 : .3));
+      clearance=Math.min(clearance,space);
+    }
+    if(clearance<.001)continue;
+    const score=clearance-distance*.10+(line && point.y===1 ? .055 : 0);
+    if(score>best){best=score;child.x=point.x;child.y=point.y}
   }
-  if (nearest) { child.x = nearest.x; child.y = nearest.y; }
+  child.autoPlaced=true;
 }
 const readingCapacity = 78;
 const slotTemplates = new Map();
@@ -243,7 +249,7 @@ function followParents(board, parents) {
   for (const parent of parents) {
     if (!parent || parent.parent) continue;
     children.filter(child => child.parent === parent.number)
-      .forEach((child,index) => positionClarifier(board,child,parent,index));
+      .forEach(child => positionClarifier(board,child,parent));
   }
 }
 
@@ -299,7 +305,7 @@ function prepareMajorDeck(board, data) {
   }
   // A major clarifier whose parent left the field becomes a normal card.
   for (const c of board.laid) if(removed.has(c.parent)) {
-    delete c.parent;delete c.slot;
+    delete c.parent;delete c.autoPlaced;delete c.slot;
   }
   const assignment=assignedSlots(board);
   for (const c of board.laid) if(!c.parent)c.slot=assignment.get(c.number);
@@ -432,6 +438,13 @@ export function applyReading(board, data, staleRevision = false, context = null)
     if (drawer) board.hand.drawnBy ||= drawer;
     applyAction(board, {type:"place", x:slots[next].x, y:slots[next].y});
     board.laid.at(-1).slot = next;
+    // An overflow slot was not reserved when the clarifier was drawn.
+    // Keep manual placements and move only the automatically attached cards.
+    if(next>=presetSize){
+      for(const child of byDraw(board))if(child.parent && child.autoPlaced){
+        positionClarifier(board,child,findCard(board,child.parent));
+      }
+    }
     return board;
   }
   if (data.type === "arrange") { alignReading(board,data,context); return board; }
@@ -471,6 +484,7 @@ export function applyReading(board, data, staleRevision = false, context = null)
     occupied.delete(parentSlot);
     for (const child of children) {
       delete child.parent;
+      delete child.autoPlaced;
       child.slot = parentSlot ?? nextVacancy(occupied);
       if (majorSlot(board, child.slot) && !major(child)) {
         child.slot = 4;
@@ -490,9 +504,8 @@ export function applyReading(board, data, staleRevision = false, context = null)
     applyAction(board,{type:majorDeck(board)?"place":"draw-place",x:parent.x,y:parent.y});
     const child = board.laid.at(-1);
     if (drawer) child.drawnBy = drawer;
-    const siblings = board.laid.filter(other => other.parent === parent.number).length;
     child.parent = parent.number;
-    positionClarifier(board, child, parent, siblings);
+    positionClarifier(board, child, parent);
     return board;
   }
   if (data.type === "note") {
@@ -547,7 +560,11 @@ export function applyReading(board, data, staleRevision = false, context = null)
     while (occupied.has(target)) target++;
   }
   const out=applyAction(board,data);
-  if (data.type==="move") followParents(out,[findCard(out,data.number)]);
+  if (data.type==="move") {
+    const moved=findCard(out,data.number);
+    delete moved.autoPlaced;
+    followParents(out,[moved]);
+  }
   if (data.type==="shuffle") out.deck.forEach(card=>{ card.choice=crypto.randomUUID(); });
   if (data.type==="reset") ensureReadingIds(out);
   if (data.type==="cancel") {
@@ -606,6 +623,7 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   view.cards.forEach((card,i)=>{
     const internal=board.laid[i];
     card.displayNumber=displayed.get(card.number) ?? card.number;
+    if (internal.parent && internal.autoPlaced)card.autoPlaced=true;
     if (canEdit && internal.choice) card.drawChoice=internal.choice;
     Object.assign(card,{parent:internal.parent || null,slot:assigned.get(card.number) ?? null,note:includeNotes ? internal.note || "" : "",drawnBy:internal.drawnBy || null});
     const key=card.image.split("/").pop().split(".")[0];

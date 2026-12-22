@@ -11,8 +11,8 @@ export const fail = (status,message) => {throw new TableError(status,message);};
 const denied = op => fail(403,op==="remove-guest" ? removeGuestDenied : "이 작업을 실행할 권한이 없어요.");
 const gone = () => fail(404,"방이 닫혔거나 입장 권한이 만료됐어요.");
 const throttle = () => fail(429,"잠시 후 다시 시도해 주세요.");
-const ops=new Set(["view","join","gate","download","chat","leave","remove-guest","queue","withdraw","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","board","close","typing"]);
-const readerOps=new Set(["gate","remove-guest","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","close"]);
+const ops=new Set(["view","join","gate","capacity","download","chat","leave","remove-guest","queue","withdraw","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","board","close","typing"]);
+const readerOps=new Set(["gate","capacity","remove-guest","start-reader","next","visibility","edit-question","finish","reversals","highlight","lock","close"]);
 const idle=45*60_000;
 const life=12*3600_000;
 export class Quota {

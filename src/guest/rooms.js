@@ -16,7 +16,7 @@ export function trackRoom(visitor,first,locked){
    if(visitor.closed||!room?.joined)return stop();
    const count=(room.members||[]).filter(m=>!m.isReader&&m.id!==room.reader?.id).length;
    const reserved=room.offlineGuestIds?.length??0;
-   const stamp=count+"/"+reserved;
+   const stamp=count+"/"+reserved+"/"+room.capacity;
    if(!force&&stamp===lastCount)return;
    lastCount=stamp;
    bus.postMessage({tab:{uid,name:locked?"비밀방":room.name,locked:!!locked,count,reserved,capacity:room.capacity}});

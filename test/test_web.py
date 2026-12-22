@@ -5,6 +5,7 @@ import subprocess, json
 from urllib.parse import urlsplit
 from browser_fixture import guest, root, pages, clean
 from guest_recovery import recovery_check
+from room_updates import update_check
 from reading_recovery import reading_recovery_check
 from live_files import live_files, solo_files, concurrent_memos
 proc=subprocess.Popen(['node','test/local.mjs'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
@@ -164,6 +165,7 @@ try:
    assert ops()['rooms']==0
    fresh.close()
    recovery_check(b)
+   update_check(b)
    reading_recovery_check(b)
    solo_files(b)
    live_files(b)

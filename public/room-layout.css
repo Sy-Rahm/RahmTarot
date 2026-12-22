@@ -487,6 +487,14 @@ body:not(.viewer) .laid-chip { width: 100%; }
   text-align: start;
 }
 .bar #room-menu-items button:hover { background: var(--hover); }
+#room-menu-items .room-capacity {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:4px 10px 4px 12px; font-size:.9rem; color:var(--ink);
+}
+#room-menu-items #room-capacity {
+  width:auto; min-height:34px; padding:4px 6px; font:inherit; color:var(--ink);
+  border:1px solid var(--rule); border-radius:5px; background:var(--surface);
+}
 .online-room:not(.waiting-room) .intro { padding: 11px 0 5px; }
 .online-room:not(.waiting-room) .intro > div { gap: 3px 12px; }
 .online-room:not(.waiting-room) .intro h1 {

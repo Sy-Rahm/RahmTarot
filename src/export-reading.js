@@ -81,7 +81,7 @@ export async function exportImage(room,board,geometry) {
   const cards = paintOrder(board,board.synthesis?.image ? [...board.cards, {...board.synthesis, faceUp:true}] : board.cards);
   const images=await Promise.all(cards.map(c=>makeImage(c.faceUp?cardArt(c.image):"/RahmTarot/art/card-back.webp")));
   cards.forEach((c,i)=>{
-    ctx.save();ctx.translate(g.xAt(c.x),g.padY+c.y*g.h);
+    ctx.save();ctx.translate(g.xAt(c.x),g.yAt(c.y));
     const angle=cardAngle(board,c);
     if(angle)ctx.rotate(angle*Math.PI/180);
     if(c.faceUp && c.reversed)ctx.rotate(Math.PI);

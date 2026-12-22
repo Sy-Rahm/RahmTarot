@@ -22,6 +22,11 @@ function messageNode(message) {
     message.isReader ? "[리더] " + message.nickname : message.nickname);
   const time = element("time", "chat-time", clock.format(new Date(message.sentAt)));
   time.dateTime = message.sentAt;
+  if(message.system){
+    row.classList.add("chat-event");
+    row.append(name,element("span","chat-event-action",message.text),time);
+    return {row,name};
+  }
   meta.append(name, time);
   row.append(meta, element("p", "chat-message-text", message.text));
   return { row, name };
