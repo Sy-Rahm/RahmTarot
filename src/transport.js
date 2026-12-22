@@ -8,6 +8,7 @@ import {siteRoot} from "./paths.js";
 export {siteRoot, cardArt, tableRoot} from "./paths.js";
 const auth=new Authority(),bridge=createBridge(auth),net=auth.network('leader'),hub=connections(auth,bridge,notice);
 let user=null,last=null,alive=false,tick,busy=false,channel,dialogId=0;
+let sharedInvite=false,needsInvite=false;
 const $=id=>document.getElementById(id);
 function notice(text){
  const el=$('joined-notice');if(!el)return;
@@ -19,11 +20,14 @@ function closeRoom(){
 function exitDialog(){dialogId++;dismiss()}
 function showInvite(c){
  if(!c?.link)return;
+ sharedInvite=true;
+ needsInvite=false;
+ updateGate(last?.admission,needsInvite);
  const d=panel('게스트 초대',exitDialog);
  const exp=new Date(c.until).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
  d.note('초대 링크 유효 시간은 '+exp+'까지입니다.');
  const box=d.field("초대 링크","area",512);box.readOnly=true;box.value=c.link;box.onclick=()=>box.select();
- d.action('초대 취소',()=>{hub.cancel(c.id);exitDialog();notice("초대를 취소했습니다. 기존 게스트의 접속은 유지됩니다.")});
+ d.action('초대 취소',()=>{sharedInvite=false;hub.cancel(c.id);exitDialog();notice("초대를 취소했습니다. 기존 게스트의 접속은 유지됩니다.")});
  const copy=d.action('링크 복사',async()=>{
   if(c!==hub.current(c.id)){exitDialog();notice('초대 링크가 만료되었습니다. 링크를 재발급해 주세요.');return}
   try{await navigator.clipboard.writeText(box.value);copy.textContent='복사 완료'}
@@ -61,14 +65,25 @@ export async function startRoom(){
   }
   alive=true;
   const b=$('remote-invite');b.hidden=false;b.onclick=invite;
-  tick=setInterval(()=>{auth.sweep();hub.sweep();bridge.prune();},2000);
+  let previousCount;
+  function announce(force=false){
+   if(!alive||!channel)return;
+   const info=auth.rooms.get(id)?.room.info();
+   if(!info)return;
+   const count=info.guestCount,reserved=count-info.onlineGuestCount;
+   const stamp=count+"/"+reserved;
+   if(!force&&stamp===previousCount)return;
+   previousCount=stamp;
+   channel.postMessage({tab:{uid:id,reader:true,name:lock?"비밀방":name,capacity,count,reserved}});
+  }
+  tick=setInterval(()=>{auth.sweep();hub.sweep();bridge.prune();announce();},2000);
   window.addEventListener('pagehide',closeRoom);
   window.addEventListener('pageshow',e=>{if(e.persisted&&!alive)location.replace(siteRoot)});
   window.addEventListener('beforeunload',e=>{if(alive){e.preventDefault();e.returnValue=true}});
   if(typeof BroadcastChannel==='function'){
    try{channel=new BroadcastChannel("rahm.guests.open.v3");
     channel.onmessage=({data})=>{
-     if(data?.list&&alive)channel.postMessage({tab:{uid:id,reader:true,name:lock?"비밀방":name,capacity,count:Math.max(0,(auth.rooms.get(id)?.room.online.size||1)-1)}});
+     if(data?.list)announce(true);
      if(data?.focus===id){
       window.focus();
       if(!document.hasFocus()&&!document.title.startsWith("● ")){
@@ -92,7 +107,9 @@ export async function dispatch(path,data){
   if(v.same&&last)v={room:{...last,offlineGuestIds:v.offlineGuestIds,admission:v.admission},typing:v.typing};
   if(v.room?.joined&&(!last||last.revision<=v.room.revision)){
    if(last&&v.room.guestCount>last.guestCount)notice("게스트가 입장했어요.");
-   last=v.room;updateGate(last.admission)
+   last=v.room;
+   if(last.admission?.paused&&sharedInvite){sharedInvite=false;needsInvite=true}
+   updateGate(last.admission,needsInvite);
   }
   if(op!=='view')hub.sweep();
   return v;

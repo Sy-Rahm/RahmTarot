@@ -8,6 +8,7 @@ const messageLimit = 500;
 export function readingMembers(room) {
   const active = room.active;
   if (!active) return [];
+  if (active.pendingSave) return [room.members[0].id];
   const ids = new Set([room.members[0].id, active.memberId,
     ...(active.board.participants || []).map(p => p.id)]);
   return room.members.filter(m => ids.has(m.id)).map(m => m.id);

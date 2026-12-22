@@ -98,6 +98,7 @@ function acceptRoom(next) {
   if(!next.offlineGuestIds)next.offlineGuestIds=room?.offlineGuestIds || [];
 
   const roundChanged=room?.active?.roundId!==next.active?.roundId;
+  const guestLeft = !GUEST_BUILD && next.me.isReader && next.active?.pendingSave && !room?.active?.pendingSave;
   if(roundChanged)clearDownloadHistory();
   if (room?.table && !next.table) {
     pieces.replaceChildren();
@@ -120,6 +121,12 @@ function acceptRoom(next) {
   if(next.table?.locked && !room?.table?.locked){
     cancelDrag(); slotPlacement=null;
     if(returnPrompt && $("dialog").open)$("dialog").close();
+  }
+  if(guestLeft){
+    slotPlacement=null;
+    if($("board").classList.contains("expanded"))toggleField(false);
+    if($("scope-options").open)$("scope-options").close();
+    if($("dialog").open)$("dialog").close();
   }
   room=next;table=next.table;viewer=!next.me.canEdit;initialized=true;
   notes?.observe();
@@ -725,7 +732,7 @@ function choose(number) {
   selected=number;
   render();
   showRoomNotes?.follow(selectedCard());
-  if (!GUEST_BUILD && room?.me.isReader) void shareHighlight?.(number);
+  if (!GUEST_BUILD && room?.me.isReader && !room.active?.pendingSave) void shareHighlight?.(number);
 }
 if (!GUEST_BUILD) {
   $("add-slot").onclick=()=>{
@@ -979,7 +986,7 @@ $("dialog").addEventListener("click",event=>{
   if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)$("dialog").close();
 });
 $("help").onclick=()=>{
-  if (!viewer) {
+  if (!viewer || !room?.table) {
     if (GUEST_BUILD) window.open("/RahmTarot/guide.html#guest","_blank","noopener,noreferrer");
     else {
       import("./guide.js").then(({openTableGuide})=>openTableGuide("reader"))

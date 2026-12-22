@@ -27,7 +27,10 @@ test("legacy punctuation searches still find the renamed layouts and counts appe
   }
   for(const s of menu) {
     const label=spreadLabel(s);
-    assert.equal(label.match(/\d+장/g)?.length,1,label);
+    const spelled=["","한","두","세","네","다섯","여섯","일곱","여덟","아홉","열"];
+    const sizes=label.match(/\d+장|(?:한|두|세|네|다섯|여섯|일곱|여덟|아홉|열) 장/g);
+    assert.equal(sizes?.length,1,label);
+    assert.ok(sizes[0]===s.count+"장" || sizes[0]===spelled[s.count]+" 장",label);
   }
 });
 test("room and guide share all sections and 20 distinct defaults, with every stored mode accessible",()=>{

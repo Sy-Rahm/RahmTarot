@@ -5,6 +5,7 @@ import subprocess, json
 from urllib.parse import urlsplit
 from browser_fixture import guest, root, pages, clean
 from guest_recovery import recovery_check
+from reading_recovery import reading_recovery_check
 proc=subprocess.Popen(['node','test/local.mjs'],cwd=root,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True)
 def ops(c='status'):
  proc.stdin.write(c+'\n');proc.stdin.flush();return json.loads(proc.stdout.readline())
@@ -162,6 +163,7 @@ try:
    assert ops()['rooms']==0
    fresh.close()
    recovery_check(b)
+   reading_recovery_check(b)
    assert not issues,issues[:6]
    print('매크로, 방 만들기, 도감, 안내, 설치 주소 이동 성공')
   except Exception as e:

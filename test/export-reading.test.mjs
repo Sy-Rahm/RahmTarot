@@ -36,3 +36,17 @@ test("TXT is downloadable without cards, preserves empty-slot notes and has a UT
   assert.match(await files[0].blob.text(),/\[카드 메모\].*펼친 카드가 없습니다.*\[자리 메모\].*종합 정리/s);
   assert.match(readingText(room,{...board,slots:[]}),/\[자리 메모\].*저장된 자리 메모가 없습니다/s);
 });
+
+test("a redacted question is distinct from a reader preparing cards",async()=>{
+  const hidden={...room,active:{...room.active,readerOnly:false,question:""}};
+  const free={...board,spread:null,cards:[]};
+  const [file]=await exportReading(hidden,free);
+  assert.equal(file.label,"메모 TXT");
+  const text=await file.blob.text();
+  assert.match(text,/^질문 비공개\r\n/);
+  assert.match(text,/\[스프레드\] 자유 배열/);
+  assert.doesNotMatch(text,/리더 사전 배치|앞으로의 흐름/);
+  const setup={...room,active:{...hidden.active,readerOnly:true,nickname:null}};
+  assert.match(readingText(setup,free),/^리더 사전 배치\r\n/);
+  assert.match(readingText(room,free),/^앞으로의 흐름\r\n/);
+});

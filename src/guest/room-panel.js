@@ -1,4 +1,4 @@
-import {familyName} from "../spread-families.js";
+import {spreadLabel} from "../spread-families.js";
 import { setupMemoPanel } from "../memo-panel.js";
 import { exportReading } from "../export-reading.js";
 import { roomApi, guestRequest, actionId } from "../profile.js";
@@ -33,9 +33,6 @@ function fitQuestion(){
 }
 function filledSlots(table){
   return new Set(table.cards.filter(card=>!card.parent&&Number.isInteger(card.slot)).map(card=>card.slot));
-}
-function spreadLabel(spec) {
-  return (spec.participantCount ? spec.participantCount+"인 " : "") + spec.count + "장 " + familyName(spec) + (spec.majorOnly?" / 메이저 전용":"");
 }
 export function nextOpenSlot(table){
   if(!table?.slots?.length)return -1;
@@ -130,7 +127,7 @@ export function showRoom(room,card,busy){
   if(!table)return;
   if(refreshFan && $("dialog").open)refreshFan(table);
   const preset=table.spreads.find(s=>s.id===table.spread);
-    updateText("current-spread",preset ? spreadLabel(preset) : "자유 배열");
+  updateText("current-spread",spreadLabel(preset));
   $("add-clarifier").hidden=!!table.locked;
   $("add-clarifier").disabled=!me.canEdit||table.locked||busy||!card||Boolean(card.parent)||table.holding||!table.remaining;
   $("export-reading").disabled=!table.cards.length&&!active.question&&!table.summary&&!table.slots.some(s=>s.note);
@@ -466,7 +463,10 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
         };
         row.append(a);
       }
-      modal("리딩 저장",el("p",files.length===1?"질문과 메모를 텍스트로 저장할 수 있어요.":"두 파일에 같은 순간의 필드를 담았어요. 보관할 파일을 선택하세요."),row);
+      const description=files.length===1
+        ? (latest.active.question?"질문과 메모를 텍스트로 저장할 수 있어요.":"메모를 TXT로 저장합니다.")
+        : "두 파일에 같은 순간의 필드를 담았어요. 보관할 파일을 선택하세요.";
+      modal("리딩 저장",el("p",description),row);
     }catch{if(stillOpen())loading.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";}
   };
   return memoPanel;

@@ -85,9 +85,12 @@ function projectLobby(id, revision, room, key, occupancy) {
   const reader = room.members[0];
   const chat = readingChat(room, member.id);
   const observer = member.id !== reader.id && !chat;
-  const privateReading = Boolean(room.active?.privateField && observer);
-  const active = privateReading ? null : room.active;
   const isReader = member.id === reader.id;
+  // A result awaiting export belongs only to the reader. Guests are already
+  // back in the waiting room, including guests joining after the departure.
+  const pendingSave = room.active?.pendingSave === true;
+  const privateReading = Boolean(!pendingSave && room.active?.privateField && observer);
+  const active = privateReading || (pendingSave && !isReader) ? null : room.active;
   const memosPublic = Boolean(active && !active.privateField && active.shareMemos === true);
   const canSeeNotes = !observer || memosPublic;
   const canEdit = canUseBoard(active, member, isReader);
@@ -109,6 +112,7 @@ function projectLobby(id, revision, room, key, occupancy) {
     queue: room.queue.map(entry => ({ memberId: entry.memberId, nickname: nick(entry.memberId),
       ...(isReader || entry.memberId === member.id ? { question: entry.question } : {}) })),
     active: active ? {
+      ...(pendingSave ? {pendingSave:true} : {}),
       roundId: active.roundId, memberId: active.memberId, nickname: nick(active.memberId) ?? active.departedNickname ?? null,
       question: observer ? "" : active.question, readerOnly: Boolean(active.readerOnly), privateField:Boolean(active.privateField), memosPublic
     } : null,
@@ -156,6 +160,10 @@ function changeLobby(room, key, op, data, reclaimableId) {
   }
   const isReader = member.id === room.members[0].id;
   const active = room.active;
+  // Keep the same field identity so an in-flight memo can still be flushed.
+  // Never reopen, republish or repurpose a completed reading.
+  if (active?.pendingSave && (["visibility","lock","edit-question","reversals","highlight"].includes(op)
+      || (op==="board" && data.type!=="note"))) fail(409,"종료된 리딩입니다.");
   switch (op) {
     case "download": {
       if(!active || !readingMembers(room).includes(member.id))fail(403,"현재 리딩 참여자만 저장 상태를 공유할 수 있어요.");
@@ -181,10 +189,16 @@ function changeLobby(room, key, op, data, reclaimableId) {
       if (!target || target.id !== data.memberId || target.id === room.members[0].id)
         fail(409, "손님이 바뀌었어요. 현재 자리를 확인해 주세요.");
       const activeGuest = active?.memberId === target.id;
-      if (data.roundId !== (activeGuest ? active.roundId : null) || (activeGuest && data.revision !== active.boardRevision))
+      // An in-flight save may have advanced the board since the guest confirmed.
+      // Voluntary departure keeps the latest result, but a reader-initiated
+      // removal discards it and must still confirm the exact board revision.
+      if (data.roundId !== (activeGuest ? active.roundId : null) || (activeGuest && !self && data.revision !== active.boardRevision))
         fail(409, "리딩이 바뀌었어요. 현재 필드를 확인한 뒤 다시 시도해 주세요.");
       if (activeGuest && active.board.spread?.startsWith("group-")) {
         active.departedNickname = target.nickname;
+      } else if (activeGuest && self) {
+        Object.assign(active, {pendingSave:true, departedNickname:target.nickname,
+          privateField:true, shareMemos:false, locked:true});
       } else if (activeGuest) room.active = null;
       room.queue = room.queue.filter(entry => entry.memberId !== target.id);
       room.members = room.members.filter(m => m.id !== target.id);

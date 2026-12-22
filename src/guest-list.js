@@ -18,7 +18,13 @@ export function renderGuestList(room) {
   last=key;
   document.getElementById("guest-menu").hidden=false;
   const online=rows.filter(g=>!g.offline).length;
-  document.getElementById("guest-total").textContent="게스트 "+rows.length+"/"+(room.capacity??8);
+  const total=document.getElementById("guest-total");
+  total.textContent="게스트 "+rows.length+"/"+(room.capacity??8);
+  if(online<rows.length){
+    const waiting=document.createElement("small");
+    waiting.textContent="재접속 대기 "+(rows.length-online)+"명";
+    total.append(document.createElement("br"),waiting);
+  }
   document.getElementById("guest-toggle").title=online===rows.length?"게스트 목록":"접속 중 "+online+"명, 연결 끊김 "+(rows.length-online)+"명";
   const list=document.getElementById("guest-list");
   const entries=rows.map(({name,reading,offline})=>{

@@ -5,10 +5,11 @@ function makeImage(src){
   return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=src;});
 }
 export function readingText(room,board) {
-  const lines=[room.active.question || "리더 사전 배치","","[리더] "+room.reader.nickname];
+  const title=room.active.readerOnly ? "리더 사전 배치" : room.active.question || "질문 비공개";
+  const lines=[title,"","[리더] "+room.reader.nickname];
   if (room.active.nickname) lines.push("[질문 등록] "+room.active.nickname);
   if (board.participants?.length) lines.push("[참여 게스트] "+board.participants.map(person=>person.nickname).join(", "));
-  lines.push("[스프레드] "+(board.spreads.find(s=>s.id===board.spread)?.name || "자유 배치"),"");
+  lines.push("[스프레드] "+(board.spreads.find(s=>s.id===board.spread)?.name || "자유 배열"),"");
   if (board.synthesis?.name) lines.push('[종합] '+board.synthesis.name+' ('+board.synthesis.formula+')', '');
   const ordered=[...board.cards].sort((a,b)=>String(a.displayNumber??a.number).localeCompare(String(b.displayNumber??b.number),"en",{numeric:true}));
   const paragraphs = (note, indent) => note.split(/\r\n?|\n/).forEach(s => lines.push(indent + s));
@@ -47,7 +48,7 @@ export function readingText(room,board) {
 export async function exportReading(room,board,geometry) {
   const text=readingText(room,board);
   const stem="타로-"+room.active.roundId.slice(0,8)+"-"+board.revision;
-  const notes={label:"질문과 메모 TXT",filename:stem+".txt",blob:new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"})};
+  const notes={label:room.active.question?"질문과 메모 TXT":"메모 TXT",filename:stem+".txt",blob:new Blob(["\uFEFF"+text],{type:"text/plain;charset=utf-8"})};
   if(!board.cards.length)return [notes];
   const g=geometry(), scale=2, width=Math.round(g.box.width*scale), height=Math.round(g.box.height*scale);
   if(!width||!height)throw new Error("필드를 연 뒤 저장해 주세요.");

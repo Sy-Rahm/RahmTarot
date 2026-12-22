@@ -20,6 +20,7 @@ let fanQueue=null;
 let roomBusy=false;
 let wasQuestioner=false;
 let startGuest=null;
+let promptedResult=null;
 let queueStamp="", lastOwnQuestion, exportURLs=[];
 function clearExports(){ exportURLs.forEach(value=>URL.revokeObjectURL(value));exportURLs=[]; }
 function updateText(id,text){
@@ -63,6 +64,13 @@ export function showRoom(room,card,busy){
   refreshSaveWarning(room);
   fanQueue?.setBusy(busy);
   $("room-panel").hidden=false; const {me,active,queue,table}=room;
+  const pendingSave=active?.pendingSave===true;
+  if(pendingSave && !busy && promptedResult!==active.roundId){
+    promptedResult=active.roundId;
+    queueMicrotask(()=>{
+      if(promptedResult===active.roundId && !roomBusy)$("finish-round").click();
+    });
+  }else if(!pendingSave)promptedResult=null;
   document.body.classList.toggle("waiting-room",!active);
   $("reading-tools").hidden=!table;
   $("spread-settings").hidden=!me.isReader;
@@ -83,8 +91,8 @@ export function showRoom(room,card,busy){
   $("direction-badge").hidden=me.isReader||!table;
   updateText("direction-badge",enabled?"역방향 켬":"정방향만");
   const privacy=$("field-visibility");
-  privacy.hidden=!me.isReader;
-  syncScope(me.isReader,!!table,privateField,legacyPublic,busy);
+  privacy.hidden=!me.isReader||pendingSave;
+  syncScope(me.isReader,!!table,privateField,legacyPublic,busy||pendingSave);
   $("visibility-label").querySelector("small").textContent=legacyPublic?"메모 제외":"카드와 메모";
   updateText("cards-public",legacyPublic?"메모까지 공개":"방 전체");
   $("cards-private").disabled=$("cards-public").disabled=busy||!me.isReader;
@@ -111,7 +119,7 @@ export function showRoom(room,card,busy){
     updateText("pinned",active.question || (active.memosPublic?"카드와 메모 공개 중":"카드만 공개 중"));
     const status=table?.locked?"필드 잠금 중 (카드 선택 및 확대 가능)":me.canEdit?"카드를 함께 뽑고 옮길 수 있어요.":
       own?"내 질문은 등록됐어요. 현재 리딩이 끝나면 리더가 부를 수 있어요.":"리딩을 보고 있어요.";
-    updateText("role-line",status);
+    updateText("role-line",pendingSave?"질문자 퇴장 (리더만 열람 가능)":status);
   }else if(pending){
     updateText("round-caption",active?.readerOnly?"질문 접수 (리더 준비 중)":"질문 접수");
     updateText("pinned",pending.question);
@@ -155,7 +163,7 @@ export function showRoom(room,card,busy){
   updateText("queue-count",queue.length+"명");$("queue-empty").hidden=queue.length>0;
   $("reader-start").hidden=!me.isReader||Boolean(active);$("reader-start").disabled=busy;
   $("next-person").hidden=!me.isReader||Boolean(active&&!active.readerOnly)||!queue.length;$("next-person").disabled=busy||!queue.length;
-  $("edit-question").hidden=!me.isReader||!active||active.readerOnly;
+  $("edit-question").hidden=!me.isReader||!active||active.readerOnly||pendingSave;
   $("edit-question").disabled=busy;
   $("finish-round").hidden=!me.isReader||!active;$("finish-round").disabled=busy;
   updateText("finish-round",active?.readerOnly?"사전 배치 마치기":"이번 질문 마치기");
@@ -168,7 +176,7 @@ export function showRoom(room,card,busy){
   const menu=$("room-management");
   menu.hidden=!me.isReader;
   if(menu.hidden)menu.open=false;
-  $("new").hidden=!me.isReader||!table;
+  $("new").hidden=!me.isReader||!table||pendingSave;
   const canQueue=!me.isReader&&(!active||active.readerOnly||me.id!==active.memberId);
   $("question-form").hidden=!canQueue;
   if(own?.question!==lastOwnQuestion){$("queue-question").value=own?.question || "";lastOwnQuestion=own?.question;}
@@ -178,8 +186,8 @@ export function showRoom(room,card,busy){
   wasQuestioner=Boolean(active&&active.memberId===me.id);
   refreshSpreadPicker?.(room,busy);
   const lock=$("field-lock");
-  lock.hidden=!me.isReader||!table;
-  lock.disabled=busy;
+  lock.hidden=!me.isReader||!table||pendingSave;
+  lock.disabled=busy||pendingSave;
   lock.setAttribute("aria-pressed",String(!!table?.locked));
   updateText("field-lock",table?.locked?"잠금 해제":"필드 잠금");
   lock.title="카드 뽑기, 이동, 회전, 배열 변경과 필드 초기화를 잠급니다.";
@@ -468,7 +476,13 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
   memoPanel=setupMemoPanel({current,selectedCard,choose,notes,notify});
   const invite = $("invite-room");
 
-  invite.onclick=async()=>{const paused=invite.dataset.locked!=="true";if(await command("gate",{paused}))notify(paused?"신규 입장을 제한했습니다.":"신규 입장을 허용했습니다.");};
+  invite.onclick=async()=>{
+    const paused=invite.dataset.locked!=="true";
+    if(!await command("gate",{paused}))return;
+    const status=paused?"신규 입장을 제한했습니다.":"신규 입장을 허용했습니다.";
+    const detail=paused?" 기존 초대 링크가 만료되었습니다.":" [게스트 초대]에서 새 링크를 발급해 주세요.";
+    notify(status+(invite.dataset.needsInvite==="true"?detail:""));
+  };
   const management=$("room-management");
   $("remove-guest").before($("new"));
   management.addEventListener("click",event=>{
@@ -638,9 +652,9 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     const round=current()?.active?.roundId;
     if(notes.hasPending() && !await notes.flushAll())return notify("저장되지 않은 메모를 확인해 주세요.");
     if(!round || current()?.active?.roundId!==round)return;
-    const room=current(), {roundId,memberId,readerOnly}=room.active;
+    const room=current(), {roundId,memberId,readerOnly,pendingSave}=room.active;
     let revision=room.table.revision, baseQuestion=room.active.question;
-    const label=readerOnly?"사전 배치 마치기":"이번 질문 마치기";
+    const label=pendingSave?"종료":readerOnly?"사전 배치 마치기":"이번 질문 마치기";
     const feedback=el("p");
     feedback.className="question-feedback";feedback.setAttribute("role","alert");
     const yes=button(label,"primary");yes.onclick=async()=>{
@@ -666,10 +680,14 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
       yes.textContent="다시 마치기";
       yes.disabled=false;
     };
-    const stay=button("계속 리딩");stay.onclick=close;
+    const stay=button(pendingSave?"결과 확인":"계속 리딩");stay.onclick=close;
     const row=el("div");row.className="modal-actions";row.append(stay,yes);
     addSaveWarning(room,false,row,yes);
-    modal(readerOnly?"사전 배치를 마칠까요?":"이번 질문을 마칠까요?",el("p","현재 필드의 카드와 메모가 닫힙니다. 같은 방에서 다음 질문을 받을 수 있습니다."),feedback,row);
+    if(pendingSave){
+      modal("질문자가 퇴장했습니다.",el("p","종료 전까지 리더만 카드와 메모를 저장할 수 있습니다."),feedback,row);
+    }else{
+      modal(readerOnly?"사전 배치를 마칠까요?":"이번 질문을 마칠까요?",el("p","현재 필드의 카드와 메모가 닫힙니다. 같은 방에서 다음 질문을 받을 수 있습니다."),feedback,row);
+    }
   };
   const chooseSpread=$("find-spread");
   function applied(id){
@@ -842,6 +860,11 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
           });
         };
         row.append(a);
+      }
+      if(latest.active.pendingSave){
+        const finish=button("이번 질문 마치기");
+        finish.onclick=()=>$("finish-round").click();
+        row.append(finish);
       }
       modal("리딩 저장",el("p",files.length===1?"질문과 메모를 텍스트로 저장할 수 있어요.":"두 파일에 같은 순간의 필드를 담았어요. 보관할 파일을 선택하세요."),row);
     }catch{if(stillOpen())loading.textContent="파일을 준비하지 못했어요. 창을 닫고 다시 시도해 주세요.";}

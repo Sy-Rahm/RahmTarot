@@ -56,11 +56,13 @@ export function optionsFor(items,id) {
   return (familyOf(id)?.choices||[]).map(([key])=>byId.get(key)).filter(s=>s && !s.archived);
 }
 export function familyName(s) { return familyOf(s.id)?.name || s.name; }
-// The card count is already shown before the family name in the active selection.
+// Use the same caption on every device, with the count shown only once.
 export function spreadLabel(s) {
   if (!s) return "자유 배열";
-  const mode = s.majorOnly ? "메이저 전용" : modeOf(s.id).replace(/\(\d+장\)$/, "");
-  return s.count + "장 " + familyName(s) + (mode ? " / " + mode : "");
+  const name=familyName(s);
+  const count=/^(한|두|세|네|다섯|여섯|일곱|여덟|아홉|열) 장(?:의| |$)/.test(name)?"":s.count+"장 ";
+  const mode=s.majorOnly?"메이저 전용":modeOf(s.id).replace(/\(\d+장\)$/, "") || (s.participantCount?s.participantCount+"인 지정":"");
+  return count+name+(mode?" / "+mode:"");
 }
 // Resolve only among the modes that survived the user's search/count filter.
 export function preferredMode(row,table) {
