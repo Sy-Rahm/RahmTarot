@@ -142,6 +142,28 @@ def reading_recovery_check(browser):
     click(person,"#wide-draw")
     for tab in [observer,reader]:
         expect(tab.locator("#pieces .piece")).to_have_count(1,timeout=9000)
+    click(reader,"#find-spread")
+    click(reader,".sp-save")
+    reader.locator(".se-name").fill("참여자 전용 배열")
+    reader.locator(".se-label").fill("개인 자리 이름")
+    click(reader,".se-add")
+    click(reader,".se-save")
+    click(reader,".sp-apply")
+    expect(person.locator("#current-spread")).to_contain_text("참여자 전용 배열")
+    expect(person.locator("#slot-marks")).to_contain_text("개인 자리 이름")
+    expect(observer.locator("#current-spread")).to_contain_text("사용자 지정")
+    expect(observer.locator("#slot-marks")).not_to_contain_text("개인 자리 이름")
+    for tab in [person,observer]:
+        assert not tab.evaluate("localStorage.getItem('rahmtarot.custom-spreads.v1')")
+    click(observer,"#export-reading")
+    result=download(observer,"txt").decode("utf-8-sig")
+    assert "참여자 전용 배열" not in result and "개인 자리 이름" not in result
+    observer.keyboard.press("Escape")
+    click(reader,"#find-spread")
+    click(reader,".sp-free")
+    for tab in [person,observer]:
+        expect(tab.locator("#current-spread")).to_have_text("자유 배열")
+    print("내 배열 동기화와 관전 화면 및 TXT의 이름 비공개 통과")
     click(reader,"#field-lock")
     for tab in [person,observer]:
         expect(tab.locator("#lock-badge")).to_be_visible(timeout=9500)

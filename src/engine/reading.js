@@ -1,3 +1,4 @@
+import { templateOf, customSpec } from "../custom-spreads.js";
 import { fieldMargin, validCoordinate } from "../field-space.js";
 import { applyAction, newTable, position, tableView, TableError } from "./table.js";
 import { tarotKeywords } from "./keywords.js";
@@ -107,10 +108,13 @@ function positionClarifier(board, child, parent) {
 }
 const readingCapacity = 78;
 const slotTemplates = new Map();
-function slotTemplate(spreadId, revision) {
+function activePreset(board) {
+  return board.savedSpread || spreadCatalog[board.spread];
+}
+function slotTemplate(spreadId, revision, saved) {
   const key = (spreadId || "order") + (revision ? ":2" : ":1");
-  if (slotTemplates.has(key)) return slotTemplates.get(key);
-  const preset = presetForBoard(spreadId, revision);
+  if (!saved && slotTemplates.has(key)) return slotTemplates.get(key);
+  const preset = saved || presetForBoard(spreadId, revision);
   const slots = preset ? [...preset.slots] : [];
   const grid = Array.from({length:91}, (_,i) => ({
     x: ((i % 13) + .5) / 13, y: (Math.floor(i / 13) + .5) / 7
@@ -134,7 +138,7 @@ function slotTemplate(spreadId, revision) {
     append(grid[i]);
     for (let j=0;j<grid.length;j++) space[j]=Math.min(space[j],separation(grid[j],grid[i]));
   }
-  slotTemplates.set(key,slots);
+  if (!saved) slotTemplates.set(key,slots);
   return slots;
 }
 function assignedSlots(board) {
@@ -188,7 +192,7 @@ export function readerMemoState(board) {
     const spread=spreadCatalog[id];
     const slot=board.customSlots?.[group]?.[index]||spread?.slots[index];
     const name=board.noteNames?.[key]||(slot&&slotLabel(slot.name))||"";
-    const label=[spread?.name||"자유 배열",(index+1)+"번 자리",name===(index+1)+"번 자리"?"":name].filter(Boolean).join(" / ");
+    const label=[spread?.name||(id.startsWith("custom-")?board.noteSpreads?.[id]||"내 배열":"자유 배열"),(index+1)+"번 자리",name===(index+1)+"번 자리"?"":name].filter(Boolean).join(" / ");
     notes.push({kind:"slot",label,note});
   }
   return {previousNotes:notes,returnedCards};
@@ -198,7 +202,29 @@ function customSlots(board) {
 }
 function fieldSlots(board) {
   const overrides = customSlots(board);
-  return slotTemplate(board.spread,board.layoutRevision).map((point,index) => overrides[index] || point);
+  const slots=slotTemplate(board.spread,board.layoutRevision,board.savedSpread)
+    .map((point,index) => overrides[index] || point);
+  if (board.freeFrame) {
+    const occupied=new Set();
+    for (const c of board.laid) if (!c.parent) {
+      occupied.add(c.slot);
+      if (!overrides[c.slot]) slots[c.slot]={...slots[c.slot],x:c.x,y:c.y};
+      if (c.carriedTurn) slots[c.slot]={...slots[c.slot],turn:90};
+    }
+    // A carried card might cover the next default draw point. Pick a clear
+    // vacancy without moving that card, its clarifiers or any named position.
+    const next=nextDrawSlot(board,occupied);
+    if (slots[next] && !overrides[next]) {
+      const reserved=[...board.laid,...Object.values(overrides)];
+      const room=p=>Math.min(...reserved.map(q=>Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y)*.35)));
+      if (room(slots[next])<.16) {
+        const grid=slotTemplate(null,2);
+        const best=grid.reduce((a,b)=>room(a)>=room(b)?a:b);
+        slots[next]={...slots[next],x:best.x,y:best.y};
+      }
+    }
+  }
+  return slots;
 }
 function nextDrawSlot(board, occupied) {
   // New custom slots are filled before resuming the preset's draw order.
@@ -214,7 +240,7 @@ function addCustomSlot(board, occupied, data) {
   const key = layoutKey(board);
   const used = new Set(occupied);
   const extras = customSlots(board);
-  let index = spreadCatalog[board.spread]?.slots.length || 0;
+  let index = activePreset(board)?.slots.length || 0;
   while (used.has(index) || extras[index] || board.slotNotes?.[key+"."+index]) index++;
   if (index >= readingCapacity) throw new TableError(409, "추가할 수 있는 자리가 남아 있지 않아요.");
   const fixed = visibleSlots(board, occupied).filter((s, i) => i !== index && (!s.extra || s.custom || s.note || occupied.has(i)));
@@ -227,7 +253,7 @@ function addCustomSlot(board, occupied, data) {
   board.customSlots[key][index] = { x:data.x, y:data.y, name, custom:true, extra:true };
 }
 function visibleSlots(board, used) {
-  const preset = spreadCatalog[board.spread];
+  const preset = activePreset(board);
   const prefix = layoutKey(board) + ".";
   let count = Math.max(preset?.slots.length || 0, ...Array.from(used, i => i+1),
     ...Object.keys(customSlots(board)).map(i => Number(i)+1));
@@ -311,9 +337,28 @@ function prepareMajorDeck(board, data) {
   const assignment=assignedSlots(board);
   for (const c of board.laid) if(!c.parent)c.slot=assignment.get(c.number);
 }
+// Keep just the geometry needed to reproduce the existing scale on every
+// screen, even after a reconnect. No names, notes, artwork or card identities.
+function freeFrame(board) {
+  const slots=visibleSlots(board,new Set(assignedSlots(board).values())).map(s=>({
+    x:s.x,y:s.y,turn:s.turn,custom:s.custom,extra:s.extra
+  }));
+  const cards=board.laid.map(c=>({x:c.x,y:c.y,turn:c.turn,slot:c.slot,parent:!!c.parent,autoPlaced:c.autoPlaced}));
+  const {count,straight,participantCount}=board.savedSpread?customSpec(board.savedSpread):menuItem(board.spread);
+  return {spread:board.spread,slots,cards,count,straight,participantCount,
+    ...(board.spread===marseille?{synthesis:{x:.5,y:.5}}:{})};
+}
+function clearFrame(board) {
+  if (!board.freeFrame) return;
+  delete board.freeFrame;
+  for (const card of board.laid) delete card.carriedTurn;
+}
 function alignReading(board, data, context) {
   const id = data.spread;
-  const spread = Object.hasOwn(spreadCatalog,id) ? spreadCatalog[id] : null;
+  const saved=data.reposition===true ? board.savedSpread : templateOf(data.template);
+  if (typeof id!=="string" || (data.template!=null && !saved) || (saved && saved.id!==id))
+    throw new TableError(400,"저장한 배열을 확인해 주세요.");
+  const spread = saved || (Object.hasOwn(spreadCatalog,id) ? spreadCatalog[id] : null);
   if (!spread && id !== "order") throw new TableError(400,"배열을 선택해 주세요.");
   const previous=board.spread;
   const previousGroup = board.participants?.length ? layoutKey(board) : null;
@@ -322,9 +367,12 @@ function alignReading(board, data, context) {
     if (id !== (previous || "order") || (board.participants||[]).some((m,i)=>m.id!==data.memberIds?.[i])) {
       throw new TableError(409,"참여자나 배열이 바뀌었어요. 현재 필드를 확인해 주세요.");
     }
+    clearFrame(board);
     placeMainCards(board, previous, true);
     return;
   }
+  if (id==="order" && !previous) { board.spread=null; return; }
+  const frame=id==="order" && board.laid.length ? freeFrame(board) : null;
   const changeDeck=majorDeck(board)!==(spread?.majorOnly===true);
   if (spread?.majorOnly) prepareMajorDeck(board,data);
   if (spread?.participantCount) {
@@ -340,6 +388,13 @@ function alignReading(board, data, context) {
   } else {
     delete board.participants;
   }
+  if (frame) {
+    board.freeFrame=frame;
+    for (const card of board.laid)
+      if (!card.parent && frame.slots[card.slot]?.turn===90) card.carriedTurn=true;
+  } else clearFrame(board);
+  if (saved) board.savedSpread=saved;
+  else delete board.savedSpread;
   board.spread = spread ? id : null;
   board.layoutRevision = 2;
   const nextGroup = board.participants?.length ? layoutKey(board) : null;
@@ -357,7 +412,7 @@ function alignReading(board, data, context) {
       if (note) board.slotNotes[id+"."+i] ??= note;
     }
   }
-  placeMainCards(board, previous, false);
+  if (spread) placeMainCards(board, previous, false);
 }
 function drawReadingCard(board, index, majorsOnly = false) {
   if (majorsOnly) {
@@ -419,7 +474,7 @@ export function applyReading(board, data, staleRevision = false, context = null)
     const slots = fieldSlots(board);
     const next = nextDrawSlot(board, occupied);
     const exact = Object.hasOwn(data, "choice");
-    const presetSize = spreadCatalog[board.spread]?.slots.length || 0;
+    const presetSize = activePreset(board)?.slots.length || 0;
     const validSlot = exact
       ? data.spread === (board.spread || null) && Number.isInteger(data.slot) &&
         data.slot >= 0 && data.slot < slots.length && (data.slot === next ||
@@ -481,6 +536,7 @@ export function applyReading(board, data, staleRevision = false, context = null)
       throw new TableError(409, "연결된 보조 카드가 바뀌었어요. 필드를 확인한 뒤 다시 시도해 주세요.");
     }
     applyAction(board, data);
+    if (!board.laid.length) delete board.freeFrame;
     let parentSlot = assigned.get(data.number);
     occupied.delete(parentSlot);
     for (const child of children) {
@@ -539,10 +595,14 @@ export function applyReading(board, data, staleRevision = false, context = null)
       board.slotNotes ||= {};
       board.slotNotes[slotKey] = data.text.trim();
       // A later lineup can reuse the same positions with different names.
-      if (board.participants?.length && board.slotNotes[slotKey]) {
+      if ((board.participants?.length || board.savedSpread) && board.slotNotes[slotKey]) {
+        if (board.savedSpread) {
+          board.noteSpreads ||= {};
+          board.noteSpreads[board.spread]=board.savedSpread.name;
+        }
         board.noteNames ||= {};
         const place=visibleSlots(board,occupied)[data.slot].name;
-        board.noteNames[slotKey]=place+" ("+board.participants.map(p=>p.nickname).join(", ")+")";
+        board.noteNames[slotKey]=board.savedSpread ? place : place+" ("+board.participants.map(p=>p.nickname).join(", ")+")";
       } else if(board.noteNames)delete board.noteNames[slotKey];
     }
     return board;
@@ -586,6 +646,11 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   view.fieldMargin=fieldMargin;
   view.spreads = board.spread && Object.hasOwn(spreadCatalog, board.spread) && !offeredSpreads.has(board.spread)
     ? [...spreadMenu, { ...menuItem(board.spread), archived: true }] : spreadMenu;
+  if (board.savedSpread) {
+    const {id,count,straight,name}=customSpec(board.savedSpread);
+    view.spreads=[...spreadMenu,{id,count,straight,name:includeCustomNames?name:"사용자 지정"}];
+  }
+  if (board.freeFrame) view.freeFrame=board.freeFrame;
   view.spread=board.spread || null;
   view.positionNumbers=!!board.spread && board.positionNumbers===true;
   const used=new Set(assigned.values());
@@ -604,10 +669,10 @@ export function readingView(id, revision, board, canEdit = true, includeNotes = 
   }
   if (!includeNotes || !includeCustomNames) view.slots = view.slots.map(slot => ({...slot,
     ...(!includeNotes ? {note:""} : {}),
-    ...(!includeCustomNames && slot.custom ? {name:"자유 자리",label:"자유 자리"} : {})
+    ...(!includeCustomNames && (slot.custom || (board.savedSpread && !slot.extra)) ? {name:"자유 자리",label:"자유 자리"} : {})
   }));
   if (view.positionNumbers) {
-    const size=spreadCatalog[board.spread]?.slots.length || 0;
+    const size=activePreset(board)?.slots.length || 0;
     view.slots=view.slots.map((s,i)=>i<size && !s.custom ? {...s,exportName:s.name,name:(i+1)+"번 자리"} : s);
   }
   // A draw ID must remain unique for edits, highlights and stale requests, even when a slot is reused.

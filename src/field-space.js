@@ -24,7 +24,7 @@ export function fieldBounds(table, width, height) {
   let left = 0, top = 0, right = 1, bottom = 1;
   const margin = table?.fieldMargin || 0;
   if (margin) {
-    for (const point of [...table.cards, ...table.slots.filter(s => s.custom)]) {
+    for (const point of [...table.cards, ...table.slots.filter(s => s.custom || !s.extra),...(table.freeFrame?.slots.filter(s=>s.custom || !s.extra) || [])]) {
       left = Math.min(left, point.x);
       top = Math.min(top, point.y);
       right = Math.max(right, point.x);

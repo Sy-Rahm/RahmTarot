@@ -25,7 +25,21 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     const css = getComputedStyle(viewport);
     const min = key => parseFloat(css.getPropertyValue("--min-field-"+key)) || 0;
-    const ratio = Math.max(1,min("width")/viewport.clientWidth,min("height")/viewport.clientHeight);
+    let ratio = Math.max(1,min("width")/viewport.clientWidth,min("height")/viewport.clientHeight);
+    const table=currentTable(), layout=table?.freeFrame || table;
+    if (layout?.spread?.startsWith("custom-")) {
+      // User layouts can be much denser than a preset. Enlarge the actual
+      // field until adjacent slots have room for a card and its caption.
+      const slots=layout.slots.filter(s=>!s.extra);
+      for (let i=0;i<slots.length;i++) for (let j=0;j<i;j++) {
+        const dx=Math.abs(slots[i].x-slots[j].x),dy=Math.abs(slots[i].y-slots[j].y);
+        if (!dx && !dy) continue;
+        const width=slots[i].turn || slots[j].turn ? 78 : 56;
+        const across=(width/dx+72)/viewport.clientWidth;
+        const down=(92/dy+100)/viewport.clientHeight;
+        ratio=Math.max(ratio,Math.min(across,down));
+      }
+    }
     const margin = currentTable()?.fieldMargin || 0;
     for (const [name, value] of [["--field-margin",margin],["--frame-scale",ratio]]) {
       if (viewport.style.getPropertyValue(name)!==String(value)) viewport.style.setProperty(name,String(value));
@@ -48,7 +62,10 @@ export function setupFieldZoom(field, currentTable, canNavigate, currentSelectio
   function refresh() {
     const table = currentTable();
     const layout = table && [table.id,table.fieldId,table.spread].join("/");
-    if (layout !== lastLayout) { overview = true; lastLayout = layout; }
+    if (layout !== lastLayout) {
+      if (!table?.freeFrame) overview = true;
+      lastLayout = layout;
+    }
     sizeField();
     if (overview && table) fitAll();
     else if (scale < minimum) magnify(minimum);

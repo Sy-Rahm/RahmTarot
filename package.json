@@ -1,6 +1,6 @@
 {
   "name": "rahmtarot",
-  "version": "2.0.4",
+  "version": "2.1.0",
   "private": true,
   "license": "UNLICENSED",
   "type": "module",
@@ -15,7 +15,7 @@
     "start": "node scripts/serve.mjs",
     "pretest": "npm run build",
     "test": "node --test test/*.test.mjs",
-    "test:browser": "python3 test/test_picker.py && python3 test/test_major.py && python3 test/test_web.py",
+    "test:browser": "python3 test/test_picker.py && python3 test/test_custom.py && python3 test/test_major.py && python3 test/test_web.py",
     "demo": "node test/major/build.mjs"
   },
   "imports": {

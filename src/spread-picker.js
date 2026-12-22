@@ -1,5 +1,8 @@
 import {findFamilies, spreadLabel as label, modeOf, preferredMode} from './spread-families.js';
-import {preferences, toggleFavorite} from './spread-preferences.js';
+import {savedSpreads, customSpec, customRows, changeSaved, freeTerms} from './custom-spreads.js';
+import {spreadEditor} from './spread-editor.js';
+import {matchesName} from './spread-search.js';
+import {preferences, toggleFavorite, replacePreference} from './spread-preferences.js';
 import {layouts} from './layouts.js';
 import {readings} from './spread-readings.js';
 import {geometry} from './catalogue.js';
@@ -24,7 +27,16 @@ const pressed=(el,value)=>el.setAttribute('aria-pressed',String(value));
 const guestCount=room=>room.members.filter(m=>!m.isReader).length;
 const eligible=(s,room)=>!s.participantCount||s.participantCount<=guestCount(room);
 const sizes=row=>(row.counts.length>2?row.counts[0]+'~'+row.counts.at(-1):row.counts.join(', '))+'장';
-const area=spec=>geometry(data.get(spec.id));
+function area(spec) {
+ if(!spec.template)return geometry(data.get(spec.id));
+ const {slots}=spec.template;
+ // Fit the extended field in the preview without clipping the outer cards.
+ const extended=slots.some(p=>p.x<0 || p.x>1 || p.y<0 || p.y>1);
+ const axis=n=>extended ? .25+n*.5 : n;
+ const preview=geometry({id:spec.id,slots:slots.map(p=>[p.name,axis(p.x),axis(p.y),p.turn])});
+ preview.width=Math.max(10,preview.width);
+ return preview;
+}
 
 // Both sizes follow the field's coordinates and actual order. Never use a player's name for a thumbnail.
 function diagram(spec,mini=false){
@@ -34,7 +46,7 @@ function diagram(spec,mini=false){
  for(const pt of points){
   const {x,y,n,turn}=pt, h=turn?w:w*1.52,b=turn?w*1.52:w;
   const g=svg('g',{transform:'translate('+x+' '+y+')','data-point':n});
-  const fixed=n===1 && points[1]?.turn===90;
+  const fixed=n===1 && points[1]?.turn===90 && points[1].x===x && points[1].y===y;
   const border=svg('rect',{x:-b/2,y:-h/2,width:b,height:h,rx:mini?7:4});
   g.append(border);
   if(!mini){
@@ -65,6 +77,13 @@ function group(target,items,key,current,onSelect){
 
 export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
  const open=$('find-spread'),dialog=$('dialog'),pinned=$('spread-shortcuts');
+ function specFor(table,id){
+  if(id.startsWith("custom-")){
+   const saved=savedSpreads().find(s=>s.id===id);
+   return saved && customSpec(saved);
+  }
+  return table.spreads.find(s=>s.id===id&&!s.archived);
+ }
  const mobile=matchMedia('(max-width: 775px)');
  let field=null,ui=null,busy=false,pinStamp='';
  function editable(room){
@@ -74,7 +93,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
  function choose(id){
   const room=current();
   if(busy||!field||!editable(room))return;
-  const live=id==='order'?{id:'order'}:room.table.spreads.find(s=>s.id===id&&!s.archived);
+  const live=id==='order'?{id:'order'}:specFor(room.table,id);
   if(!live||!eligible(live,room))return;
   if(ui&&ui.node.isConnected&&dialog.open){ui=null;dialog.close()}
   onChoose(live,true);
@@ -84,7 +103,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
   const stamp=JSON.stringify([field,prefs.favorites,table.spread,guestCount(room),busy]);
   if(pinStamp===stamp)return;
   pinStamp=stamp;
-  const specs=prefs.favorites.map(id=>table.spreads.find(s=>s.id===id&&!s.archived)).filter(Boolean).slice(0,3);
+  const specs=prefs.favorites.map(id=>specFor(table,id)).filter(Boolean).slice(0,3);
   pinned.hidden=!specs.length;pinned.replaceChildren();
   for(const s of specs){
    const b=el('button','sp-shortcut');b.dataset.quick=s.id;
@@ -113,7 +132,8 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
   if(ui.state!==state){ui.state=state;ui.draw(false)}
  }
  dialog.addEventListener('close',()=>{if(!dialog.open)ui=null});
- open.onclick=()=>{
+ open.onclick=()=>openPicker();
+ function openPicker(preselect,initial="all"){
   const room=current();
   if(busy||!field||!editable(room))return;
   const node=el('div','sp-picker');
@@ -121,12 +141,43 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
    '<label class="sp-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="스프레드 검색" autocomplete="off" placeholder="배열명, 자리명, 인원 검색"></label>'+
    '<div class="sp-sizes" role="group" aria-label="카드 장수"><span>장수</span></div></div>'+
    '<div class="sp-browser"><div class="sp-menu"><div class="sp-tabs" role="group" aria-label="배열 분류"></div>'+
+   '<div class="sp-pinned"><button type="button" class="sp-free" data-spread="order">자유 배열</button>'+
+   '<button type="button" class="sp-mine">내 배열</button><button type="button" class="sp-save">배열 저장</button></div>'+
    '<div class="sp-total" role="status"></div><div class="sp-rows" role="group" aria-label="스프레드 목록"></div></div>'+
    '<section class="sp-detail" aria-label="배열 미리보기"><button class="sp-back" type="button">‹ 목록</button><div class="sp-overview"></div></section></div>'+
-   '<div class="sp-foot"><div class="sp-current"><span>사용 중</span><strong></strong></div><button type="button" class="sp-free">자유 배열로 전환</button><button type="button" class="sp-apply">적용</button></div>';
+   '<div class="sp-foot"><div class="sp-current"><span>사용 중</span><strong></strong></div><button type="button" class="sp-mobile-free">자유 배열</button><button type="button" class="sp-apply">적용</button></div>';
   const get=css=>node.querySelector(css),search=get('input'),list=get('.sp-rows'),body=get('.sp-overview'),detail=get('.sp-detail');
   const apply=get('.sp-apply'),back=get('.sp-back'),free=get('.sp-free'),total=get('.sp-total');
-  let scope="all",count="",query="",selected=room.table.spread||"five-flow",rows=[],active=null,showDetails=false;
+  const mine=get('.sp-mine'),save=get('.sp-save'),mobileFree=get('.sp-mobile-free');
+  const templates=savedSpreads();
+  let scope=initial,count="",query="",selected=preselect||room.table.spread||"five-flow",rows=[],active=null,showDetails=false;
+  function edit(previous,blank=false){
+   if(!editable(current())||busy)return;
+   const original=field;
+   const editor=spreadEditor({table:current().table,previous,blank,modal,
+    canSave:()=>original===field&&editable(current())&&!busy,onFavorite,
+    back:id=>{pinStamp='';openPicker(id,id?"mine":scope)}
+   });
+   ui={node:editor,draw:()=>{}};
+  }
+  function remove(template){
+   const form=el("div","sp-remove-form"),actions=el("div","modal-actions");
+   const cancel=el("button","","취소"),yes=el("button","primary sp-confirm-delete","삭제");
+   const message=el("p","","현재 리딩은 그대로 유지됩니다.");
+   message.setAttribute("role","status");
+   cancel.onclick=()=>openPicker(template.id,"mine");
+   yes.onclick=()=>{
+    if(!editable(current())||busy)return;
+    const error=changeSaved(template,null);
+    if(error){message.textContent=error;return}
+    onFavorite?.(replacePreference(template.id,null));
+    pinStamp='';openPicker(null,"mine");
+   };
+   actions.append(cancel,yes);form.append(message,actions);
+   ui={node:form,draw:()=>{}};
+   modal(template.name+" 배열을 삭제할까요?",form);
+   cancel.focus();
+  }
   const indexOf=(row,id)=>row.options.some(s=>s.id===id);
   const mode=row=>row.options.find(s=>s.id===selected) || preferredMode(row,current().table);
   const makeKey=row=>scope==='favorites'||scope==='recent'?row.id:row.root;
@@ -197,7 +248,15 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
     key.append(el('span','sp-number',p.n),el('span','sp-label',p.label));
     keys.append(key);
    }
-   body.append(example,canvas,keys);
+   if(s.template){
+    const actions=el('div','sp-custom-actions');
+    const modify=el('button','sp-edit','수정'),del=el('button','sp-delete','삭제');
+    modify.onclick=()=>edit(s.template);
+    del.onclick=()=>remove(s.template);
+    actions.append(el('span','','내 배열'),modify,del);
+    body.append(actions);
+   }else body.append(example);
+   body.append(canvas,keys);
    if(note)body.append(el('div','sp-need'+(!hasPeople?' sp-warning':''),note));
    const sameGroup=need&&r.table.participants?.length===need&&r.table.participants.every(m=>r.members.some(x=>x.id===m.id));
    apply.textContent=already?'사용 중':!hasPeople?'게스트 '+need+'명 필요':need&&!sameGroup?'참여자 선택':'적용';
@@ -223,23 +282,43 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
   function draw(reset){
    const r=current(),table=r.table,prefs=preferences();
    const pinned=scope==='favorites'||scope==='recent';
-   rows=findFamilies(table.spreads.filter(s=>data.has(s.id)),scope,query,count,prefs);
+   const mineRows=customRows(templates,scope,query,count,prefs);
+   const regular=scope==="mine"?[]:findFamilies(table.spreads.filter(s=>data.has(s.id)),scope,query,count,prefs);
+   rows=[...mineRows,...regular];
+   if(pinned)rows.sort((a,b)=>prefs[scope].indexOf(a.id)-prefs[scope].indexOf(b.id));
+   const hit=!!query && matchesName({title:freeTerms,count:0},query);
+   free.classList.toggle("sp-hit",hit);
+   pressed(free,!table.spread);
+   pressed(mine,scope==="mine");
+   mine.textContent="내 배열"+(templates.length?" "+templates.length:"");
    const last=list.scrollTop;
    const now=table.spreads.find(s=>s.id===table.spread);
    get('.sp-current strong').textContent=label(now);
-   free.hidden=!table.spread;free.disabled=busy;
+   free.disabled=save.disabled=busy;
+   mobileFree.disabled=busy||!table.spread;
+   free.title=table.spread?"카드 위치를 유지하고 배열 해제":"사용 중";
    for(const b of node.querySelectorAll('[data-scope]'))pressed(b,b.dataset.scope===scope);
    for(const b of node.querySelectorAll('button[data-size]'))pressed(b,b.dataset.size===count);
    total.textContent=(pinned?rows.length+'개':rows.length+'종')+(count?' ('+count+'장)':'');
    const frag=document.createDocumentFragment();
+   if(scope==="mine"||hit){
+    const create=el("button","sp-create","새로 만들기");
+    create.onclick=()=>edit(null,true);
+    frag.append(create);
+   }
    if(!rows.length){
     listView();
-    const text=scope==="favorites"&&!prefs.favorites.length?"배열 옆의 별을 누르면 여기에 모여요.":scope==='recent'&&!prefs.recent.length?"아직 사용한 스프레드가 없어요.":"조건에 맞는 스프레드가 없어요.";
+    const text=hit?"자유 배열로 바꿔도 카드 위치는 유지됩니다.":scope==="mine"&&!templates.length?"저장한 배열이 없습니다.":scope==="favorites"&&!prefs.favorites.length?"배열 옆의 별을 누르면 여기에 모여요.":scope==='recent'&&!prefs.recent.length?"아직 사용한 스프레드가 없어요.":"조건에 맞는 스프레드가 없어요.";
     const empty=el('div','sp-empty',text);
     const resetButton=el('button','sp-reset','전체 보기');
     resetButton.onclick=()=>{scope='all';count=query=search.value='';filter();search.focus()};
-    empty.append(resetButton);list.replaceChildren(empty);
+    if(hit || (scope==="mine"&&!templates.length))empty.append(frag);
+    else empty.append(resetButton);
+    list.replaceChildren(empty);
     body.replaceChildren();
+    if(hit || scope==="mine"&&!templates.length){
+     body.append(el("div","sp-empty","배열 저장에서 현재 배치를 저장할 수 있습니다."));
+    }
     active=null;selected=null;apply.disabled=true;apply.textContent='적용';delete apply.dataset.apply;return;
    }
    let previous=null;
@@ -270,7 +349,7 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
    list.scrollTop=reset?0:last;
   }
   group(get('.sp-tabs'),scopes,'scope',scope,value=>{scope=value;filter()});
-  const counts=Array.from(new Set(room.table.spreads.filter(s=>data.has(s.id)&&!s.archived).map(s=>s.count))).sort((a,b)=>a-b);
+  const counts=Array.from(new Set([...room.table.spreads.filter(s=>data.has(s.id)&&!s.archived).map(s=>s.count),...templates.map(t=>t.slots.length)])).sort((a,b)=>a-b);
   group(get('.sp-sizes'),[['','전체'],...counts.map(n=>[String(n),String(n)])],'size',count,value=>{count=count===value?'':value;filter()});
   search.oninput=()=>{query=search.value.trim();filter()};
   search.onkeydown=e=>{
@@ -278,7 +357,12 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
    if(e.key==='Enter'||e.key==='ArrowDown'){
     e.preventDefault();
     const b=list.querySelector('.sp-row[aria-pressed=true]');
-    if(!b)return;
+    if(!b){
+     if(free.classList.contains("sp-hit")){
+      if(e.key==="Enter")free.click();else free.focus();
+     }
+     return;
+    }
     if(e.key==='Enter'&&rows.length===1)b.click();
     (mobile.matches&&showDetails?back:b).focus();
    }else if(e.key==='Escape'&&search.value){
@@ -296,14 +380,21 @@ export function setupSpreadPicker({current,modal,onChoose,onFavorite}){
   };
   apply.onclick=()=>{if(active&&!apply.disabled)choose(selected)};
   back.onclick=()=>{listView();list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true})};
-  free.onclick=()=>choose('order');
+  free.onclick=mobileFree.onclick=()=>choose('order');
+  mine.onclick=()=>{
+   scope=scope==="mine"?"all":"mine";
+   count=query=search.value="";
+   filter();
+  };
+  save.onclick=()=>edit(null);
   node.onkeydown=e=>{
    if(e.key==='Escape'&&mobile.matches&&showDetails){e.preventDefault();e.stopPropagation();back.click()}
   };
   modal("스프레드 선택",node);
   ui={node,draw,state:''};refresh(current());
-  if(!mobile.matches)search.focus({preventScroll:true});
-  else get('.sp-tabs [aria-pressed=true]').focus({preventScroll:true});
+  if(preselect && active && mobile.matches)stage(active,mode(active),true);
+  else if(!mobile.matches)search.focus({preventScroll:true});
+  else (get('.sp-tabs [aria-pressed=true]')||mine).focus({preventScroll:true});
   reveal();
  };
  return refresh;

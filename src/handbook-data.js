@@ -46,6 +46,21 @@ export const references = [
 ];
 
 export const currentRelease = {
+  "version": "2.1.0",
+  "date": "2026-12-22",
+  "title": "자유 배열 및 스프레드 저장",
+  "sections": {
+    "추가 사항": [
+      "내 배열에 스프레드 저장, 수정, 삭제 및 즐겨찾기 추가"
+    ],
+    "수정 사항": [
+      "스프레드 목록 상단에 자유 배열 고정",
+      "자유 배열로 전환 시 카드 위치 유지"
+    ]
+  }
+};
+
+export const previousRelease = {
   "version": "2.0.4",
   "date": "2026-12-22",
   "title": "방 관리 및 리딩 필드 개선",
@@ -62,7 +77,7 @@ export const currentRelease = {
   }
 };
 
-export const previousRelease = {
+const returnRelease = {
   "version": "2.0.3",
   "date": "2026-12-22",
   "title": "카드 반환 및 메모 저장 오류 수정",
@@ -129,4 +144,4 @@ const webRelease = {
   }
 };
 
-export const releases = [currentRelease, previousRelease, displayRelease, reconnectRelease, webRelease];
+export const releases = [currentRelease, previousRelease, returnRelease, displayRelease, reconnectRelease, webRelease];

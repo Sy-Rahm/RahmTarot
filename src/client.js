@@ -12,7 +12,7 @@ import { renderRoomChat, refreshTyping, prepareRoomChat } from "./room-chat.js";
 import { setupReadingDesk } from "./reading-desk.js";
 import { renderGuestList } from "./guest-list.js";
 
-import { cardAngle, sideways, paintOrder, weekFit, fittingWidth, mainRow, mapRow, clearDrop, placedWidth } from "./card-layout.js";
+import { cardAngle, sideways, crossedPair, paintOrder, weekFit, fittingWidth, mainRow, mapRow, clearDrop, placedWidth } from "./card-layout.js";
 
 import {getRoomId, joinTable} from "#entry";
 const roomQuery=getRoomId();
@@ -113,7 +113,7 @@ function acceptRoom(next) {
   }
   if (room?.table?.spread !== next.table?.spread || room?.table?.fieldId!==next.table?.fieldId) { slotPlacement=null; }
   if(roundChanged || room?.table?.fieldId!==next.table?.fieldId){
-    fieldZoom.reset();
+    if (roundChanged || !next.table?.freeFrame) fieldZoom.reset();
     if((roundChanged || detailCard) && $("dialog").open)$("dialog").close();
     if(roundChanged && $("board").classList.contains("expanded"))toggleField(false);
     cancelDrag();
@@ -254,7 +254,7 @@ const slotCaptionSpace = 25;
 // The two outer bands still reach the field edges for free placement.
 const threeCardEdge = .18;
 function displayEdge(width) {
-  if (!["timeline", "relation"].includes(table?.spread)) return threeCardEdge;
+  if (!["timeline", "relation"].includes(table?.freeFrame?.spread || table?.spread)) return threeCardEdge;
   const spacing = Math.min(340, Math.max(260, width * .17 + 36));
   return Math.max(threeCardEdge, .5 - spacing / Math.max(width, 1));
 }
@@ -265,22 +265,22 @@ function mapFieldX(x, from, to) {
   return .5 + (x - .5) * (.5 - to) / (.5 - from);
 }
 let fittedTable, fittedWidth, fittedHeight;
-function fitSlotCards(box, edge,from,fit,wideEdges,row) {
+function fitSlotCards(box, edge,from,fit,wideEdges,row,layout) {
   if (!table || (table === fittedTable && box.width === fittedWidth && box.height === fittedHeight)) return;
   fittedTable = table; fittedWidth = box.width; fittedHeight = box.height;
   if(fit)$("board").style.setProperty("--cw",fit.width+"px");
   else $("board").style.removeProperty("--cw");
-  const occupied = new Set(table?.cards.map(card => card.slot));
-  const wideSlots=new Set(table.cards.filter(card=>!card.parent && sideways(table,card)).map(card=>card.slot));
-  const slots = table.slots?.map((slot,index)=>wideSlots.has(index)?{...slot,turn:90}:slot)
+  const occupied = new Set(layout?.cards.map(card => card.slot));
+  const wideSlots=new Set(layout.cards.filter(card=>!card.parent && sideways(layout,card)).map(card=>card.slot));
+  const slots = layout.slots?.map((slot,index)=>wideSlots.has(index)?{...slot,turn:90}:slot)
     .filter((slot, index) => !slot.custom && (!slot.extra || slot.note || occupied.has(index)));
-  if (slots && table.synthesis) slots.push(table.synthesis);
-  for(const c of table.cards)if(c.autoPlaced)slots.push({x:c.x,y:c.y,turn:sideways(table,c)?90:0});
+  if (slots && layout.synthesis) slots.push(layout.synthesis);
+  for(const c of layout.cards)if(c.autoPlaced)slots.push({x:c.x,y:c.y,turn:sideways(layout,c)?90:0});
   const xs = slots?.map(slot => mapFieldX(slot.x, from, edge));
   // Slot centres share the card-width padding in geometry(). Size cards so adjacent
   // slots retain a gap on at least one axis, including free and overflow positions.
   const fitSlots=fittingWidth(slots.map(s=>({...s,y:mapRow(s.y,.5,row)})), xs, box, slotCaptionSpace,wideEdges);
-  const fitCards=table.spread ? placedWidth(table,box,x=>mapFieldX(x,from,edge),row,wideEdges,slotCaptionSpace) : Infinity;
+  const fitCards=layout.spread ? placedWidth(layout,box,x=>mapFieldX(x,from,edge),row,wideEdges,slotCaptionSpace) : Infinity;
   const limit=Math.min(fitSlots,Math.max(18,fitCards));
   if (Number.isFinite(limit)) {
     const width = Math.max(1, Math.floor(limit));
@@ -295,11 +295,12 @@ function geometry() {
   // Layout and exports use unscaled field pixels. Only pointer input uses screen pixels.
   const margin=table?.fieldMargin || 0, factor=1+2*margin;
   const box = {width:field.clientWidth/factor, height:field.clientHeight/factor};
-  const fit=weekFit(table,box);
+  const layout=table?.freeFrame || table;
+  const fit=weekFit(layout,box);
   const from=fit?.from ?? threeCardEdge, edge=fit?.to ?? displayEdge(box.width);
-  const wideEdges=Boolean(table?.cards.some(c=>sideways(table,c)) || table?.slots?.some(s=>s.turn));
-  const row=table?mainRow(table):.5;
-  fitSlotCards(box,edge,from,fit,wideEdges,row);
+  const wideEdges=Boolean(layout?.cards.some(c=>sideways(layout,c)) || layout?.slots?.some(s=>s.turn));
+  const row=table?mainRow(layout):.5;
+  fitSlotCards(box,edge,from,fit,wideEdges,row,layout);
   const size = getComputedStyle(ruler);
   const cardWidth = parseFloat(size.width), cardHeight = parseFloat(size.height);
   const padX = (wideEdges?cardHeight:cardWidth)/2 + 4, padY = cardHeight/2 + 4;
@@ -406,7 +407,7 @@ function canUseSlots(card) {
 function slotAt(card, px, py) {
   if (!canUseSlots(card)) return null;
   const frames = [...Array.from($("slot-marks").children).entries()];
-  if(table.slots[1]?.turn) [frames[0],frames[1]]=[frames[1],frames[0]];
+  if(crossedPair(table)) [frames[0],frames[1]]=[frames[1],frames[0]];
   for (const [index, frame] of frames) {
     if (frame.classList.contains("vacant-overflow")) continue;
     const slot=table.slots[index];
@@ -471,15 +472,16 @@ function placeCardTools() {
 fieldViewport.addEventListener("scroll",placeCardTools);
 function renderCards() {
   const preset = table.spreads?.find(spread => spread.id === table.spread);
+  const dimensions=table.freeFrame || preset;
   const presetSize = preset?.count || 0;
   const detailed = presetSize >= 5 && !preset.participantCount && !preset.straight;
 
-  $("board").classList.toggle("many-cards",(table.slots?.length || table.cards.length)>=7);
-  $("board").classList.toggle("detailed-spread", detailed);
-  fieldViewport.classList.toggle("spread-viewport", presetSize >= 7 && !preset?.straight);
-  fieldViewport.classList.toggle("line-viewport", Boolean(preset?.straight && presetSize >= 6));
-  fieldViewport.classList.toggle("dense-field", table.slots?.length > 20);
-  $("board").dataset.spread = table.spread || "";
+  $("board").classList.toggle("many-cards",((table.freeFrame || table).slots?.length || table.cards.length)>=7);
+  $("board").classList.toggle("detailed-spread", dimensions?.count>=5 && !dimensions.participantCount && !dimensions.straight);
+  fieldViewport.classList.toggle("spread-viewport", dimensions?.count >= 7 && !dimensions?.straight);
+  fieldViewport.classList.toggle("line-viewport", Boolean(dimensions?.straight && dimensions?.count >= 6));
+  fieldViewport.classList.toggle("dense-field", (table.freeFrame || table).slots?.length > 20);
+  $("board").dataset.spread = table.freeFrame?.spread || table.spread || "";
   fieldZoom.sizeField();
 
   const geo = geometry();
@@ -510,11 +512,12 @@ function renderCards() {
     for(const [i,s] of (table.slots||[]).entries()){
       const mark=element("div",undefined,"slot-mark");mark.dataset.slot=String(i);
       let caption = s.name;
-      const crossing = i<2 && table.slots[1]?.turn === 90;
+      const crossing = i<2 && crossedPair(table);
       if(crossing) {
         mark.classList.add(i===0?"under-slot":"across-slot");
         caption=(i===0?"① ":"② ")+caption;
       }
+      if (!crossing && s.turn===90) mark.classList.add("across-slot","single-turn");
       if (table.positionNumbers && !s.extra && !s.custom) caption=String(i+1);
       else if (compact && s.extra && !s.custom) caption = "+" + (i + 1 - presetSize);
       else if (compact && !table.spread && !s.custom) caption = String(i+1);
@@ -583,7 +586,7 @@ function renderCards() {
     node.classList.toggle("small-piece",geo.cardWidth<66);
     node.classList.toggle("crossing",angle%180===90);
     node.classList.toggle("reader-highlight",room?.highlight===card.number);
-    node.classList.toggle("under-card",Boolean(table.slots?.[1]?.turn && card.slot===0 && !card.parent));
+    node.classList.toggle("under-card",Boolean(crossedPair(table) && card.slot===0 && !card.parent));
     node.style.setProperty("--drawer-color",drawColor(card)||"transparent");
     node.classList.toggle("named-drawer",Boolean(drawColor(card)));
     const notes = noteSummary(card);

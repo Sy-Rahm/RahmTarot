@@ -8,8 +8,13 @@ export function sideways(board, card) {
   return cardAngle(board,card) % 180 === 90;
 }
 
+export function crossedPair(board) {
+  const [first,second]=board.slots || [];
+  return second?.turn===90 && first?.x===second.x && first?.y===second.y;
+}
 export function paintOrder(board,cards) {
-  const upper=cards.find(card=>!card.parent && board.slots?.[card.slot]?.turn===90);
+  if (!crossedPair(board)) return cards;
+  const upper=cards.find(card=>!card.parent && card.slot===1);
   if(!upper) return cards;
   const lower=cards.find(card=>!card.parent && card.slot===0);
   if(!lower || cards.indexOf(lower)<cards.indexOf(upper)) return cards;

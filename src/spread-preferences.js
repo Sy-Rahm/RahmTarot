@@ -28,3 +28,8 @@ export function rankSpreads(items,{favorites}){
   const order=new Map(uniqueIDs(favorites).map((id,i)=>[id,i]));
   return [...items].sort((a,b)=>(order.get(a.id)??Infinity)-(order.get(b.id)??Infinity));
 }
+export function replacePreference(before,after) {
+  const prefs=preferences();
+  const update=ids=>ids.map(id=>id===before?after:id).filter(Boolean);
+  return write({favorites:update(prefs.favorites),recent:update(prefs.recent)});
+}

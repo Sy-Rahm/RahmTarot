@@ -713,10 +713,10 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     refreshSpreadPicker?.(current(),roomBusy);
     if(current()?.table)setSpreadSelection(current().table,id);
   }
-  async function arrange(spread,{reposition=false,keepGroup=false,confirmed=false}={}){
+  async function arrange(spread,{reposition=false,keepGroup=false,confirmed=false,template}={}){
     const room=current(),table=room?.table;
     if(!room?.me.isReader||!table||table.locked||roomBusy)return;
-    const spec=table.spreads.find(s=>s.id===spread);
+    const spec=template || table.spreads.find(s=>s.id===spread);
     const restore=()=>{const t=current()?.table;if(t)setSpreadSelection(t,t.spread);};
     if(spread!=="order" && (!spec || (spec.archived&&table.spread!==spread))){restore();return;}
     if(!reposition && (table.spread||"order")===spread){restore();return;}
@@ -734,14 +734,14 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
         const live=current();
         if(live?.table?.fieldId!==table.fieldId || live.active?.roundId!==room.active.roundId)
           return notify("참여자나 리딩이 바뀌었어요. 다시 선택해 주세요.");
-        void arrange(spread,{confirmed:true});
+        void arrange(spread,{confirmed:true,template});
       };
       row.append(cancel,yes);
       modal("다인 지정을 해제할까요?",el("p","참여자 지정을 해제하면 질문자 외의 게스트는 리딩에서 빠져요. 대화 상대가 달라지면 리딩 채팅이 새로 시작되고 이전 대화는 돌아오지 않아요."),row);
       cancel.focus();
       return;
     }
-    const data={spread,reposition};
+    const data={spread,reposition,...(template?{template}:{})};
     if(spec?.majorOnly && !reposition){
       const minors=table.cards.filter(c=>c.family==="마이너 아르카나");
       if(minors.length){
@@ -781,7 +781,7 @@ export function setupRoomPanel({ current, selectedCard, choose, command, action,
     if(current()?.table)setSpreadSelection(current().table,current().table.spread);
     if(!stored)notify("브라우저 저장 공간을 사용할 수 없어요.");
   },onChoose(spec,fromRow){
-    void arrange(spec.id,{keepGroup:fromRow});
+    void arrange(spec.id,{keepGroup:fromRow,template:spec.template});
     if(!$("dialog").open)chooseSpread.focus({preventScroll:true});
   }});
   function selectParticipants(spec){

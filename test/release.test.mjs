@@ -54,10 +54,11 @@ test('The handbook describes the current controls, reader-only notes and departu
 
 test('Web release notes and layouts agree with the room rules',()=>{
   assert.equal(serializeLayouts(), readFileSync(new URL('../src/layouts.js',import.meta.url),'utf8'));
-  assert.deepEqual(releases.map(r=>r.version),['2.0.4','2.0.3','2.0.2','2.0.1','2.0.0']);
-  const changes=Object.values(currentRelease.sections).flat().join(' ');
+  assert.deepEqual(releases.map(r=>r.version),['2.1.0','2.0.4','2.0.3','2.0.2','2.0.1','2.0.0']);
+  assert.match(Object.values(currentRelease.sections).flat().join(' '),/내 배열.*자유 배열.*카드 위치 유지/);
+  const changes=Object.values(previousRelease.sections).flat().join(' ');
   for(const item of ['게스트 정원','입장, 퇴장, 재접속','읽지 않은 메모','카드 간격','보조 카드'])assert.ok(changes.includes(item));
-  const fixes=Object.values(previousRelease.sections).flat().join(' ');
+  const fixes=Object.values(releases.find(r=>r.version==="2.0.3").sections).flat().join(' ');
   assert.match(fixes,/방이 종료/);
   assert.match(fixes,/이전 메모 TXT/);
   assert.match(fixes,/한 장 뽑기/);
